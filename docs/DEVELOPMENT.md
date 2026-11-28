@@ -196,6 +196,20 @@ The build enables `CGO_ENABLED=1`, replaces the supplied DLL and regenerates
 rebuild its host to exercise that new DLL; replacing only the source GUI does
 not change an already prepared game's bridge.
 
+The shop reconciliation entry runs after each loading boundary, including a
+save rollback. It uses a dedicated native subevent setting with the native
+non-rejecting priority: registering an ordinary flowchart event briefly hides
+the HUD, even when the flow contains only queries and queued writes. The
+bridge's `ap_shop_tracking_pending16` holds AP delivery and DeathLink until
+the flow publishes its result. A subevent does not occupy the main-event slot;
+that slot alone cannot establish safe delivery. Keep result polling before
+the ready-player gate, and invalidate the hold when the gameplay context ends.
+Skipped story gifts use a foreground registration of the same program until
+their selected source flags are complete. The transient opening mask records
+which checks participate; do not infer this from every source flag in the game.
+Native subevent timing is unsuitable for sequencing successive progressive
+gifts. Keep those gifts on the main event route and test repeated upgrades.
+
 ### Rust WASM engine
 
 This adapted engine was built with Rust **1.99.0**. Dependencies are vendored.

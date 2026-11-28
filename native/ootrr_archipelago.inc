@@ -22,6 +22,10 @@ static uint64_t ap_delivery_actor16;
 static uint64_t ap_delivery_epoch16;
 static uint64_t ap_delivery_mgr16, ap_delivery_core16, ap_delivery_life16;
 static int ap_delivery_ready16;
+/* The quiet shop job is a native subevent, so events+104 does not report it.
+   Link may keep moving, but DeathLink and another AP grant must wait for its
+   explicit result. Only Link's thread owns this latch. */
+static int ap_shop_tracking_pending16;
 static char ap_profile16[4096];
 
 /* The renderer's Options tab discovers this narrow host entry point without
@@ -192,6 +196,7 @@ static int ap_request_item16(Ctx *c,uint64_t actor,const char *name) {
 
 static void ap_invalidate_delivery16(void) {
     ap_delivery_ready16=0;
+    ap_shop_tracking_pending16=0;
     if (ap_delivery_actor16) {
         ap_delivery_actor16=0;
         ap_delivery_mgr16=ap_delivery_core16=ap_delivery_life16=0;
@@ -306,7 +311,7 @@ static int ap_player_inner16(Ctx *c,uint64_t actor,uint64_t components,int64_t n
     int current=(int32_t)recomp_load32(c,life+8);
     if (current<=0) { ap_invalidate_delivery16(); ap_death16(1); return 0; }
     const uint64_t events=oot_singleton(c,OOT_EVENTMGR_SLOT);
-    ap_delivery_ready16=!ap_lifecycle_paused16 && !ap_lifecycle_loading16 &&
+    ap_delivery_ready16=!ap_lifecycle_paused16 && !ap_lifecycle_loading16 && !ap_shop_tracking_pending16 &&
         events && !recomp_load64(c,events+104) && ap_can_receive16(c,components,core);
     const int death_state=ap_delivery_ready16 ? 0 : 2;
     if (ap_death16(death_state)) {
@@ -361,13 +366,15 @@ static void ap_tick16(Ctx *c,int64_t now) {
     int loading=0;
     if (oot_gamedata_bool(c,0xef2b60c2u,&loading)&&loading) return;
     /* Older local shelves could consume native stock without their AP flag.
-       A room-bound quiet event reconciles only tracking/stock, never inventory.
+       The room-bound quiet event reconciles tracking/stock and, when prepared,
+       the skipped-story rewards. Its native flow owns all effects.
        Observe its completion before reporting checks or scheduling recovery;
        an accepted but not yet started event must not be requested twice. */
     static uint64_t shop_tracking_mgr,shop_tracking_epoch;
     static int shop_tracking_state;
     if (shop_tracking_mgr!=mgr || shop_tracking_epoch!=ap_delivery_epoch16) {
         shop_tracking_state=0;
+        ap_shop_tracking_pending16=0;
         shop_tracking_mgr=mgr;shop_tracking_epoch=ap_delivery_epoch16;
     }
     const uint64_t shop_tracking=ap_event_mode16
@@ -375,16 +382,43 @@ static void ap_tick16(Ctx *c,int64_t now) {
     if (shop_tracking && shop_tracking_state!=3) {
         const int status=(int32_t)recomp_load32(c,shop_tracking+0x1c);
         if (shop_tracking_state==2) {
+            /* Poll before the ready-player gate below. Blocking this poll on
+               our own latch would deadlock an accepted background job. */
             if (status!=1) return;
             shop_tracking_state=3;
+            ap_shop_tracking_pending16=0;
         } else {
             if (!ap_delivery_ready16) return;
+            const char *tracking_event="OOTRR_APShopTracking";
+            const uint64_t opening_mask=oot_gd_int(c,mgr,oot_murmur3("Archipelago.OpeningReconciliationMask"));
+            if (opening_mask) {
+                const uint32_t selected=recomp_load32(c,opening_mask+0x1c);
+                if (!selected || (selected&~3u)) return;
+                /* Append-only AP source IDs, in opening_rewards.LOCATIONS
+                   order: HC Zeldas Letter, then Song from Impa. Only selected
+                   skipped checks belong to this unsaved capability mask.
+                   Their progressive grants need a main event's native FIFO
+                   barriers. Completed intro checks keep the zone job quiet. */
+                static const char *const opening_flags[2]={
+                    "Archipelago.Source.7311765","Archipelago.Source.7312175"};
+                for (unsigned i=0;i<2;i++) {
+                    int complete=0;
+                    if ((selected&(1u<<i)) &&
+                            (!oot_gamedata_bool(c,oot_murmur3(opening_flags[i]),&complete) || !complete)) {
+                        tracking_event="OOTRR_APShopTrackingOpening";
+                        break;
+                    }
+                }
+            }
             if (status) {
                 if (!shop_tracking_state && oot_gd_set(c,mgr,
                         oot_murmur3("Archipelago.ShopTrackingResult"),0,0)) shop_tracking_state=1;
                 return;
             }
-            if (ap_request_item16(c,ap_delivery_actor16,"OOTRR_APShopTracking")) shop_tracking_state=2;
+            if (ap_request_item16(c,ap_delivery_actor16,tracking_event)) {
+                shop_tracking_state=2;
+                ap_shop_tracking_pending16=1;
+            }
             return;
         }
     }

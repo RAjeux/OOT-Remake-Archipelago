@@ -72,6 +72,7 @@ static uint64_t ap_delivery_actor16;
 static uint64_t ap_delivery_epoch16;
 static uint64_t ap_delivery_mgr16, ap_delivery_core16, ap_delivery_life16;
 static int ap_delivery_ready16;
+static int ap_shop_tracking_pending16;
 static const char *const oot_item_names[] = {"Item_Test"};
 
 static int contains(const void *base, size_t size, uint64_t address, size_t length) {
@@ -170,6 +171,7 @@ static void reset(void) {
     ap_delivery_actor16 = ap_delivery_epoch16 = 0;
     ap_delivery_mgr16 = ap_delivery_core16 = ap_delivery_life16 = 0;
     ap_delivery_ready16 = 0;
+    ap_shop_tracking_pending16 = 0;
     model_death_state=-1;model_outgoing_deaths=model_remote_suppress=0;
 }
 '''
@@ -258,6 +260,40 @@ int main(void) {
     assert(state_count == 2 && states[0] == 0 && states[1] == 1 && !remote_pending);
     assert(!ap_player16(&c, actor, components, 1100000000));
     assert(state_count == 3 && states[2] == 1 && gd_count == 1 && marks == 1);
+
+    /* A quiet shop subevent leaves the main-event slot empty. Its accepted
+       job still holds a remote death until the scheduler observes result=1.
+       Ordinary movement/player callbacks and the live context remain valid. */
+    reset();assert(ap_player16(&c,actor,components,1000000000));
+    ap_shop_tracking_pending16=1;remote_pending=1;state_count=0;
+    assert(!event_manager[104/8]);
+    assert(ap_player16(&c,actor,components,1100000000));
+    assert(ap_player16(&c,actor,components,1200000000));
+    assert(!ap_delivery_ready16 && ap_lifecycle_active16 && !ap_lifecycle_blocked16());
+    assert(state_count==2 && states[0]==2 && states[1]==2 && remote_pending);
+    assert(life.current==12 && !gd_count && !marks && !ap_delivery_epoch16);
+    ap_shop_tracking_pending16=0; /* actual scheduler's explicit result path */
+    assert(!ap_player16(&c,actor,components,1300000000));
+    assert(life.current==0 && !remote_pending && gd_count==1 && marks==1 && !model_outgoing_deaths);
+    assert(!ap_player16(&c,actor,components,1400000000));
+    assert(gd_count==1 && marks==1);
+
+    /* Natural death is still reported, and every real context invalidation
+       clears the host latch instead of holding the next player indefinitely. */
+    reset();assert(ap_player16(&c,actor,components,1000000000));
+    ap_shop_tracking_pending16=1;life.current=0;
+    assert(!ap_player16(&c,actor,components,1100000000));
+    assert(!ap_shop_tracking_pending16 && model_outgoing_deaths==1 && !gd_count && !marks);
+    for(int identity=0;identity<3;identity++) {
+        reset();assert(ap_player16(&c,actor,components,1000000000));
+        ap_shop_tracking_pending16=1;remote_pending=1;
+        if(identity==0) loading=1;
+        if(identity==1) save_exists=0;
+        if(identity==2) ap_delivery_mgr16++;
+        const int live=ap_player16(&c,actor,components,1100000000);
+        assert(!ap_shop_tracking_pending16 && !remote_pending && !model_outgoing_deaths && !gd_count);
+        assert(live==(identity==2));
+    }
 
     /* Every constrained verb is deferred, not only the reported crawl/fishing.
        Keep the live context/epoch: a pause must not retry an accepted receipt. */

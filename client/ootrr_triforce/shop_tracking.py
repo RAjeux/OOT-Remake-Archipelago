@@ -1,4 +1,5 @@
 """Reconcile consumed local shelves without repeating their inventory effect."""
+import copy
 import json
 from pathlib import Path
 
@@ -6,15 +7,103 @@ from .i18n import tr
 from .mod_codec import Codec
 
 ENTRY = "OOTRR_APShopTracking"
+MAIN_ENTRY = "OOTRR_APShopTrackingOpening"
+OPENING_MASK = "Archipelago.OpeningReconciliationMask"
 PREFIX = ENTRY + "_"
 RESULT = "Archipelago.ShopTrackingResult"
 FLOW_PATH = "Event/EventFlow/GetPouchContent.bfevfl.zs"
 GAME_DATA = "GameData/GameDataList.Product.110.byml.zs"
 INT_QUERY = "EventQueryIsGameDataInt"
+COMPONENT_PATH = ("Event/EventSetting/EventSettingComponentList/"
+                  "OOTRR_APShopTracking.engine__event__EventSettingComponentList.bgyml")
+EVENT_COMPONENTS = "Work/" + COMPONENT_PATH.removesuffix(".bgyml") + ".gyml"
+NATIVE_COMPONENT = ("Event/EventSetting/EventSettingComponentList/"
+                    "SubEvent.engine__event__EventSettingComponentList.bgyml")
+NATIVE_PRIORITY = ("Event/EventSetting/EventSettingComponent/PrioritySetting/"
+                   "SubEvent.engine__event__PrioritySetting.bgyml")
+BACKGROUND_PRIORITY = ("Event/EventSetting/EventSettingComponent/PrioritySetting/"
+                       "SubEventNotRejectByMainEvent.engine__event__PrioritySetting.bgyml")
+EVENT_SOUND = ("Work/Event/GameEventSoundSetting/IgnoreDuckingOnFlowchart."
+               "game__event__GameEventSoundSetting.gyml")
+MAIN_COMPONENTS = ("Work/Event/EventSetting/EventSettingComponentList/"
+                   "FellingInGameFlowchartEvent.engine__event__EventSettingComponentList.gyml")
 
 
 def _invalid(detail):
     return ValueError(tr("Invalid Archipelago shop tracking.") + " " + detail)
+
+
+def _opening_mask_field(raw, mask):
+    """Validate an optional unsaved Int, including collisions in other groups."""
+    from oot_rando.formats import byml_codec as by
+    from oot_rando.patching.soul_adapter import murmur3
+    if type(mask) is not int or not 0 <= mask <= 3:
+        raise _invalid("Unknown startup source selection.")
+    key = murmur3(OPENING_MASK)
+    fields = [(kind, row) for kind, rows in by.load(raw)["root"]["Data"].items()
+              if isinstance(rows, list) for row in rows
+              if isinstance(row, dict) and row.get("Hash") == key]
+    if not fields:
+        return False
+    if not mask or len(fields) != 1:
+        raise _invalid("Conflicting startup source mask.")
+    kind, row = fields[0]
+    if (kind != "Int" or type(row.get("Hash")) is not by.U32
+            or type(row.get("DefaultValue")) is not int or row["DefaultValue"] != mask
+            or type(row.get("SaveFileIndex")) is not int or row["SaveFileIndex"] != -1
+            or type(row.get("ResetTypeValue")) is not int or row["ResetTypeValue"] != 8):
+        raise _invalid("Invalid unsaved startup source mask.")
+    return True
+
+
+def _append_opening_mask(raw, mask):
+    # The existing scalar appender preserves every native row byte and save
+    # table. Its baseline argument supplies this room's selected source bits.
+    from .cursor_resource import _append_saved_value
+    from oot_rando.patching.soul_adapter import murmur3
+    if not mask or _opening_mask_field(raw, mask):
+        raise _invalid("Startup source mask already exists or is empty.")
+    result = _append_saved_value(raw, murmur3(OPENING_MASK), mask, "Int", 0xd1, save_file=-1)
+    if not _opening_mask_field(result, mask):
+        raise _invalid("Startup source mask was not installed.")
+    return result
+
+
+def _background_component(romfs, mod):
+    """Derive one isolated background profile from known native settings."""
+    from oot_rando.formats import byml_codec as by
+    expected = {
+        NATIVE_COMPONENT: {
+            "Category": "SubEvent", "Components": {
+                "GameFunctionSetting": "?Event/EventSetting/EventSettingComponent/GameFunctionSetting/"
+                                       "KeepWorldTimeRunning.game__event__GameFunctionSetting.bgyml",
+                "NonEventMemberSetting": "?Event/EventSetting/EventSettingComponent/NonEventMemberSetting/"
+                                         "None.engine__event__NonEventMemberSetting.bgyml",
+                "PrioritySetting": "?" + NATIVE_PRIORITY,
+            },
+        },
+        NATIVE_PRIORITY: {"EventPriority": by.U32(870099349), "IsSubEvent": True},
+        BACKGROUND_PRIORITY: {
+            "$parent": "Work/" + NATIVE_PRIORITY.removesuffix(".bgyml") + ".gyml",
+            "IsNotRejectByMainEvent": True,
+        },
+    }
+    for path, root in expected.items():
+        try:
+            native = (romfs / path).read_bytes()
+            doc = by.load(native)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise _invalid("Missing native background event settings.") from exc
+        if (doc != dict(root=root, version=7, endian="<")
+                or path == NATIVE_PRIORITY and type(doc["root"].get("EventPriority")) is not by.U32
+                or path == NATIVE_PRIORITY and doc["root"].get("IsSubEvent") is not True
+                or path == BACKGROUND_PRIORITY and doc["root"].get("IsNotRejectByMainEvent") is not True
+                or (mod / path).exists() and (mod / path).read_bytes() != native):
+            raise _invalid("Unknown or overridden native background event settings.")
+    return by.dump(dict(version=7, endian="<", root={
+        "$parent": "Work/" + NATIVE_COMPONENT.removesuffix(".bgyml") + ".gyml",
+        "Components": {"PrioritySetting": "?" + BACKGROUND_PRIORITY},
+    }))
 
 
 def validate_native_query(raw):
@@ -233,7 +322,7 @@ def prepare_shop_tracking(romfs, mod, roster, settings):
     from .medallions import REST
     from oot_rando.formats import byml_codec
     from oot_rando.patching.soul_adapter import murmur3
-    from oot_rando.game.resource_allocations import grow_resources
+    from oot_rando.game.resource_allocations import _allocation_index, add_resources, grow_resources
     records = _local_records(shop_records(roster, settings))
     from .opening_rewards import MARKER as OPENING_MARKER
     if not records and not (Path(mod)/OPENING_MARKER).is_file():
@@ -247,15 +336,38 @@ def prepare_shop_tracking(romfs, mod, roster, settings):
     codec = Codec(source("Pack/ZsDic.pack.zs"))
     def read(path):
         return codec.decode(source(path))
-    from .opening_rewards import prepared_reconciliation
+    from .opening_rewards import LOCATIONS, opening_records, prepared_reconciliation
     opening_entry = prepared_reconciliation(mod, roster, settings, read)
     if not records and opening_entry is None:
         return {"shops": 0, "changed": False}
+    mask = 0
+    if opening_entry is not None:
+        selected = {record["name"] for record in opening_records(roster, settings)}
+        mask = sum(1 << index for index, name in enumerate(LOCATIONS) if name in selected)
+        if not mask:
+            raise _invalid("Prepared startup rewards have no selected source.")
+    component = _background_component(romfs, mod)
+    if (romfs / COMPONENT_PATH).exists():
+        raise _invalid("Background event settings collide with a native file.")
+    native_table = codec.decode((romfs / REST).read_bytes())
+    native_slots = _allocation_index(native_table)
+    peer = native_slots(NATIVE_COMPONENT)
+    if native_slots(COMPONENT_PATH) is not None or peer is None or peer[1] < len((romfs / NATIVE_COMPONENT).read_bytes()):
+        raise _invalid("Missing native background budget or conflicting native resource.")
+    native_size = len((romfs / NATIVE_COMPONENT).read_bytes())
+    minimum = peer[1]
+    if len(component) > native_size:
+        minimum += ((len(component) + 31) & ~31) - ((native_size + 31) & ~31) + 1024
+    if not 0 < minimum < 1 << 32:
+        raise _invalid("Invalid background event resource budget.")
+    current_table = read(REST)
+    current_slot = _allocation_index(current_table)(COMPONENT_PATH)
     validate_native_query(codec.decode((romfs / FLOW_PATH).read_bytes()))
     current, data = read(FLOW_PATH), read(GAME_DATA)
     present = validate_fields(data, records)
+    opening_present = _opening_mask_field(data, mask)
     flow, changed = build_tracking_flow(current, records, opening_entry=opening_entry)
-    if present != (not changed):
+    if present != (not changed) or opening_present != (bool(mask) and not changed):
         raise _invalid("Tracking status and entry disagree.")
     if not changed:
         from oot_rando.patching.chest_flags import EVENT_SETTINGS, ANALYZED
@@ -267,15 +379,61 @@ def prepare_shop_tracking(romfs, mod, roster, settings):
         if (len(rows[EVENT_SETTINGS]) != 1 or len(rows[ANALYZED]) != 1
                 or rows[EVENT_SETTINGS][0].get("EntryPointName") != ENTRY
                 or rows[EVENT_SETTINGS][0].get("FlowchartFileName") != "Work/Event/EventFlow/GetPouchContent.evfc"
+                or rows[EVENT_SETTINGS][0].get("EventSettingComponentList") != EVENT_COMPONENTS
+                or rows[EVENT_SETTINGS][0].get("EventSoundSetting") != EVENT_SOUND
+                or rows[ANALYZED][0].get("IsPlayerWarpFirstFrame") is not False
                 or rows[ANALYZED][0].get("SubFlowList") != dependencies
                 or rows[ANALYZED][0].get("ChildEventList",[]) != children):
             raise _invalid("Tracking registration differs from its quiet entry.")
+        for path in (EVENT_SETTINGS, ANALYZED):
+            main = [row for row in byml_codec.load(read(path))["root"] if row.get("__RowId") == MAIN_ENTRY]
+            if not mask:
+                if main:
+                    raise _invalid("Unselected startup event is registered.")
+                continue
+            expected = dict(rows[path][0], __RowId=MAIN_ENTRY)
+            if path == EVENT_SETTINGS:
+                expected["EventSettingComponentList"] = MAIN_COMPONENTS
+            if (len(main) != 1 or main[0] != expected
+                    or path == ANALYZED and main[0].get("IsPlayerWarpFirstFrame") is not False):
+                raise _invalid("Startup event differs from its native main entry.")
+        if (not (mod / COMPONENT_PATH).is_file() or (mod / COMPONENT_PATH).read_bytes() != component
+                or current_slot is None or current_slot[1] < minimum):
+            raise _invalid("Missing or altered background event resource.")
         return {"shops": len(records), "changed": False}
-    modified = {FLOW_PATH: flow, GAME_DATA: append_transient_index(data, murmur3(RESULT))}
+    if (mod / COMPONENT_PATH).exists() or current_slot is not None:
+        raise _invalid("Background event resource already exists without tracking.")
+    modified_data = append_transient_index(data, murmur3(RESULT))
+    if mask:
+        modified_data = _append_opening_mask(modified_data, mask)
+    modified = {FLOW_PATH: flow, GAME_DATA: modified_data}
     _register_restorations(modified, {"tracking": ENTRY}, read)
-    table, allocations = grow_resources(read(REST), {path: max(0, len(raw) - len(read(path))) for path, raw in modified.items()})
+    # Reconciliation still runs after each load, including save rollback. It
+    # does not present an item. Its isolated native subevent keeps the HUD and
+    # survives a dialogue starting while queued GameData writes settle.
+    from oot_rando.patching.chest_flags import EVENT_SETTINGS, ANALYZED
+    registration = byml_codec.load(modified[EVENT_SETTINGS])
+    next(row for row in registration["root"] if row["__RowId"] == ENTRY)["EventSettingComponentList"] = EVENT_COMPONENTS
+    for path in (EVENT_SETTINGS, ANALYZED):
+        document = registration if path == EVENT_SETTINGS else byml_codec.load(modified[path])
+        if any(row.get("__RowId") == MAIN_ENTRY for row in document["root"]):
+            raise _invalid("Startup event already exists without tracking.")
+        if mask:
+            row = copy.deepcopy(next(row for row in document["root"] if row["__RowId"] == ENTRY))
+            row["__RowId"] = MAIN_ENTRY
+            if path == EVENT_SETTINGS:
+                row["EventSettingComponentList"] = MAIN_COMPONENTS
+            document["root"].append(row)
+            document["root"].sort(key=lambda row: row["__RowId"])
+            modified[path] = byml_codec.dump(document)
+    modified[EVENT_SETTINGS] = byml_codec.dump(registration)
+    table, allocations = grow_resources(current_table, {path: max(0, len(raw) - len(read(path))) for path, raw in modified.items()})
+    table, additions = add_resources(table, {COMPONENT_PATH: minimum})
+    allocations.extend(additions)
     modified[REST] = table
     encoded = {path: codec.encode(raw, source(path)) for path, raw in modified.items()}
+    # BGYML components are native uncompressed resources, unlike the tables.
+    encoded[COMPONENT_PATH] = component
     for path, frame in encoded.items():
         target = mod / path
         target.parent.mkdir(parents=True, exist_ok=True)

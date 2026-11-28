@@ -297,12 +297,21 @@ class OpeningRewardsTests(unittest.TestCase):
         self.assertEqual((result.grants,result.cures,len(result.saved)),(grants,cures,save_count))
 
     def test_resource_wrapper_registers_and_seals_zero_shop_startup_idempotently(self):
+        self._assert_resource_wrapper((0,1))
+
+    def test_startup_mask_only_selects_letter_when_impa_is_excluded(self):
+        self._assert_resource_wrapper((0,))
+
+    def test_startup_mask_only_selects_impa_when_letter_is_excluded(self):
+        self._assert_resource_wrapper((1,))
+
+    def _assert_resource_wrapper(self,selected_indices):
         from ootrr_triforce.network_catalog import murmur3
         from oot_rando.formats import byml_codec as by
         from oot_rando.patching import chest_flags
-        from test_shop_tracking import game_data,document,native_flow as native_tracking
+        from test_shop_tracking import background_resources,game_data,document,native_flow as native_tracking,resource_table
         from test_receipt_registration import IdentityCodec
-        selected=records()
+        selected=records(selected=selected_indices)
         # Native query ABI plus quiet inventory routes in one synthetic chart.
         ed=FlowEditor(native_tracking(),'native tracker')
         native=FlowEditor(pouch(),'native pouch')
@@ -314,9 +323,11 @@ class OpeningRewardsTests(unittest.TestCase):
         gd['root']['Data']['Bool']=[dict(Hash=by.U32(murmur3(name)),DefaultValue=False,SaveFileIndex=0,ResetTypeValue=8)
                                   for name in [*(r['flag_name'] for r in selected),*('IsGet.'+ITEM_DATA[item]['actor'] for item in opening.VANILLA)]]
         source={"Pack/ZsDic.pack.zs":b'dict',opening.PATH:native_opening(),opening.POUCH:ed.write('combined native')[0],
-                tracking.GAME_DATA:by.dump(gd),opening.REST:b'sizes',
+                tracking.GAME_DATA:by.dump(gd),
                 chest_flags.EVENT_SETTINGS:document([dict(__RowId='Dm_SY_Get',EntryPointName='Dm_SY_Get',FixtureNative=True),dict(__RowId='Opening',EntryPointName='Opening_Introduction',FlowchartFileName='Work/Event/EventFlow/OpeningEvent.evfc')]),
                 chest_flags.ANALYZED:document([dict(__RowId='Dm_SY_Get',SubFlowList=['KeepNative']),dict(__RowId='Opening',SubFlowList=['KeepOriginal'])])}
+        source.update(background_resources())
+        source[opening.REST]=resource_table(source)
         settings={'_seed_settings':'fixture'}
         with tempfile.TemporaryDirectory() as tmp:
             romfs=Path(tmp)/'game';mod=Path(tmp)/'mods/Archipelago/romfs';mod.mkdir(parents=True)
@@ -325,14 +336,63 @@ class OpeningRewardsTests(unittest.TestCase):
             with patch('ootrr_triforce.mod_codec.Codec',IdentityCodec),patch.object(tracking,'Codec',IdentityCodec), \
                     patch.object(opening,'opening_records',return_value=selected), \
                     patch('ootrr_triforce.engine.run_engine',return_value=json.dumps({'settings':{'open_kakariko':'open'}})), \
-                    patch('ootrr_triforce.ap_shops.shop_records',return_value=[]), \
-                    patch('oot_rando.game.resource_allocations.grow_resources',side_effect=lambda raw,sizes:(raw,len(sizes))):
+                    patch('ootrr_triforce.ap_shops.shop_records',return_value=[]):
                 self.assertTrue(opening.prepare_opening_rewards(romfs,mod,{},settings)['changed'])
+                def current(path):
+                    staged=mod/path
+                    return by.load((staged if staged.is_file() else romfs/path).read_bytes())['root']
+                native_settings=current(chest_flags.EVENT_SETTINGS)
                 self.assertTrue(tracking.prepare_shop_tracking(romfs,mod,{},settings)['changed'])
+                registrations=current(chest_flags.EVENT_SETTINGS)
+                self.assertEqual([row for row in registrations if row['__RowId'] not in {tracking.ENTRY,tracking.MAIN_ENTRY}],native_settings)
+                entry=next(row for row in registrations if row['__RowId']==tracking.ENTRY)
+                self.assertEqual(entry['EventSettingComponentList'],
+                                 'Work/Event/EventSetting/EventSettingComponentList/'
+                                 'OOTRR_APShopTracking.engine__event__EventSettingComponentList.gyml')
+                self.assertEqual(entry['EventSoundSetting'],
+                                 'Work/Event/GameEventSoundSetting/IgnoreDuckingOnFlowchart.'
+                                 'game__event__GameEventSoundSetting.gyml')
+                analysis=next(row for row in current(chest_flags.ANALYZED) if row['__RowId']==tracking.ENTRY)
+                self.assertIs(analysis['IsPlayerWarpFirstFrame'],False)
+                main=next(row for row in registrations if row['__RowId']==tracking.MAIN_ENTRY)
+                self.assertEqual(main,dict(entry,__RowId=tracking.MAIN_ENTRY,
+                    EventSettingComponentList='Work/Event/EventSetting/EventSettingComponentList/'
+                                              'FellingInGameFlowchartEvent.engine__event__EventSettingComponentList.gyml'))
+                self.assertEqual(main['EntryPointName'],tracking.ENTRY)
+                self.assertEqual(next(row for row in current(chest_flags.ANALYZED) if row['__RowId']==tracking.MAIN_ENTRY),
+                                 dict(analysis,__RowId=tracking.MAIN_ENTRY))
+                mask=sum(1<<index for index in selected_indices)
+                self.assertTrue(tracking._opening_mask_field((mod/tracking.GAME_DATA).read_bytes(),mask))
                 snapshot={p.relative_to(mod):p.read_bytes() for p in mod.rglob('*') if p.is_file()}
                 self.assertFalse(opening.prepare_opening_rewards(romfs,mod,{},settings)['changed'])
                 self.assertFalse(tracking.prepare_shop_tracking(romfs,mod,{},settings)['changed'])
                 self.assertEqual(snapshot,{p.relative_to(mod):p.read_bytes() for p in mod.rglob('*') if p.is_file()})
+                corruptions=[(chest_flags.EVENT_SETTINGS,'missing'),(chest_flags.ANALYZED,'duplicate'),
+                             (chest_flags.EVENT_SETTINGS,'wrong-entry'),(chest_flags.ANALYZED,'warp')]
+                for path,mode in corruptions:
+                    with self.subTest(selected=selected_indices,registration=mode):
+                        bad=by.load(snapshot[Path(path)])
+                        row=next(row for row in bad['root'] if row['__RowId']==tracking.MAIN_ENTRY)
+                        if mode=='missing':bad['root'].remove(row)
+                        elif mode=='duplicate':bad['root'].append(copy.deepcopy(row))
+                        elif mode=='wrong-entry':row['EntryPointName']=tracking.MAIN_ENTRY
+                        else:row['IsPlayerWarpFirstFrame']=0
+                        (mod/path).write_bytes(by.dump(bad))
+                        before={p:p.read_bytes() for p in mod.rglob('*') if p.is_file()}
+                        with self.assertRaises(ValueError):tracking.prepare_shop_tracking(romfs,mod,{},settings)
+                        self.assertEqual(before,{p:p.read_bytes() for p in mod.rglob('*') if p.is_file()})
+                        (mod/path).write_bytes(snapshot[Path(path)])
+                # A cache from the background-only prototype has no selector
+                # Int and must be re-prepared, never silently treated as safe.
+                original_data=(mod/tracking.GAME_DATA).read_bytes()
+                bad=by.load(original_data)
+                key=murmur3(tracking.OPENING_MASK)
+                bad['root']['Data']['Int']=[r for r in bad['root']['Data']['Int'] if r['Hash']!=key]
+                (mod/tracking.GAME_DATA).write_bytes(by.dump(bad))
+                before={p:p.read_bytes() for p in mod.rglob('*') if p.is_file()}
+                with self.assertRaises(ValueError):tracking.prepare_shop_tracking(romfs,mod,{},settings)
+                self.assertEqual(before,{p:p.read_bytes() for p in mod.rglob('*') if p.is_file()})
+                (mod/tracking.GAME_DATA).write_bytes(original_data)
                 broken=FlowEditor((mod/opening.POUCH).read_bytes(),'broken startup')
                 node=next(e for e in broken.chart.events if e.name.endswith('_Dirty') and e.name.startswith(opening.PREFIX))
                 node.data.params.data['Value']=0;broken.expected[node.name]=dict(node.data.params.data)

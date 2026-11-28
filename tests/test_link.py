@@ -13,6 +13,7 @@ header='''
 typedef int Ctx;
 static int active, loading, save_exists, owned, cursor, coins, reward_request, pending_index, queued_balance, won, opened, notice, ack;
 static int ap_event_mode16, ap_delivery_ready16=1, event_busy, event_accept=1, receipt_requests, last_receipt;
+static int ap_shop_tracking_pending16;
 static int (*ap_restore16)(uint8_t *,int);
 static void (*ap_restore_deferred16)(int);
 static uint64_t ap_delivery_actor16=77;
@@ -27,7 +28,7 @@ static int oot_gamedata_bool(Ctx *c,uint32_t h,int *v){*v=loading;return 1;}
 static char oot_flag_state(Ctx *c,int loaded,uint32_t h){return h==102?'1':'0';}
 static uint32_t recomp_load32(Ctx *c,uint64_t ptr){if(ptr==100+0x1c)return cursor;if(ptr==200+0x1c)return won;if(ptr==300+0x1c)return coins;assert(0);return 0;}
 static uint64_t recomp_load64(Ctx *c,uint64_t ptr){assert(ptr==400+104);return event_busy;}
-static uint32_t oot_murmur3(const char *name){if(!strcmp(name,"Archipelago.ShopTrackingResult"))return 55;assert(!strcmp(name,"Archipelago.RestoreResult"));return 44;}
+static uint32_t oot_murmur3(const char *name){if(!strcmp(name,"Archipelago.ShopTrackingResult"))return 55;if(!strcmp(name,"Archipelago.OpeningReconciliationMask"))return 66;assert(!strcmp(name,"Archipelago.RestoreResult"));return 44;}
 static int ap_lifecycle_blocked16(void){return 0;}
 static void ap_opened16(uint32_t *f,int n,int goal){assert(n==1&&f[0]==102&&goal==won);opened++;}
 static int ap_next16(int i){return reward_request==2?(i>=2&&i<=7?1998+i:i==8?9999:0):!reward_request?0:i==0?1000:i==1?1001:0;}
@@ -82,6 +83,7 @@ int main(void){
     /* A save rollback also rolls back ReceivedIndex, so the committed token
        can be delivered once to the restored inventory. */
     cursor=2;TICK;assert(receipt_requests==8&&last_receipt==2000&&cursor==2);
+    assert(!ap_shop_tracking_pending16); /* ordinary/legacy rooms create no quiet-job hold */
     return 0;
 }
 '''
