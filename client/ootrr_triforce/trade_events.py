@@ -266,17 +266,32 @@ def patch_trade_flow(raw, records, name):
 
 def patch_trade_timers(raw):
     """Timeless trade items never expire, revert, or regenerate from retry paths."""
+    from evfl.event import ReturnEvent
     from evfl.util import make_index
+    from oot_rando.patching.event_info import reachable
     from oot_rando.patching.progressive import FlowEditor
     editor = FlowEditor(raw, SHARED)
     if editor.chart.name != SHARED or any(node.name.startswith(PREFIX) for node in editor.chart.events):
+        raise _invalid()
+    checks = [point for point in editor.chart.entry_points if point.name.startswith("SubEvent_TimerCheck")]
+    warp = [point for point in checks if point.name == "SubEvent_TimerCheck_Warp"]
+    if len(warp) != 1:
+        raise _invalid()
+    # Ocarina songs and Farore's Wind call this as a SubFlowSwitch: a void
+    # terminal loses their OK result and silently ends the caller after Yes.
+    # Reuse the exact native success return; other timer checks are void.
+    returns = {node.name: node for node in reachable(warp[0].main_event.v) if isinstance(node.data, ReturnEvent)}
+    if ({name: node.data.value for name, node in returns.items()} != {
+            "Event152": 1303515621, "Event172": 1303515621, "Event174": 184981848}
+            or any(isinstance(node.data, ReturnEvent) for point in checks if point is not warp[0]
+                   for node in reachable(point.main_event.v))):
         raise _invalid()
     stop = _wait(editor, PREFIX + "Timeless")
     changed = 0
     for point in editor.chart.entry_points:
         if (point.name.startswith("BigGoronTimer_Step") or point.name.startswith("SubEvent_TimerCheck")
                 or point.name in {"EggHatch_PocketEgg", "WaitEggHatch_Npc_Navi_StepStart"}):
-            point.main_event = make_index(stop)
+            point.main_event = make_index(returns["Event152"] if point is warp[0] else stop)
             changed += 1
     if changed < 12:
         raise _invalid()

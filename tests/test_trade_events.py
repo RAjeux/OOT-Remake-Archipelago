@@ -13,7 +13,8 @@ from evfl import EventFlow
 from evfl.actor import Actor
 from evfl.common import ActorIdentifier
 from evfl.entry_point import EntryPoint
-from evfl.event import ActionEvent, SubFlowEvent, SwitchEvent
+from evfl.event import ActionEvent, Event, ReturnEvent, SubFlowEvent, SubFlowSwitchEvent, SwitchEvent
+from evfl.enums import Version
 from evfl.flowchart import Flowchart
 from evfl.util import make_index
 from oot_rando.patching.event_patch import _flow
@@ -64,6 +65,112 @@ def fixture(name):
         point.main_event = make_index(native_start)
         editor.chart.entry_points.append(point)
     return editor.write("NPC fixture")[0]
+
+
+def timer_fixture():
+    """The native mix of void timer routines and one returning warp gate."""
+    flow = EventFlow()
+    flow.name = trade.SHARED
+    flow.version = Version.V4
+    flow.flowchart = Flowchart()
+    flow.flowchart.name = trade.SHARED
+    stream = io.BytesIO()
+    assert flow.write(stream)
+    editor = FlowEditor(stream.getvalue(), trade.SHARED)
+    trade._system(editor)
+    stop = editor.action("NativeVoid", "EventSystemActor", "EventWait", {"Frames": 1, "IsWaitEnd": True})
+    returns = {}
+    for name, value in (("Event152", 1303515621), ("Event172", 1303515621), ("Event174", 184981848)):
+        node = Event()
+        node.name, node.data = name, ReturnEvent(value)
+        editor.chart.events.append(node)
+        editor.expected[name] = None
+        returns[name] = node
+    choice = editor.switch("NativeConfirm", "GameDataActor", "EventQueryIsGameDataBool",
+                           {"GameDataName": "NativeDiscardChoice", "Index": -1}, returns["Event172"], returns["Event174"])
+    gate = editor.switch("Event55", "GameDataActor", "EventQueryIsGameDataBool",
+                         {"GameDataName": "NativeTimerActive", "Index": -1}, choice, returns["Event152"])
+    names = ("SubEvent_TimerCheck", "SubEvent_TimerCheck_Warp", "SubEvent_TimerCheck_ToChild",
+             "SubEvent_TimerCheck_Demo", "SubEvent_TimerCheck_Demo_CloseTimer",
+             "SubEvent_TimerCheck_Demo_DeleteItem", "SubEvent_TimerCheck_Sleep")
+    names += tuple("BigGoronTimer_Step" + str(i) for i in range(5))
+    names += ("EggHatch_PocketEgg", "WaitEggHatch_Npc_Navi_StepStart", "UnrelatedNativeReturn")
+    for name in names:
+        point = EntryPoint(name)
+        point.main_event = make_index(gate if name == "SubEvent_TimerCheck_Warp"
+                                      else returns["Event174"] if name == "UnrelatedNativeReturn" else stop)
+        editor.chart.entry_points.append(point)
+    return editor.write("Native timer fixture")[0]
+
+
+class TimerReturnContractTests(unittest.TestCase):
+    def test_warp_reuses_native_ok_return_and_only_void_entries_use_the_wait(self):
+        before = timer_fixture()
+        result = trade.patch_trade_timers(before)
+        original, actual = _flow(before).flowchart, _flow(result).flowchart
+        before_roots = {point.name: point.main_event.v.name for point in original.entry_points}
+        for point in actual.entry_points:
+            root = point.main_event.v
+            if point.name == "SubEvent_TimerCheck_Warp":
+                self.assertEqual(root.name, "Event152")
+                self.assertIsInstance(root.data, ReturnEvent)
+                self.assertEqual(root.data.value, 1303515621)
+            elif point.name == "UnrelatedNativeReturn":
+                self.assertEqual(root.name, before_roots[point.name])
+                self.assertEqual(root.data.value, 184981848)
+            else:
+                self.assertEqual(root.name, trade.PREFIX + "Timeless")
+                self.assertIsInstance(root.data, ActionEvent)
+                self.assertIsNone(root.data.nxt.v)
+        from ootrr_triforce.dispatch_banks import _edges
+        from oot_rando.patching.event_patch import _snapshot
+        previous = {node.name: _edges(node) for node in original.events}
+        self.assertEqual({node.name: _edges(node) for node in actual.events if node.name in previous}, previous)
+        self.assertEqual({key: value for key, value in _snapshot(_flow(result)).items()
+                          if key in _snapshot(_flow(before))}, _snapshot(_flow(before)))
+        self.assertEqual([(node.name, node.data.value) for node in actual.events if isinstance(node.data, ReturnEvent)],
+                         [(node.name, node.data.value) for node in original.events if isinstance(node.data, ReturnEvent)])
+
+    def test_subflow_switch_callers_continue_for_both_warp_modes_without_timer_or_stock_reads(self):
+        chart = _flow(trade.patch_trade_timers(timer_fixture())).flowchart
+        root = next(point.main_event.v for point in chart.entry_points if point.name == "SubEvent_TimerCheck_Warp")
+        for farore in (False, True):
+            # Actual V4 caller shape: a void child has no case value and stops
+            # silently, whereas the native return selects the existing OK arm.
+            call = SubFlowSwitchEvent()
+            call.res_flowchart_name, call.entry_point_name = trade.SHARED, "SubEvent_TimerCheck_Warp"
+            ok, cancelled = Event(), Event()
+            ok.name, cancelled.name = "ContinueWarp", "CloseOcarina"
+            call.cases = {1303515621: make_index(ok)}
+            if not farore:
+                call.cases[184981848] = make_index(cancelled)
+            void = next(point.main_event.v for point in chart.entry_points if point.name == "SubEvent_TimerCheck")
+            self.assertNotIsInstance(void.data, ReturnEvent)
+            self.assertIsNone(call.cases.get(getattr(void.data, "value", None)))
+            self.assertIs(call.cases[root.data.value].v, ok)
+            self.assertEqual(list(reachable(root)), [root], "timeless warp performs no timer, stock or dialogue action")
+
+    def test_unknown_return_contract_or_returning_void_routine_is_rejected(self):
+        for change in ("value", "missing", "unexpected", "void_return", "missing_entry"):
+            editor = FlowEditor(timer_fixture(), trade.SHARED)
+            if change == "value":
+                next(node for node in editor.chart.events if node.name == "Event152").data.value = 184981848
+            elif change == "missing":
+                next(node for node in editor.chart.events if node.name == "NativeConfirm").data.cases[0] = make_index(
+                    next(node for node in editor.chart.events if node.name == "Event174"))
+            elif change == "unexpected":
+                next(node for node in editor.chart.events if node.name == "Event172").name = "ChangedNativeReturn"
+            elif change == "void_return":
+                point = next(point for point in editor.chart.entry_points if point.name == "SubEvent_TimerCheck_Sleep")
+                point.main_event = make_index(next(node for node in editor.chart.events if node.name == "Event152"))
+            else:
+                editor.chart.entry_points = [point for point in editor.chart.entry_points if point.name != "SubEvent_TimerCheck_Warp"]
+            stream = io.BytesIO()
+            assert editor.flow.write(stream)
+            raw = stream.getvalue()
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                trade.patch_trade_timers(raw)
+            self.assertEqual(stream.getvalue(), raw)
 
 
 class Run:
@@ -350,6 +457,30 @@ class NativeTradeRouteTests(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("OOTRR_ROMFS"), "requires a private native RomFS")
 class RealTradeLayoutTests(unittest.TestCase):
+    def test_native_ocarina_and_farore_wind_callers_keep_their_existing_ok_arms(self):
+        from ootrr_triforce.mod_codec import Codec
+        romfs = Path(os.environ["OOTRR_ROMFS"])
+        with patch.object(sys, "argv", [str(ROOT / "dist/Client-OOT-Remake.pyz")]):
+            codec = Codec((romfs / "Pack/ZsDic.pack.zs").read_bytes())
+
+        def chart(name):
+            raw = codec.decode((romfs / (trade.FLOW_ROOT + name + ".bfevfl.zs")).read_bytes())
+            return _flow(raw).flowchart
+
+        native_timer = codec.decode((romfs / (trade.FLOW_ROOT + trade.SHARED + ".bfevfl.zs")).read_bytes())
+        fixed = _flow(trade.patch_trade_timers(native_timer)).flowchart
+        result = next(point.main_event.v for point in fixed.entry_points if point.name == "SubEvent_TimerCheck_Warp")
+        self.assertIsInstance(result.data, ReturnEvent)
+        for name, event, farore, success in (("Dm_SY_Ocarina", "Event80", False, "Event170"),
+                                             ("WarpEvent", "Event109", True, "Event139")):
+            with self.subTest(caller=name):
+                caller = next(node for node in chart(name).events if node.name == event).data
+                self.assertIsInstance(caller, SubFlowSwitchEvent)
+                self.assertEqual((caller.res_flowchart_name, caller.entry_point_name),
+                                 (trade.SHARED, "SubEvent_TimerCheck_Warp"))
+                self.assertIs(caller.params.data["IsFaroreWind"], farore)
+                self.assertEqual(caller.cases[result.data.value].v.name, success)
+
     def test_granny_native_sale_is_reachable_after_ap_mushroom_without_linear_progress(self):
         from ootrr_triforce.mod_codec import Codec
         romfs=Path(os.environ["OOTRR_ROMFS"])
@@ -414,7 +545,11 @@ class RealTradeLayoutTests(unittest.TestCase):
         timers = _flow(trade.patch_trade_timers(raw(trade.SHARED))).flowchart
         for point in timers.entry_points:
             if point.name.startswith(("BigGoronTimer_Step", "SubEvent_TimerCheck")):
-                self.assertTrue(point.main_event.v.name.startswith(trade.PREFIX))
+                if point.name == "SubEvent_TimerCheck_Warp":
+                    self.assertIsInstance(point.main_event.v.data, ReturnEvent)
+                    self.assertEqual((point.main_event.v.name, point.main_event.v.data.value), ("Event152", 1303515621))
+                else:
+                    self.assertTrue(point.main_event.v.name.startswith(trade.PREFIX))
         movie = _flow(trade.patch_trade_cutscene(raw("Dm_DeathMtTrail_0050"))).flowchart
         self.assertTrue(all(point.main_event.v.name.startswith(trade.PREFIX) for point in movie.entry_points))
         talon = trade.patch_talon_flow(raw(trade.TALON_FLOW))
