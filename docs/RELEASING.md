@@ -8,8 +8,10 @@ the immutable reference check, and the tag must equal `v` followed by `VERSION`.
 ## Prepare a new version
 
 1. Start from reviewed source with green CI. Choose a new, unused version in
-   `VERSION` and update the player download links and release notes. Do not
-   reuse an existing tag or replace its reference.
+   `VERSION` and write its release notes. Prepare the player download-link
+   update, keeping the public entry on the existing published version until
+   the new assets are public and verified. Do not reuse an existing tag or
+   replace its reference.
 2. Rebuild the native DLL/digest and WASM if their sources changed. The defaults
    of `tools/build.py` and `tools/build_app.py` reuse supplied binaries; they do
    not compile Go or Rust automatically. Follow [development setup](DEVELOPMENT.md#rebuild-components).
@@ -75,7 +77,8 @@ entry point, linking to the reviewed version's exact EXE and release page.
 Do not use `/releases/latest` for the alpha channel: GitHub excludes prereleases
 from that endpoint, and alpha releases must retain their prerelease status.
 
-After the new release is public and verified, mark its title **CURRENT /
+After the new release is public and verified, update the public README and
+installation-guide download links, then mark its title **CURRENT /
 ACTUELLE**. Mark older published release titles **ARCHIVE** and put a warning
 above their original notes, linking to
 `https://github.com/RAjeux/OOT-Remake-Archipelago#download-the-current-version`.

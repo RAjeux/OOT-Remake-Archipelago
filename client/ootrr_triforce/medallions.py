@@ -16,7 +16,7 @@ from .mod_codec import Codec
 REST = "System/Resource/ResourceSizeTable.Product.111.Nin_Ounce_NVN2.rsizetable.zs"
 GET = ("Dm_SY_GetInEvent", "GetInEvent_NotTurn_NotNpc")
 CHEST_ENTRY = "Success_"
-REVISION = 26
+REVISION = 27
 
 
 def chest_flows(raw, records, *, native_pouch=None, small_raw=None):
@@ -363,6 +363,8 @@ def prepare(root, settings, roster, moved):
         if roster and settings.get("network_sources_schema") in (1, 2):
             from .network_offer_texts import prepare_offer_texts
             prepare_offer_texts(romfs, mod, roster, settings)
+        from .key_tracker_notifications import prepare_key_tracker_notifications
+        prepare_key_tracker_notifications(romfs, mod)
         from .presentation_models import prepare_receipt_model_aliases
         prepare_receipt_model_aliases(romfs, mod)
         from .bow_presentations import prepare_bow_presentations

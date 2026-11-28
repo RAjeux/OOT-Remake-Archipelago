@@ -25,7 +25,8 @@ REQUIRED_MODULES = {"ootrr_triforce.app_window", "ootrr_triforce.app_runtime", "
                     "ootrr_triforce.opening_rewards", "ootrr_triforce.dispatch_banks",
                     "ootrr_triforce.yaml_import", "ootrr_triforce.dungeon_messages",
                     "ootrr_triforce.held_framing", "ootrr_triforce.presentation_models",
-                    "ootrr_triforce.bow_presentations", "yaml", "tkinter", "zstandard"}
+                    "ootrr_triforce.bow_presentations", "ootrr_triforce.key_tracker_notifications",
+                    "yaml", "tkinter", "zstandard"}
 
 
 def sha(raw):
