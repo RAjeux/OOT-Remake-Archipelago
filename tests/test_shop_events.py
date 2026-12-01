@@ -489,6 +489,81 @@ class ShopEventTests(unittest.TestCase):
             with self.subTest(wrong=wrong), self.assertRaises(ValueError):
                 patch_shop_flow(stream.getvalue(), rewards, pouch_raw=native_flow())
 
+    def test_local_trap_preloads_its_flow_for_every_keeper_conversation(self):
+        """An ice trap on a shelf must not leave unrelated shop talks waiting."""
+        from types import SimpleNamespace
+        from unittest import mock
+        from oot_rando.formats import byml_codec
+        from oot_rando.patching import event_info
+        from ootrr_triforce import shop_events
+        from ootrr_triforce.medallions import REST
+        from ootrr_triforce.story_fixes import ANALYZED, SETTINGS
+
+        def chart(name, entry, calls=()):
+            flow = EventFlow(); flow.name = name
+            flow.flowchart = Flowchart(); flow.flowchart.name = name
+            actor = Actor(); actor.identifier = ActorIdentifier("GameSystemActor")
+            actor.params = Container(); actor.params.data = {"EventMemberCreateMethod": 0}
+            flow.flowchart.actors.append(actor)
+            stream = io.BytesIO(); self.assertTrue(flow.write(stream))
+            editor = FlowEditor(stream.getvalue(), name)
+            node = editor.action("Root", "GameSystemActor", "EventTriggerRequestAutoSave", None)
+            for number, (target, called) in enumerate(calls):
+                call = editor.subflow("Call" + str(number), target, called, None)
+                link(call, node); node = call
+            point = EntryPoint(entry); point.main_event = make_index(node)
+            editor.chart.entry_points.append(point)
+            return editor.write(name)[0]
+
+        def row(name, flow, entry):
+            return {"__RowId": name, "FlowchartFileName": "Work/Event/EventFlow/" + flow + ".evfc", "EntryPointName": entry}
+
+        trap = "Ice Trap"
+        rewards = [{**records()[0], "local_item": trap, "native_actor": ITEM_DATA[trap]["actor"]}]
+        table = lambda rows: byml_codec.dump(dict(version=7, endian="<", root=rows))
+        resources = {
+            "Pack/ZsDic.pack.zs": b"dictionary", REST: b"table",
+            FLOW_PATH: native_shop(), shop_events.POUCH_FLOW_PATH: native_flow(),
+            event_info.flow_path("Dm_SY_GetInEvent"): chart("Dm_SY_GetInEvent", "AP_IceTrap", (("ActionGuide", "Guide"),)),
+            event_info.flow_path("ActionGuide"): chart("ActionGuide", "Guide"),
+            event_info.flow_path("KeeperA"): chart("KeeperA", "Talk", (("DisplayShop", "Root_Buy"),)),
+            event_info.flow_path("KeeperB"): chart("KeeperB", "Talk", (("DisplayShop", "Root_Buy"),)),
+            event_info.flow_path("Bystander"): chart("Bystander", "Talk"),
+            SETTINGS: table([row("KeeperA_T", "KeeperA", "Talk"), row("KeeperB_T", "KeeperB", "Talk"),
+                             row("Bystander_T", "Bystander", "Talk")]),
+            ANALYZED: table([{"SubFlowList": ["DisplayShop"], "__RowId": "KeeperA_T"},
+                             {"SubFlowList": ["ActionGuide", "DisplayShop", "Dm_SY_GetInEvent"], "__RowId": "KeeperB_T"},
+                             {"SubFlowList": ["ActionGuide"], "__RowId": "Bystander_T"}]),
+        }
+        plain = SimpleNamespace(decode=lambda frame: frame, encode=lambda raw, frame: raw)
+        grown = {}
+
+        def grow(raw, growth):
+            grown.update(growth); return raw, {}
+
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch.object(shop_events, "Codec", return_value=plain), \
+                mock.patch("oot_rando.game.resource_allocations.grow_resources", grow):
+            game, stage = Path(temporary) / "game", Path(temporary) / "stage"
+            for relative, content in resources.items():
+                path = game / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+            result = prepare_shop_events(game, stage, rewards)
+            written = {path.relative_to(stage).as_posix() for path in stage.rglob("*") if path.is_file()}
+            self.assertEqual(written, {FLOW_PATH, ANALYZED, REST})
+            self.assertIn(ANALYZED, grown)
+            lists = {item["__RowId"]: list(item["SubFlowList"])
+                     for item in byml_codec.load((stage / ANALYZED).read_bytes())["root"]}
+            self.assertEqual(lists, {"KeeperA_T": ["ActionGuide", "DisplayShop", "Dm_SY_GetInEvent"],
+                                     "KeeperB_T": ["ActionGuide", "DisplayShop", "Dm_SY_GetInEvent"],
+                                     "Bystander_T": ["ActionGuide"]})
+            self.assertEqual(result["preloads"], 1)
+            # A room without an external shop recipe keeps the native metadata.
+            other = Path(temporary) / "other"
+            self.assertEqual(prepare_shop_events(game, other, records())["preloads"], 0)
+            self.assertFalse((other / ANALYZED).exists())
+
     def test_real_resources_only_write_flow_and_rest_in_temporary_stage(self):
         game = Path(os.environ.get("OOTRR_ROMFS", ""))
         if not (game / "Pack/ZsDic.pack.zs").is_file(): self.skipTest("Set OOTRR_ROMFS for the read-only resource check")

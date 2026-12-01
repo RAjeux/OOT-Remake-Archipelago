@@ -13,6 +13,7 @@ import re
 from .catalog import ITEM_DATA, SHOP_CHECKS
 from .medallions import REST
 from .mod_codec import Codec
+from .story_fixes import ANALYZED, SETTINGS
 
 FLOW_PATH = "Event/EventFlow/DisplayShop.bfevfl.zs"
 POUCH_FLOW_PATH = "Event/EventFlow/GetPouchContent.bfevfl.zs"
@@ -311,26 +312,54 @@ def patch_shop_flow(raw, records, *, pouch_raw=None):
 
 
 def prepare_shop_events(romfs, mod, records):
-    """Write only DisplayShop and its REST allocation into the staging mod RomFS."""
+    """Write DisplayShop, its callers' preloads and REST into the staging mod RomFS."""
+    from oot_rando.formats import byml_codec
     from oot_rando.game.resource_allocations import grow_resources
+    from oot_rando.patching import event_info
     records = _records(records)
     if not records:
         return {}
     romfs, mod = Path(romfs), Path(mod)
     codec = Codec((romfs / "Pack/ZsDic.pack.zs").read_bytes())
+    frames, raws = {}, {}
 
     def source(relative):
-        staged = mod / relative
-        return (staged if staged.is_file() else romfs / relative).read_bytes()
+        if relative not in frames:
+            staged = mod / relative
+            frames[relative] = (staged if staged.is_file() else romfs / relative).read_bytes()
+        return frames[relative]
 
-    frame, table_frame = source(FLOW_PATH), source(REST)
-    before = codec.decode(frame)
-    pouch_raw = codec.decode(source(POUCH_FLOW_PATH)) if any("local_item" in row for row in records) else None
-    after = patch_shop_flow(before, records, pouch_raw=pouch_raw)
-    table, allocations = grow_resources(codec.decode(table_frame), {FLOW_PATH: max(0, len(after) - len(before))})
-    encoded = {FLOW_PATH: codec.encode(after, frame), REST: codec.encode(table, table_frame)}
+    def raw(relative):
+        if relative not in raws:
+            raws[relative] = codec.decode(source(relative))
+        return raws[relative]
+
+    before = raw(FLOW_PATH)
+    pouch_raw = raw(POUCH_FLOW_PATH) if any("local_item" in row for row in records) else None
+    modified = {FLOW_PATH: patch_shop_flow(before, records, pouch_raw=pouch_raw)}
+
+    # A local recipe can call an external flow (an ice trap plays
+    # Dm_SY_GetInEvent/AP_IceTrap). A keeper's conversation waits forever for a
+    # flow missing from its preload list, even before any item is selected.
+    flows = {event_info.flow_name(FLOW_PATH): modified[FLOW_PATH]}
+    original = lambda name: raw(event_info.flow_path(name))
+    current = lambda name: flows[name] if name in flows else original(name)
+    preloads, children = {}, {}
+    subflows = event_info.new_subflows(flows, original)
+    transitions = event_info.new_transitions(flows, original)
+    if subflows or transitions:
+        settings = byml_codec.load(raw(SETTINGS))["root"]
+        info = raw(ANALYZED)
+        modified[ANALYZED], preloads = event_info.add_subflow_dependencies(info, settings, subflows, current)
+        modified[ANALYZED], children = event_info.add_child_events(modified[ANALYZED], settings, transitions, current)
+        if modified[ANALYZED] == info:
+            del modified[ANALYZED]
+    growth = {path: max(0, len(content) - len(raw(path))) for path, content in modified.items()}
+    modified[REST], allocations = grow_resources(raw(REST), growth)
+    encoded = {path: codec.encode(content, source(path)) for path, content in modified.items()}
     for relative, compressed in encoded.items():
         destination = mod / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(compressed)
-    return {"purchases": len(records), "grants_hooked": len(GRANTS), "capacity_gates": len(CAPACITY), "allocations": allocations}
+    return {"purchases": len(records), "grants_hooked": len(GRANTS), "capacity_gates": len(CAPACITY),
+            "preloads": len(preloads), "child_events": len(children), "allocations": allocations}
