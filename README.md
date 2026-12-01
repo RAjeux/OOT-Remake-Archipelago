@@ -2,9 +2,9 @@
 
 Play Ocarina of Time Remake in an Archipelago multiworld with a single Windows application. It prepares the mod, manages the connection and launches your compatible game host.
 
-**Current release: 0.10.4-alpha.17.** Warp songs and Farore's Wind work again when adult trade items are timeless.
-Earlier fixes for the HUD, keys, item displays, YAML import and updates remain included;
-see the [update notes](docs/RELEASE-NOTES-0.10.4-alpha.17.md).
+**Current release: 0.10.4-alpha.18.** Shopkeepers respond again when a shelf holds an Ice Trap.
+Earlier fixes for warp songs, the HUD, keys, item displays, YAML import and updates remain included;
+see the [update notes](docs/RELEASE-NOTES-0.10.4-alpha.18.md).
 The 0.10.4 selective upstream integration adds
 current AP access rules, 17 physical sources and optional gameplay, cosmetic
 and difficulty controls. See [what is adapted and how it is validated](docs/UPSTREAM-INTEGRATION.md).
@@ -13,7 +13,7 @@ the matching APWorld and a newly generated room with its own save.
 
 ## Download the current version
 
-**[Download the Windows launcher · 0.10.4-alpha.17](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.17/OOT-Remake-Archipelago-0.10.4-alpha.17.exe)** · [Release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.17) · [Installation en français](docs/INSTALLATION.fr.md)
+**[Download the Windows launcher · 0.10.4-alpha.18](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.18/OOT-Remake-Archipelago-0.10.4-alpha.18.exe)** · [Release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.18) · [Installation en français](docs/INSTALLATION.fr.md)
 
 The Releases list can display older alpha versions first. Use this download
 link for the current supported version; releases marked **ARCHIVE** are kept
@@ -57,7 +57,7 @@ The launcher does not generate or host the multiworld. See the [organizer instru
 
 | File | Purpose | Who uses it? |
 | --- | --- | --- |
-| `OOT-Remake-Archipelago-0.10.4-alpha.17.exe` | The desktop launcher; includes the APWorld and runtimes. | Zelda players and the organizer. |
+| `OOT-Remake-Archipelago-0.10.4-alpha.18.exe` | The desktop launcher; includes the APWorld and runtimes. | Zelda players and the organizer. |
 | `Player-name.yaml` | A player's settings **before generation**. | Player sends it to the organizer. |
 | `ootrr_remake.apworld` | The custom game integration loaded by Archipelago's generator. | Organizer installs it with this launcher's **Install APWorld** action. |
 | `AP_123456_P1_Link.apootrr` | Generated data for **one Zelda slot in one room**; filename shown as an example. | That Zelda player selects it in **Set up a room**. |
