@@ -256,8 +256,8 @@ pub fn plan_with(packs: &[Vec<Entry>], s: &Spec, l: &Layers) -> Res<Plan> {
         make_with(&p, s, l)?
     };
     let m: Made = with_kit(&p, first, hangs(&s.name))?;
-    // A shipped pickup keeps its own body; an item model is lifted off the ground.
-    let m: Made = if l.spin && !from_pickup { crate::pickup_pack::lift::ground(&p, m, &s.name, l.lift)? } else { m };
+    // Hanging rewards keep the token's placement while their displayed model turns.
+    let m: Made = if l.spin && !from_pickup && !hangs(&s.name) { crate::pickup_pack::lift::ground(&p, m, &s.name, l.lift)? } else { m };
     let mut fresh: Vec<(String, usize)> = Vec::new();
     for (f, d) in [&m.actor, &m.pouch].into_iter().chain(m.extra.iter()) {
         if p.get(f).is_some() {
@@ -978,6 +978,48 @@ mod tests {
         assert!(reasons(&sarc::get(&piece, "AI/Obj_Heart_Piece.root.ainb").unwrap().data).is_err());
         assert_eq!(shared_files(&token).unwrap(), FIVE);
         assert_eq!(world(&mut rf).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn real_hanging_reward_models_turn_and_glint_without_changing_token_collection() {
+        use crate::pickup_pack::actor::{AS_INFO_REF, ELINK_REF, GLINT_USER, SPIN, XLINK_REF, glint_file, spin_file};
+        let Some(root) = real() else {
+            return;
+        };
+        let mut rf: Romfs = Romfs::open(&root).unwrap();
+        let token: Vec<Entry> = token_pack(&mut rf).unwrap();
+        let native: Pool = pool_of(&[token.clone()]).unwrap();
+        let native_chain: Chain = chain(&native, TOKEN).unwrap();
+        for shown in ["Item_Medal_Fire", "Obj_Heart_Piece"] {
+            let spec: Spec = Spec { item: "Item_Medal_Fire".into(), name: "Obj_AP_VisibleReward_GH".into(), style: Style::Touch, heap: None };
+            let names: BS<&str> = [BASE, DONOR, spec.item.as_str(), shown].into_iter().collect();
+            let mut packs: Vec<Vec<Entry>> = names.into_iter().map(|name| load(&mut rf, name)).collect();
+            packs.push(token.clone());
+            let plain: Plan = plan_with(&packs, &spec, &Layers { model: Some(shown.into()), ..Layers::default() }).unwrap();
+            let visible: Plan = plan_with(&packs, &spec, &Layers { model: Some(shown.into()), spin: true, lift: crate::pickup_pack::lift::CAP, ..Layers::default() }).unwrap();
+            let es: Vec<Entry> = sarc::parse(&visible.sarc).unwrap();
+            let p: Pool = pool_of(&[es.clone()]).unwrap();
+            let c: Chain = chain(&p, &spec.name).unwrap();
+            let spin: Byml = p.byml(&spin_file(&spec.name)).unwrap();
+            let glint: Byml = p.byml(&glint_file(&spec.name)).unwrap();
+            assert_eq!(c.comps.get(AS_INFO_REF), Some(&local(&spin_file(&spec.name))), "{shown}");
+            assert_eq!(spin.root.get("AutoPlayASName").and_then(Node::as_str), Some(SPIN), "{shown}");
+            assert_eq!(c.comps.get(ELINK_REF), Some(&local(&glint_file(&spec.name))), "{shown}");
+            assert_eq!(glint.root.get("UserName").and_then(Node::as_str), Some(GLINT_USER), "{shown}");
+            assert!(c.comps.contains_key(XLINK_REF), "{shown}");
+            for key in HANG_REFS.into_iter().chain(REFS).chain([LIFE_REF]) {
+                assert_eq!(c.comps.get(key), native_chain.comps.get(key), "{shown}: {key}");
+            }
+            for file in shared_files(&token).unwrap() {
+                assert_eq!(sarc::get(&es, &file).unwrap().data, sarc::get(&token, &file).unwrap().data, "{shown}: {file}");
+            }
+            assert!(!es.iter().any(|e| e.name == crate::pickup_pack::lift::perimeter_file(&spec.name)), "{shown}");
+            assert!(token_like(&p, &native, &spec.name).unwrap(), "{shown}");
+            assert_eq!(verify(&es, &spec.name, &token).unwrap().len(), 3, "{shown}");
+            assert_eq!(visible.identity, plain.identity, "{shown}");
+            assert_eq!(sarc::get(&es, &pouch_file(&spec.name)).unwrap().data,
+                sarc::get(&sarc::parse(&plain.sarc).unwrap(), &pouch_file(&spec.name)).unwrap().data, "{shown}");
+        }
     }
 
     #[test]

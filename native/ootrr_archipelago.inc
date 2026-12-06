@@ -226,12 +226,20 @@ static int ap_lifecycle_blocked16(void) {
 
 void ootrr_ap_gamedata_bool16(uint64_t mgr,uint32_t key,uint32_t value,const char *build_mark) {
     (void)build_mark; /* The lifted call's marker proves the observer was linked. */
-    if (key!=0x604aebe1u && key!=0xef2b60c2u) return;
+    if (key!=0x604aebe1u && key!=0xef2b60c2u && key!=0x04d31e64u) return;
+    void (*report_goal)(uint32_t *,int,int)=0;
     AcquireSRWLockExclusive(&ap_lifecycle_lock16);
     /* A nonzero manager is published under this lock only after boot and a
        successful player check. Do not read API pointers during boot here. */
     if (mgr && mgr==ap_lifecycle_mgr16) {
-        if (key==0xef2b60c2u) {
+        if (key==0x04d31e64u) {
+            /* Defeat_Ganon.EndingProcess sets this exact unsaved Bool after
+               the ending/credits and before GameOverPause returns to title.
+               Link need not update again, so capture the native game-clear
+               transition even while delivery is paused or loading. This is
+               observation only: no guest state is read or changed here. */
+            if (value==1) report_goal=ap_opened16;
+        } else if (key==0xef2b60c2u) {
             ap_lifecycle_dirty16=1;
             if (value && !ap_lifecycle_loading16) {
                 ap_lifecycle_generation16++;
@@ -247,6 +255,15 @@ void ootrr_ap_gamedata_bool16(uint64_t mgr,uint32_t key,uint32_t value,const cha
         }
     }
     ReleaseSRWLockExclusive(&ap_lifecycle_lock16);
+    if (report_goal) {
+        /* AP_Opened requires a non-null array even with no location checks.
+           Its journal/network work must run outside the lifecycle lock. */
+        uint32_t unused=0;
+        /* This retained marker lets updated launchers reject older hosts even
+           when the DLL digest and installed-file timestamps are unchanged. */
+        hos_log("OOTRR-AP native game-clear hook 1: ending observed");
+        report_goal(&unused,0,1);
+    }
 }
 
 /* OOT 1.1.1's SelectorEventQueryCheckPlayerState (0x807672d0 /

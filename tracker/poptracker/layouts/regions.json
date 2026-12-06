@@ -1,0 +1,778 @@
+{
+  "ootrr_regions": {
+    "type": "tabbed",
+    "tabs": [
+      {
+        "title": "Hyrule",
+        "content": {
+          "type": "map",
+          "maps": [
+            "hyrule"
+          ]
+        }
+      },
+      {
+        "title": "Forêt",
+        "content": {
+          "type": "tabbed",
+          "tabs": [
+            {
+              "title": "Forêt Kokiri",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_kokiri",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "kokiri"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Bois Perdus",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_woods",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "woods"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Bosquet",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_meadow",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "meadow"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Mojo",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_deku",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "deku"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Temple Forêt",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_forest",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "forest"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": "Centre",
+        "content": {
+          "type": "tabbed",
+          "tabs": [
+            {
+              "title": "Plaine",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_field",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "field"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Ranch",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_ranch",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "ranch"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Marché",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_market",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "market"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Château",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_castle",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "castle"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Temps",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_time",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "time"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": "Montagne",
+        "content": {
+          "type": "tabbed",
+          "tabs": [
+            {
+              "title": "Cocorico",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_kakariko",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "kakariko"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Cimetière",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_graveyard",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "graveyard"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Mont Péril",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_trail",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "trail"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Gorons",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_goron",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "goron"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Cratère",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_crater",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "crater"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Dodongo",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_dodongo",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "dodongo"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Feu",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_fire",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "fire"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Puits",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_well",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "well"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Ombre",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_shadow",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "shadow"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": "Zora",
+        "content": {
+          "type": "tabbed",
+          "tabs": [
+            {
+              "title": "Rivière",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_river",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "river"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Domaine",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_domain",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "domain"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Fontaine",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_fountain",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "fountain"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Lac Hylia",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_lake",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "lake"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Jabu-Jabu",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_jabu",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "jabu"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Polaire",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_ice",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "ice"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Eau",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_water",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "water"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": "Gerudo",
+        "content": {
+          "type": "tabbed",
+          "tabs": [
+            {
+              "title": "Vallée",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_valley",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "valley"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Forteresse",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_fortress",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "fortress"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Repaire",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_hideout",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "hideout"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Désert",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_wasteland",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "wasteland"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Colosse",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_colossus",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "colossus"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Esprit",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_spirit",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "spirit"
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Gymnase",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_training",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "training"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": "Ganon",
+        "content": {
+          "type": "tabbed",
+          "tabs": [
+            {
+              "title": "Château de Ganon",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "content": [
+                  {
+                    "type": "item",
+                    "item": "ootrr_region_status_ganon",
+                    "item_size": "420,26",
+                    "margin": "4,0"
+                  },
+                  {
+                    "type": "map",
+                    "maps": [
+                      "ganon"
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

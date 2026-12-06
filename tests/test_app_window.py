@@ -107,6 +107,27 @@ class FakeDialogs:
         return self.save
 
 
+class FakePopTracker(types.ModuleType):
+    def __init__(self, executable):
+        super().__init__("ootrr_triforce.poptracker_launcher")
+        self.executable, self.error = executable, None
+        self.calls = []
+        self.started, self.gate = threading.Event(), None
+
+    def find_executable(self):
+        self.calls.append(("find", threading.get_ident()))
+        return self.executable
+
+    def launch(self, **options):
+        self.calls.append(("launch", options, threading.get_ident()))
+        self.started.set()
+        if self.gate:
+            self.gate.wait(4)
+        if self.error:
+            raise self.error
+        return {"result": "PASS"}
+
+
 class FakeUpdater:
     def __init__(self):
         self.release = {"current_version": "0.10.1-alpha.3", "latest_version": "0.10.1-alpha.3",
@@ -224,6 +245,112 @@ class AppWindowTests(unittest.TestCase):
         self.assertFalse(any(key in window.fields for key in ("baseline", "builder", "node", "protocol", "host")))
         window.setup_button.invoke()
         self.assertEqual(window.page, "setup")
+
+    def test_tracker_is_disabled_without_a_prepared_room(self):
+        window = self.open()
+        tracker = FakePopTracker(self.base / "poptracker.exe")
+        with patch.dict(sys.modules, {tracker.__name__: tracker}):
+            self.assertEqual(str(window.poptracker_button.cget("state")), "disabled")
+            window.open_poptracker()
+            self.assertFalse(window.busy)
+            self.assertEqual(tracker.calls, [])
+
+    def test_tracker_preparation_uses_worker_and_does_not_require_a_rebuilt_game(self):
+        self.service.discovery.update(profile=str(self.base / "profile"), ready=False,
+                                      base=str(self.base / "hosts/selected-host"))
+        window = self.open()
+        tracker = FakePopTracker(self.base / "poptracker.exe")
+        tracker.gate = threading.Event()
+        try:
+            with patch.dict(sys.modules, {tracker.__name__: tracker}):
+                self.assertEqual(str(window.poptracker_button.cget("state")), "normal")
+                self.assertEqual(str(window.play_button.cget("state")), "disabled")
+                window.poptracker_button.invoke()
+                self.pump(tracker.started.is_set)
+                self.assertTrue(window.busy)
+                self.assertEqual(window.status_key, "opening_poptracker")
+                self.assertEqual(str(window.poptracker_button.cget("state")), "disabled")
+                self.assertEqual(tracker.calls[-1][1], dict(base=str(self.base / "hosts/selected-host"),
+                                                           executable=tracker.executable))
+                self.assertNotEqual(tracker.calls[-1][2], threading.get_ident())
+                tracker.gate.set()
+                self.pump(lambda: not window.busy)
+                self.assertEqual(window.status_key, "poptracker_opened")
+                self.assertEqual(str(window.poptracker_button.cget("state")), "normal")
+                self.assertEqual(str(window.play_button.cget("state")), "disabled")
+                self.assertFalse(window.current["ready"])
+                self.assertFalse(self.service.calls)
+        finally:
+            tracker.gate.set()
+
+    def test_tracker_missing_executable_uses_chooser_and_preserves_play(self):
+        self.service.discovery.update(profile=str(self.base / "profile"), ready=True)
+        window = self.open()
+        tracker = FakePopTracker(None)
+        self.dialogs.open = str(self.base / "chosen folder/poptracker.exe")
+        with patch.dict(sys.modules, {tracker.__name__: tracker}):
+            window.poptracker_button.invoke()
+            self.pump(lambda: not window.busy)
+            self.assertEqual(tracker.calls[-1][1], dict(base=self.base, executable=Path(self.dialogs.open)))
+            self.assertEqual(self.dialogs.calls[-1][1]["filetypes"][0][1], "*.exe")
+            self.assertEqual(window.status_key, "poptracker_opened")
+            self.assertEqual(str(window.play_button.cget("state")), "normal")
+
+    def test_tracker_executable_chooser_cancel_keeps_room_and_status(self):
+        self.service.discovery.update(profile=str(self.base / "profile"), ready=True)
+        window = self.open()
+        tracker = FakePopTracker(None)
+        before, status = dict(window.current), window.status_key
+        with patch.dict(sys.modules, {tracker.__name__: tracker}):
+            window.poptracker_button.invoke()
+            self.assertFalse(window.busy)
+            self.assertEqual(window.current, before)
+            self.assertEqual(window.status_key, status)
+            self.assertEqual([row[0] for row in tracker.calls], ["find"])
+            self.assertEqual(str(window.play_button.cget("state")), "normal")
+
+    def test_tracker_failure_shows_public_message_and_keeps_play_enabled(self):
+        self.service.discovery.update(profile=str(self.base / "profile"), ready=True)
+        window = self.open()
+        tracker = FakePopTracker(self.base / "poptracker.exe")
+        class TrackerFailure(RuntimeError):
+            public_message = "Choose an existing PopTracker executable."
+        tracker.error = TrackerFailure("private diagnostic path")
+        with patch.dict(sys.modules, {tracker.__name__: tracker}):
+            window.poptracker_button.invoke()
+            self.pump(lambda: not window.busy)
+            self.assertEqual(window.status_key, "poptracker_failed")
+            self.assertEqual(window.status.cget("text"), tracker.error.public_message)
+            self.assertNotIn("private diagnostic", window.status.cget("text"))
+            self.assertEqual(str(window.play_button.cget("state")), "normal")
+            self.assertEqual(str(window.poptracker_button.cget("state")), "normal")
+
+    def test_tracker_discovery_failure_does_not_escape_the_tk_callback(self):
+        self.service.discovery.update(profile=str(self.base / "profile"), ready=True)
+        window = self.open()
+        tracker = FakePopTracker(None)
+        with patch.dict(sys.modules, {tracker.__name__: tracker}), patch.object(tracker,
+                "find_executable", side_effect=ImportError("private bundled module path")):
+            window.poptracker_button.invoke()
+            self.assertFalse(window.busy)
+            self.assertEqual(window.status_key, "poptracker_failed")
+            self.assertEqual(window.status.cget("text"), window._text("poptracker_failed"))
+            self.assertNotIn("private bundled", window.status.cget("text"))
+            self.assertEqual(str(window.play_button.cget("state")), "normal")
+            self.assertEqual(tracker.calls, [])
+
+    def test_tracker_button_fits_next_to_connection_on_small_home_window(self):
+        self.service.discovery.update(profile=str(self.base / "profile"), ready=True)
+        window = self.open()
+        self.root.geometry("900x640")
+        self.root.deiconify()
+        self.root.update()
+        self.assertEqual(window.poptracker_button.master, window.connection_button.master)
+        self.assertGreater(window.poptracker_button.winfo_rootx(), window.connection_button.winfo_rootx())
+        self.assertLessEqual(window.poptracker_button.winfo_rootx() + window.poptracker_button.winfo_width(),
+                             self.root.winfo_rootx() + self.root.winfo_width())
+        self.assertLessEqual(window.poptracker_button.winfo_rooty() + window.poptracker_button.winfo_height(),
+                             self.root.winfo_rooty() + self.root.winfo_height())
 
     def test_sidebar_navigation_keeps_the_yaml_draft_and_connection_fields(self):
         window = self.open()

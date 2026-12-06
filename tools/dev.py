@@ -137,6 +137,7 @@ def prepare_resources(workspace=None, *, root=ROOT, node=None, node_license=None
         "assets/icon.png": root / "assets/icon.png",
     }
     files.update({"native/" + name: root / "native" / name for name in build.HOST_FILES})
+    files.update(build.tracker_files(root))
     files.update({name: root / name for name in ("VERSION", "LICENSE", "NOTICE")})
     copied = sum(copy_changed(source, resources / name, workspace) for name, source in files.items())
     notice = ("Development resources for OOT Remake Archipelago.\n"

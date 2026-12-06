@@ -8,6 +8,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
+from poptracker_payload import tracker_files
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist"
@@ -97,6 +98,7 @@ def main():
     install.extend(("examples/"+name, path) for name, path in tree(ROOT/"examples"))
     install.extend(("native/"+n,NATIVE/n) for n in HOST_FILES)
     install.extend(("sources/native/"+n,p) for n,p in tree(NATIVE))
+    install.extend(tracker_files(ROOT).items())
     for name,path in install:
         copy_file(path, OUT/name)
         entries.append((name, OUT/name))

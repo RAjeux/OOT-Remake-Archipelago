@@ -493,7 +493,10 @@ class SkullEventTests(unittest.TestCase):
                             expected = ITEM_DATA[record["local_item"]].get("tiers", [record["native_actor"]])[0]
                         else:
                             expected = record.get("actor", record["pickup"])
-                        self.assertEqual(run.windows[0][0], expected)
+                        from ootrr_triforce.dungeon_messages import message_id
+                        expected_window = (message_id(ITEM_DATA[record["local_item"]]) or expected
+                                           if "local_item" in record else expected)
+                        self.assertEqual(run.windows[0][0], expected_window)
                         if "flag_name" in record:
                             self.assertFalse(run.windows[0][1].get(record["flag_name"]))
                             self.assertTrue(run.values[record["flag_name"]])

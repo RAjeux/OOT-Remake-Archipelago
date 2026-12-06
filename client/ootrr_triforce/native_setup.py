@@ -22,6 +22,7 @@ from .native_lifecycle import LIFT_FILES, BUILD_MARK as LIFECYCLE_BUILD_MARK, pa
 GAME_DATA = "GameData/GameDataList.Product.110.byml.zs"
 MARKER = "Archipelago/room-v1.txt"
 BUILD_MARK = b"OOTRR-AP native ABI 1"
+GOAL_BUILD_MARK = b"OOTRR-AP native game-clear hook 1"
 RT_FILES = ("ootrr_archipelago.inc", "ootrr_ap_items.inc", "ootrr_ap_digest.h")
 MENU_FILES = ("ootrr_ap_menu.inc",)
 MENU_BUILD_MARK = b"ootrr_ap_menu16"
@@ -345,7 +346,8 @@ def compiled_executable(romfs, tools=None):
         renderer=path.parent/"triforce_vk.dll"
         if path.is_file() and path.stat().st_size and renderer.is_file() and renderer.stat().st_size:
             with path.open("rb") as f,mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as binary:
-                if (binary.find(BUILD_MARK)>=0 and binary.find(LIFECYCLE_BUILD_MARK)>=0 and binary.find(expected)>=0
+                if (binary.find(BUILD_MARK)>=0 and binary.find(LIFECYCLE_BUILD_MARK)>=0
+                        and binary.find(GOAL_BUILD_MARK)>=0 and binary.find(expected)>=0
                         and all(helper.stat().st_mtime_ns<=path.stat().st_mtime_ns for helper in (*helpers,*host_sources,*tool_version))
                         and all(helper.stat().st_mtime_ns<=renderer.stat().st_mtime_ns for helper in (*menu_helpers,*tool_version))):
                     with renderer.open("rb") as vf,mmap.mmap(vf.fileno(),0,access=mmap.ACCESS_READ) as menu_binary:

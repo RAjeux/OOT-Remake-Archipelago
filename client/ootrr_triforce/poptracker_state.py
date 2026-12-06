@@ -1,0 +1,378 @@
+"""Read-only, spoiler-free native save state for the PopTracker companion.
+
+No AP connection, game commands, save locks or writes are used here. Inventory
+comes from the save, including vanilla/native gifts, rather than item receipts.
+Only selected AP source identities and their completion flags leave this module.
+"""
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import struct
+
+from .access_logic import AccessLogic, Search
+from .catalog import CHESTS, ITEM_DATA, LOCATION_IDS
+from .network_catalog import murmur3
+from .room_identity import token as room_token
+from .save_bridge import Snapshot, caption_time, save_path
+
+
+ERROR_CODES = frozenset({"no_profile", "room_unavailable", "room_mismatch", "save_unavailable",
+                         "save_changing", "invalid_save", "read_error"})
+
+
+class SnapshotError(ValueError):
+    """The companion should retain no fresh/green state after this error."""
+
+    def __init__(self, message, code="invalid_save"):
+        super().__init__(message)
+        self.code = code if code in ERROR_CODES else "read_error"
+
+
+OWNERS = {
+    "Item_Range_Bow": "Weapon_Range_Bow", "Item_Range_SlingShot": "Weapon_Range_SlingShot",
+    "Item_Sword_Kokiri": "Weapon_Sword_Kokiri", "Item_Sword_Giant": "Weapon_Sword_Giant",
+    "Item_Sword_Biggoron": "Weapon_Sword_Biggoron", "TBox_Shield_Deku": "Weapon_Shield_Deku",
+    "TBox_Shield_Hylian": "Weapon_Shield_Hylian", "Item_Shield_Mirror": "Weapon_Shield_Mirror",
+    "Obj_Armor_Goron": "Armor_Adult_Goron", "Obj_Armor_Zora": "Armor_Adult_Zora",
+    "Item_HeavyBoot": "Armor_Adult_HeavyBoot", "Item_HoverBoot": "Armor_Adult_HoverBoot",
+    "Item_GlassTruth": "Armor_GlassTruth", "Item_Gauntlet_Goron": "Armor_Child_Gauntlet_Goron",
+    "Item_Gauntlet_Silver": "Armor_Adult_Gauntlet_Silver", "Item_Gauntlet_Gold": "Armor_Adult_Gauntlet_Gold",
+    **{"Item_Mask_" + mask: "Armor_Child_Mask_" + mask
+       for mask in ("Keaton", "Skull", "Spooky", "Bunny", "Goron", "Zora", "Gerudo", "Truth")},
+}
+DUNGEONS = {
+    "Deku Tree": "InsideTheDekuTree", "Dodongos Cavern": "DodongoCavern",
+    "Jabu Jabus Belly": "InsideJabuJabuBelly", "Forest Temple": "ForestTemple", "Fire Temple": "FireTemple",
+    "Water Temple": "WaterTemple", "Shadow Temple": "ShadowTemple", "Spirit Temple": "SpiritTemple",
+    "Bottom of the Well": "BottomOfTheWell", "Ice Cavern": "IceCavern",
+    "Gerudo Training Ground": "GerudoTrainingGround", "Thieves Hideout": "GerudoFortress",
+    "Ganons Castle": "InsideGanonCastle",
+}
+BOTTLE_ITEMS = {
+    "Empty": "Bottle", "RedPotion": "Bottle with Red Potion", "GreenPotion": "Bottle with Green Potion",
+    "BluePotion": "Bottle with Blue Potion", "BlueFire": "Bottle with Blue Fire", "Fish": "Bottle with Fish",
+    "Letter": "Rutos Letter", "BigPoe": "Bottle with Big Poe", "Poe": "Bottle with Poe",
+    "Bug": "Bottle with Bugs", "Fairy": "Bottle with Fairy", "MaxMilk": "Bottle with Milk", "HalfMilk": "Bottle with Milk",
+}
+BOTTLE_HASHES = {murmur3(name): name for name in BOTTLE_ITEMS}
+AMMO = {"bombs": "Item_Bomb", "bombchus": "Item_Bombchu", "arrows": "Item_Arrow_Normal",
+        "seeds": "Item_DekuSeed", "sticks": "Item_DekuStick", "nuts": "Item_DekuNut"}
+
+
+class _Save:
+    def __init__(self, data):
+        parsed = Snapshot(data)
+        self.data = bytes(data)
+        self.values = {flag: struct.unpack_from("<I", data, at)[0] for flag, at in parsed.offsets.items()}
+
+    def has(self, name):
+        return murmur3(name) in self.values
+
+    def val(self, name, default=0):
+        return self.values.get(murmur3(name), default)
+
+    def stock(self, actor):
+        return self.count("PouchData." + actor + ".StockNum")
+
+    def count(self, name):
+        value = self.val(name)
+        return value if value < 0x80000000 else 0
+
+    def owned(self, actor):
+        actor = OWNERS.get(actor, actor)
+        # Great-fairy capacity upgrades are tested by saved IsGet in the
+        # native progressive flows; their pouch count is not authoritative.
+        if actor in {"Item_FairyBless_MP", "Item_FairyBless_MPDouble", "Item_FairyBless_DefenseDouble"}:
+            return self.val("IsGet." + actor) == 1
+        # IsGet is historical for consumed trade items and lost shields.
+        # Songs and some special items have no pouch counter, so use their flag.
+        if self.has("PouchData." + actor + ".StockNum"):
+            return self.stock(actor) > 0
+        return self.val("IsGet." + actor) == 1
+
+    def text(self, name, fallback=None):
+        offset = self.val(name) or (self.values.get(fallback, 0) if fallback is not None else 0)
+        if not 0 < offset < len(self.data):
+            return None
+        return self.data[offset:offset + 256].split(b"\0", 1)[0].decode("utf-8", errors="replace") or None
+
+    def position(self):
+        offset = self.val("PlayerStatus.SavePos")
+        if not 0 < offset <= len(self.data) - 12:
+            return None
+        values = struct.unpack_from("<fff", self.data, offset)
+        return list(values) if all(math.isfinite(value) for value in values) else None
+
+
+def _inventory(save):
+    items = dict.fromkeys(ITEM_DATA, 0)
+    for name, metadata in ITEM_DATA.items():
+        mode = metadata.get("mode")
+        if mode == "tiers":
+            items[name] = max((i + 1 for i, actor in enumerate(metadata["tiers"]) if save.owned(actor)), default=0)
+        elif mode == "actor" and not name.startswith("Buy "):
+            items[name] = int(save.owned(metadata["actor"]))
+    # These are counted native resources, not counts of AP bundle receipts.
+    items["Gold Skulltula Token"] = save.stock("Item_Token_Gold")
+    items["Magic Bean"] = save.stock("Item_MagicBean")
+    items["Deku Stick (1)"] = save.stock("Item_DekuStick")
+    items["Bomb (1)"] = save.stock("Item_Bomb")
+    items["Small Key (Treasure Chest Game)"] = save.count("MiniGame_SmallKeyNum")
+    items["Bombchus"] = int(save.stock("Item_Bombchu") > 0 or save.val("IsGet.Item_Bombchu") == 1)
+    # Several AP identities share this one native fragment counter. Do not
+    # triple-count health or pretend the save distinguishes their origins.
+    items["Piece of Heart"] = save.stock("Obj_Heart_Piece")
+    items["Piece of Heart (Out of Logic)"] = 0
+    items["Piece of Heart (Treasure Chest Game)"] = 0
+    bottles = []
+    for suffix in "ABCDE":
+        if not save.stock("Bottle" + suffix):
+            continue
+        content = BOTTLE_HASHES.get(save.val("PlayerStatus.AssignableItem.BottleInfo.Bottle" + suffix + ".BottleItem"))
+        bottles.append({"slot": suffix, "content": content or "Unknown"})
+        # An unknown content still proves ownership of a bottle, but never a
+        # particular item such as Ruto's Letter or Blue Fire.
+        items[BOTTLE_ITEMS.get(content, "Bottle")] += 1
+    keys = {}
+    for dungeon, native in DUNGEONS.items():
+        prefix = "DungeonInfo." + native + "."
+        current = save.count(prefix + "SmallKeyNum")
+        total = max(current, save.count(prefix + "SmallKeyTotalNum"))
+        keys[dungeon] = {"current": current, "total": total}
+        for kind, member in (("Small Key", "SmallKeyNum"), ("Boss Key", "IsGetBossKey"),
+                             ("Map", "IsGetMap"), ("Compass", "IsGetCompass")):
+            name = kind + " (" + dungeon + ")"
+            if name in items:
+                items[name] = total if kind == "Small Key" else int(save.val(prefix + member) == 1)
+    stats = {"rupees": save.count("PlayerStatus.CurrentRupee"), "max_hearts": save.count("PlayerStatus.MaxLife") / 4,
+             "magic_max": save.count("PlayerStatus.MPMax"), "ammo": {name: save.stock(actor) for name, actor in AMMO.items()},
+             "dungeon_keys": keys, "bottles": bottles}
+    return items, stats
+
+
+def _validate(manifest, session, profile_token=None):
+    try:
+        selected = manifest["checks"]
+        if not isinstance(selected, list) or len(set(selected)) != len(selected):
+            raise ValueError()
+        identities = {LOCATION_IDS[name]: name for name in selected}
+        configured = {int(ident): entry for ident, entry in session["Checks"].items()}
+        expected = room_token(manifest["room"], manifest["player"], manifest["seed_file"]["checksum"],
+                              manifest.get("shuffle_master_sword", False), features=manifest.get("features"),
+                              access_logic=manifest.get("access_logic"))
+        if (manifest["token"] != session["Token"] or manifest["token"] != expected
+                or profile_token is not None and profile_token != expected
+                or str(manifest["room"]) != str(session["Room"]) or manifest["slot"] != session["Slot"]
+                or manifest["player"] != session["Player"] or configured.keys() != identities.keys()):
+            raise ValueError()
+        for ident, name in identities.items():
+            entry = configured[ident]
+            if entry["Name"] != name or not isinstance(entry["Flags"], list) or any(
+                    type(flag) is not int or not 0 <= flag < 2**32 for flag in entry["Flags"]):
+                raise ValueError()
+        return identities, configured
+    except (KeyError, TypeError, ValueError, OverflowError):
+        raise SnapshotError("The active room, player file and native session do not match.", "room_mismatch") from None
+
+
+def _native_consumed(name, save):
+    proof = {
+        "LW Gift from Saria": ("HavePlayedEvent.Dm_Kokiri_0150", "HavePlayedEvent.Dm_Kokiri_0155",
+                               "HavePlayedEvent.KokiriForest_ArriveLostWood"),
+        "HF Ocarina of Time Item": ("HavePlayedEvent.HyruleField_DoorOfTime_GetOcarinaOfTime", "HavePlayedEvent.Dm_MelodyGet_Time"),
+        "Song from Ocarina of Time": ("HavePlayedEvent.HyruleField_DoorOfTime_GetOcarinaOfTime", "HavePlayedEvent.Dm_MelodyGet_Time"),
+        "Song from Saria": ("HavePlayedEvent.Dm_MelodyGet_Saria", "HavePlayedEvent.SacredForestMeadow_Field_MelodyGet_Saria"),
+    }.get(name)
+    return bool(proof and all(save.val(flag) == 1 for flag in proof))
+
+
+def _fixed_for_save(logic, save, items):
+    fixed = {}
+    for loc, item in logic.fixed.items():
+        source = logic.world.loc_name[loc].split(" @ ", 1)[0]
+        native = CHESTS.get(source)
+        known = [row["flag"] in save.values for row in native] if native else []
+        collected = any(save.values.get(row["flag"]) == 1 for row in native) if native else False
+        if collected:
+            continue
+        name = logic.world.items[item]
+        # When a native progressive source has no reliable per-source state,
+        # an already owned tier may be its reward. Never invent another tier.
+        if ITEM_DATA.get(name, {}).get("mode") == "tiers" and items.get(name, 0) and not (known and all(known)):
+            continue
+        fixed[loc] = item
+    return fixed
+
+
+def _access(manifest, save, items):
+    raw = manifest.get("access_logic")
+    if raw is None:
+        return {}, {}, {}, False
+    logic = AccessLogic(raw, master_sword=manifest.get("shuffle_master_sword", False))
+    if set(logic.routes) != set(manifest["checks"]):
+        raise ValueError("The access graph does not cover this room's selected sources.")
+    world = logic.world
+    counts = [0] * len(world.items)
+    for item, amount in world.start:
+        counts[item] += amount
+    for name in logic.names:
+        if name in items and name in world.item_ix:
+            # Saved counts already include starting gear. A consumed trade
+            # item or lost shield must not be recreated by initial defaults.
+            # Starting events without a native inventory identity stay seeded.
+            counts[world.item_ix[name]] = items[name]
+    # The donor graph uses a drop/shop capability for usable Bombchus. When
+    # every shop is shuffled, owning native ammunition is also a valid way to
+    # perform the Spirit Trial. Seed that capability from actual current stock,
+    # without inventing a Buy Bombchu receipt or relying on historical IsGet.
+    bombchu = world.item_ix.get("Bombchu Drop")
+    if bombchu is not None and save.stock("Item_Bombchu") > 0:
+        counts[bombchu] = max(counts[bombchu], 1)
+    fixed = _fixed_for_save(logic, save, items)
+    combined = Search(world, counts)
+    combined.adult_allowed = not logic.master_sword or items.get("Master Sword", 0) > 0
+    combined.settle(fixed)
+    child = Search(world, counts)
+    child.adult_allowed = False
+    child.settle(fixed)
+    def reached(search, age):
+        return {name: any(search.reached[age][world.loc_region[loc]]
+                          and search._test(world.loc_rule[loc], age, world.loc_region[loc]) for loc in routes)
+                for name, routes in logic.routes.items()}
+    return reached(child, 1), reached(combined, 0), reached(combined, 1), True
+
+
+def state_from_bytes(data, manifest, session, journal=None, *, caption=None, profile_token=None):
+    """Build a sanitized state without reading or mutating any external state."""
+    identities, configured = _validate(manifest, session, profile_token)
+    try:
+        save = _Save(data)
+        items, stats = _inventory(save)
+        child, adult, combined_child, has_logic = _access(manifest, save, items)
+        journal = {} if journal is None else journal
+        if not isinstance(journal, dict):
+            raise ValueError()
+        saved = journal.get("Locations", [])
+        if not isinstance(saved, list) or any(type(ident) is not int for ident in saved):
+            raise ValueError()
+        checked = set(saved) & identities.keys()
+        for ident, entry in configured.items():
+            if any(save.values.get(flag) == 1 for flag in entry["Flags"]):
+                checked.add(ident)
+        locations = {}
+        for ident, name in identities.items():
+            done = ident in checked
+            visited = not done and _native_consumed(name, save)
+            locations[name] = {"id": ident, "enabled": True, "checked": done,
+                "reachable_child": bool(child.get(name)) and not visited if has_logic else None,
+                "reachable_adult": bool(adult.get(name)) and not visited if has_logic else None,
+                "reachable_child_combined": bool(combined_child.get(name)) and not visited if has_logic else None,
+                "visited_unconfirmed": visited,
+                "reason": "native_event_consumed_without_ap_confirmation" if visited else ("" if has_logic else "native_access_graph_unavailable")}
+        age = ("child" if save.val("Sequence_IsChildhood") else "adult") if save.has("Sequence_IsChildhood") else "unknown"
+        fingerprint = hashlib.sha256(data + json.dumps([manifest["token"], sorted(checked), caption],
+                                                       separators=(",", ":")).encode()).hexdigest()
+        return {"schema": 1, "room_token": manifest["token"], "room": manifest["room"], "slot": manifest["slot"],
+            "player": manifest["player"], "map_name": save.text("Sequence_CurrentBanc", fallback=0x4a6bdb7d),
+            "age": age, "position": save.position(), "caption": caption, "fingerprint": fingerprint,
+            "items": items, "stats": stats, "locations": locations,
+            "entrances": dict(manifest["seed_file"].get("entrances", {})),
+            "checked_count": len(checked), "selected_count": len(identities), "logic_available": has_logic}
+    except (KeyError, TypeError, ValueError, struct.error, OverflowError):
+        raise SnapshotError("The native save or room access data cannot be read safely.") from None
+
+
+def _json(path, *, missing=None):
+    try:
+        # Native session/manifest files are local inputs, and can briefly be
+        # malformed during replacement. Bound the read before decoding JSON.
+        with Path(path).open("rb") as source:
+            data = source.read(32 * 1024 * 1024 + 1)
+        if len(data) > 32 * 1024 * 1024:
+            raise ValueError()
+        result = json.loads(data)
+        if not isinstance(result, dict):
+            raise ValueError()
+        return result
+    except FileNotFoundError:
+        if missing is not None:
+            return missing
+        raise SnapshotError("The active room's tracker files are not available yet.", "room_unavailable") from None
+    except (OSError, ValueError, TypeError, RecursionError):
+        raise SnapshotError("The active room's tracker files cannot be read safely.", "read_error") from None
+
+
+def _stamp(path):
+    stat = path.stat()
+    return stat.st_mtime_ns, stat.st_size, stat.st_ino
+
+
+def _optional_stamp(path):
+    try:
+        return _stamp(path)
+    except FileNotFoundError:
+        return None
+
+
+def _stable(stamps):
+    try:
+        return all(_optional_stamp(path) == stamp for path, stamp in stamps.items())
+    except OSError:
+        raise SnapshotError("The tracker files cannot be checked safely.", "read_error") from None
+
+
+def read_snapshot(base=None, *, profile=None, manifest=None):
+    """Read the current profile and uniquely newest native caption, never mtime.
+
+    Explicit profile/manifest paths are useful for isolated copies and testing.
+    During an atomic game save, retry a changed caption/selected slot at most
+    three times; failures are surfaced so the bridge can mark tracking stale.
+    """
+    base = Path(base) if base is not None else Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local/share")) / "OOTRR-Archipelago"
+    for _ in range(3):
+        stamps = {}
+        def context_json(path, *, missing=None):
+            path = Path(path)
+            stamps[path] = _optional_stamp(path)
+            return _json(path, missing=missing)
+        try:
+            if profile is None:
+                marker = base / "last-profile.json"
+                if not marker.is_file():
+                    raise SnapshotError("There is no active native profile yet.", "no_profile")
+                root = Path(context_json(marker)["root"])
+            else:
+                root = Path(profile)
+            player_path = manifest if manifest is not None else context_json(base / "outils.json")["manifest"]
+            player = context_json(player_path)
+            session = context_json(root / "native-session.json")
+            _validate(player, session, root.name)
+            selected = save_path(root / "user", "auto")
+            if selected is None:
+                raise SnapshotError("There is no uniquely newest saved game yet.", "save_unavailable")
+            caption_path = selected.with_name("caption.sav")
+            before = _stamp(caption_path)
+            stamps[caption_path] = before
+            caption = caption_time(caption_path, before)
+            if caption is None:
+                raise SnapshotError("The latest native save has no valid caption yet.", "save_unavailable")
+            stamps[selected] = _stamp(selected)
+            data = selected.read_bytes()
+            journal = context_json(root / "native-checks.json", missing={"Locations": []})
+            if not _stable(stamps) or save_path(root / "user", "auto") != selected:
+                continue
+            result = state_from_bytes(data, player, session, journal, caption=caption.isoformat(sep=" "),
+                                      profile_token=root.name)
+            # Access evaluation can take longer than the file reads. Recheck
+            # the active-room markers too before publishing an older room.
+            if _stable(stamps) and save_path(root / "user", "auto") == selected:
+                return result
+        except (SnapshotError, OSError, KeyError, TypeError, ValueError, struct.error) as error:
+            if stamps and not _stable(stamps):
+                continue
+            if isinstance(error, SnapshotError):
+                raise
+            raise SnapshotError("The active native save is not available yet.", "read_error") from None
+    raise SnapshotError("The game is saving; waiting for a stable snapshot.", "save_changing")

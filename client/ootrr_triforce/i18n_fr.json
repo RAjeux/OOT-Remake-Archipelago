@@ -1,4 +1,11 @@
 {
+  "PopTracker": "PopTracker",
+  "Opening PopTracker…": "Ouverture de PopTracker…",
+  "PopTracker opened.": "PopTracker ouvert.",
+  "PopTracker could not be opened. Check the selected executable and try again.": "Impossible d’ouvrir PopTracker. Vérifie l’exécutable sélectionné puis réessaie.",
+  "PopTracker could not be opened. Check its executable and try again.": "Impossible d’ouvrir PopTracker. Vérifie son exécutable puis réessaie.",
+  "Choose the PopTracker executable": "Choisis l’exécutable de PopTracker",
+  "Windows executable": "Exécutable Windows",
   "YOUR ADVENTURE": "TON AVENTURE",
   "RESOURCES": "RESSOURCES",
   "OCARINA OF TIME REMAKE": "OCARINA OF TIME REMAKE",

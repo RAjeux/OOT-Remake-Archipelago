@@ -5,6 +5,7 @@ import json
 import marshal
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -117,6 +118,48 @@ class WindowsVersionInfoTests(unittest.TestCase):
             self.assertEqual(len(calls), 1)
             report = json.loads((work / "build-result.json").read_text(encoding="utf-8"))
             self.assertEqual(report["artifact"], name + ".exe")
+
+
+class FreezerPayloadTests(unittest.TestCase):
+    def test_many_tracker_assets_keep_argv_short_and_preserve_unique_binary_classification(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, work = root / "source", root / "work"
+            source.mkdir(); work.mkdir()
+            small = source / "small.png"
+            small.write_bytes(b"public tracker illustration")
+            library = source / "module.dll"
+            library.write_bytes(b"synthetic native binary")
+            files = {f"tracker/poptracker/images/items/{index:06d}.png": small for index in range(1280)}
+            files.update({"native/archipelago.dll": library, "runtime/node/node.exe": library,
+                          "native/ootrr_archipelago.inc": small, "licenses/Original-LICENSE.txt": small})
+            arguments = build_app.stage_payload(work, files)
+            self.assertLess(len(subprocess.list2cmdline(arguments)), 4096,
+                            "Large tracker packs must not exceed the Windows 32K process command limit.")
+            self.assertEqual(arguments[::2], ["--add-data", "--add-binary"])
+
+            def entries(arguments):
+                result = {}
+                for switch, spec in zip(arguments[::2], arguments[1::2]):
+                    folder, destination = spec.rsplit(":", 1)
+                    self.assertEqual(destination, ".")
+                    for path in Path(folder).rglob("*"):
+                        if path.is_file():
+                            name = path.relative_to(folder).as_posix()
+                            self.assertNotIn(name, result, "A resource must not be both DATA and BINARY.")
+                            result[name] = (switch, path.read_bytes())
+                return result
+
+            staged = entries(arguments)
+            self.assertEqual(set(staged), set(files))
+            for name, path in files.items():
+                expected_kind = "--add-binary" if Path(name).suffix in (".dll", ".exe") else "--add-data"
+                self.assertEqual(staged[name], (expected_kind, path.read_bytes()))
+            removed = "tracker/poptracker/images/items/000000.png"
+            del files[removed]
+            updated = build_app.stage_payload(work, files)
+            self.assertNotEqual(arguments, updated, "Each staging snapshot is isolated from previous builds.")
+            self.assertEqual(set(entries(updated)), set(files))
 
 
 class FrozenArchiveSafetyTests(unittest.TestCase):

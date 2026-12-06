@@ -16,6 +16,10 @@ GET = "GetPouchContent"
 PREFIX = "OOTRR_APSource_"
 GRANT_FLOWS = {"Dm_SY_GetInEvent", "NpcCommon", "SimpleShop", "MiniGame_FrogTenors",
                "Enemy_Scrub_Business_Common"}
+SARIA = "LW Gift from Saria"
+SARIA_BRIDGE = "Event/EventFlow/Goto_HyruleCastle.bfevfl.zs"
+SARIA_SHORT = "Event/EventFlow/Dm_Kokiri_0155.bfevfl.zs"
+SARIA_ENTRY = "KokiriForest_ArriveLostWood"
 
 
 def _params(event):
@@ -420,6 +424,123 @@ def patch_display(editor, original, parameter, record, number):
         raise ValueError("Native reward preview has no caller: " + record["name"])
 
 
+def _saria_bridge_grant(editor, record):
+    """The story skip moves this gift out of the catalogue's short scene."""
+    from evfl.event import ActionEvent, SwitchEvent
+    from oot_rando.patching.event_info import reachable
+    entries = [point for point in editor.chart.entry_points if point.name == SARIA_ENTRY]
+    if editor.chart.name != "Goto_HyruleCastle" or len(entries) != 1:
+        raise ValueError("Unknown Saria bridge entry.")
+    nodes = set(reachable(entries[0].main_event.v))
+    guard_name = PREFIX + str(LOCATION_IDS[SARIA]) + "_0_Collected"
+    guards = [event for event in nodes if event.name == guard_name]
+    if guards:
+        if (len(guards) != 1 or not isinstance(guards[0].data, SwitchEvent)
+                or str(guards[0].data.actor.v.identifier) != "GameDataActor"
+                or guards[0].data.actor_query.v.v != "EventQueryIsGameDataBool"
+                or _params(guards[0]) != {"GameDataName": record["flag_name"], "Index": -1}):
+            raise ValueError("Unknown prepared Saria bridge callback.")
+        return None
+    gives = [event for event in editor.chart.events if event.name == "OOTRRSariaGive"]
+    if not gives:
+        # With story scenes enabled the native transition still invokes the
+        # short scene, whose canonical adapter already handles this source.
+        if any(isinstance(event.data, ActionEvent)
+               and str(event.data.actor.v.identifier) == "EventSystemActor"
+               and event.data.actor_action.v.v == "EventTransition"
+               and _params(event).get("EventName") == "Dm_Kokiri_0155" for event in nodes):
+            return None
+        raise ValueError("Missing Saria bridge grant or short-scene transition.")
+    flags = {"HavePlayedEvent.Dm_Kokiri_0150", "HavePlayedEvent.Dm_Kokiri_0155"}
+    written = {_params(event).get("GameDataName") for event in nodes
+               if isinstance(event.data, ActionEvent)
+               and str(event.data.actor.v.identifier) == "GameDataActor"
+               and event.data.actor_action.v.v == "EventTriggerSetGameDataBool"
+               and _params(event).get("Value") is True and _params(event).get("Index") == -1}
+    if len(gives) != 1 or gives[0] not in nodes or not flags <= written:
+        raise ValueError("Unknown Saria bridge story-skip grant.")
+    return gives[0]
+
+
+def prepare_saria_bridge_reward(romfs, mod, records):
+    """Bind the effective bridge gift, including in an already prepared copy.
+
+    The versioned catalogue remains unchanged, so old .apootrr files retain
+    their identities. Reuse the short scene's existing room-bound effect; do
+    not recreate receipts, recovery entries, saved fields or history cursors.
+    """
+    from evfl.event import SubFlowEvent
+    from oot_rando.formats import byml_codec
+    from oot_rando.game.resource_allocations import grow_resources
+    from oot_rando.patching import chest_flags, event_info
+    from oot_rando.patching.event_bindings import complete_forwarded_actor_bindings
+    from oot_rando.patching.progressive import FlowEditor
+    selected = [record for record in records if record.get("name") == SARIA]
+    if not selected:
+        return {"changed": False}
+    if len(selected) != 1:
+        raise ValueError("Duplicate Saria bridge source.")
+    record = selected[0]
+    validate_record(record)
+    romfs, mod = Path(romfs), Path(mod)
+    codec = Codec((romfs / "Pack/ZsDic.pack.zs").read_bytes())
+    frames, raws = {}, {}
+    def frame(path):
+        if path not in frames:
+            candidate = mod / path
+            frames[path] = (candidate if candidate.is_file() else romfs / path).read_bytes()
+        return frames[path]
+    def read(path):
+        if path not in raws:
+            raws[path] = codec.decode(frame(path))
+        return raws[path]
+    editor = FlowEditor(read(SARIA_BRIDGE), SARIA_BRIDGE)
+    grant = _saria_bridge_grant(editor, record)
+    if grant is None:
+        return {"changed": False}
+    short = FlowEditor(read(SARIA_SHORT), SARIA_SHORT)
+    # Every reward shape has this callback, including progressive local
+    # rewards whose presentation branches have tier-specific node names.
+    effect_node = _find(short.chart, PREFIX + str(LOCATION_IDS[SARIA]) + "_0_Empty")
+    effect = effect_node.data
+    if (not isinstance(effect, SubFlowEvent) or effect.res_flowchart_name != GET
+            or effect.params is not None and effect.params.data):
+        raise ValueError("Missing prepared Saria source effect.")
+    pouch = FlowEditor(read("Event/EventFlow/GetPouchContent.bfevfl.zs"), GET)
+    if sum(point.name == effect.entry_point_name for point in pouch.chart.entry_points) != 1:
+        raise ValueError("Missing registered Saria source effect.")
+    patch_reward(editor, grant, "ActorName", record, effect.entry_point_name, read, 0)
+    complete_forwarded_actor_bindings(editor.chart)
+    for point in editor.chart.entry_points:
+        for event in event_info.reachable(point.main_event.v):
+            if event.name.startswith(PREFIX) and isinstance(event.data, SubFlowEvent):
+                index = editor.chart.events.index(event)
+                if index not in point._sub_flow_event_indices:
+                    point._sub_flow_event_indices.append(index)
+    changed = {SARIA_BRIDGE: editor.write("Saria bridge Archipelago source")[0]}
+    flows = {"Goto_HyruleCastle": changed[SARIA_BRIDGE]}
+    original = lambda name: read(event_info.flow_path(name))
+    current = lambda name: flows[name] if name in flows else original(name)
+    settings = byml_codec.load(read(chest_flags.EVENT_SETTINGS))["root"]
+    info, preloads = event_info.add_subflow_dependencies(read(chest_flags.ANALYZED), settings,
+        event_info.new_subflows(flows, original), current)
+    info, children = event_info.add_child_events(info, settings,
+        event_info.new_transitions(flows, original), current)
+    if info != read(chest_flags.ANALYZED):
+        changed[chest_flags.ANALYZED] = info
+    table, allocations = grow_resources(read(REST),
+        {path: max(0, len(raw) - len(read(path))) for path, raw in changed.items()})
+    changed[REST] = table
+    # Validate/encode everything before the staged overlay is modified.
+    encoded = {path: codec.encode(raw, frame(path)) for path, raw in changed.items()}
+    for path, content in encoded.items():
+        target = mod / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content)
+    return {"changed": True, "files": sorted(encoded), "preloads": len(preloads),
+            "child_events": len(children), "allocations": allocations}
+
+
 def prepare_flow_rewards(romfs, mod, records, settings, effects):
     from evfl.event import SubFlowEvent
     from oot_rando.patching.event_info import reachable
@@ -490,4 +611,5 @@ def prepare_flow_rewards(romfs, mod, records, settings, effects):
         target.write_bytes(content)
     from .network_merchant_preflight import prepare_merchant_preflight
     prepare_merchant_preflight(romfs, mod, flows)
+    prepare_saria_bridge_reward(romfs, mod, flows)
     return counts

@@ -1,0 +1,1414 @@
+[
+  {
+    "name": "Boléro du Feu",
+    "type": "toggle",
+    "codes": "ootrr_item_7303424",
+    "img": "images/items/7303424.png"
+  },
+  {
+    "name": "Boomerang",
+    "type": "toggle",
+    "codes": "ootrr_item_7303425",
+    "img": "images/items/7303425.png"
+  },
+  {
+    "name": "Feu de Din",
+    "type": "toggle",
+    "codes": "ootrr_item_7303426",
+    "img": "images/items/7303426.png"
+  },
+  {
+    "name": "Chant d’Épona",
+    "type": "toggle",
+    "codes": "ootrr_item_7303427",
+    "img": "images/items/7303427.png"
+  },
+  {
+    "name": "Vent de Farore",
+    "type": "toggle",
+    "codes": "ootrr_item_7303428",
+    "img": "images/items/7303428.png"
+  },
+  {
+    "name": "Flèches de feu",
+    "type": "toggle",
+    "codes": "ootrr_item_7303429",
+    "img": "images/items/7303429.png"
+  },
+  {
+    "name": "Carte Gerudo",
+    "type": "toggle",
+    "codes": "ootrr_item_7303430",
+    "img": "images/items/7303430.png"
+  },
+  {
+    "name": "Tunique Goron",
+    "type": "toggle",
+    "codes": "ootrr_item_7303431",
+    "img": "images/items/7303431.png"
+  },
+  {
+    "name": "Bottes des airs",
+    "type": "toggle",
+    "codes": "ootrr_item_7303432",
+    "img": "images/items/7303432.png"
+  },
+  {
+    "name": "Flèches de glace",
+    "type": "toggle",
+    "codes": "ootrr_item_7303433",
+    "img": "images/items/7303433.png"
+  },
+  {
+    "name": "Bottes de plomb",
+    "type": "toggle",
+    "codes": "ootrr_item_7303434",
+    "img": "images/items/7303434.png"
+  },
+  {
+    "name": "Monocle de vérité",
+    "type": "toggle",
+    "codes": "ootrr_item_7303435",
+    "img": "images/items/7303435.png"
+  },
+  {
+    "name": "Flèches de lumière",
+    "type": "toggle",
+    "codes": "ootrr_item_7303436",
+    "img": "images/items/7303436.png"
+  },
+  {
+    "name": "Masse des Titans",
+    "type": "toggle",
+    "codes": "ootrr_item_7303437",
+    "img": "images/items/7303437.png"
+  },
+  {
+    "name": "Menuet des Bois",
+    "type": "toggle",
+    "codes": "ootrr_item_7303438",
+    "img": "images/items/7303438.png"
+  },
+  {
+    "name": "Bouclier miroir",
+    "type": "toggle",
+    "codes": "ootrr_item_7303439",
+    "img": "images/items/7303439.png"
+  },
+  {
+    "name": "Amour de Nayru",
+    "type": "toggle",
+    "codes": "ootrr_item_7303440",
+    "img": "images/items/7303440.png"
+  },
+  {
+    "name": "Nocturne de l'Ombre",
+    "type": "toggle",
+    "codes": "ootrr_item_7303441",
+    "img": "images/items/7303441.png"
+  },
+  {
+    "name": "Prélude de la Lumière",
+    "type": "toggle",
+    "codes": "ootrr_item_7303442",
+    "img": "images/items/7303442.png"
+  },
+  {
+    "name": "Requiem des Esprits",
+    "type": "toggle",
+    "codes": "ootrr_item_7303443",
+    "img": "images/items/7303443.png"
+  },
+  {
+    "name": "Chant de Saria",
+    "type": "toggle",
+    "codes": "ootrr_item_7303444",
+    "img": "images/items/7303444.png"
+  },
+  {
+    "name": "Sérénade de l'Eau",
+    "type": "toggle",
+    "codes": "ootrr_item_7303445",
+    "img": "images/items/7303445.png"
+  },
+  {
+    "name": "Chant des Tempêtes",
+    "type": "toggle",
+    "codes": "ootrr_item_7303446",
+    "img": "images/items/7303446.png"
+  },
+  {
+    "name": "Chant du Temps",
+    "type": "toggle",
+    "codes": "ootrr_item_7303447",
+    "img": "images/items/7303447.png"
+  },
+  {
+    "name": "Pierre de Souffrance",
+    "type": "toggle",
+    "codes": "ootrr_item_7303448",
+    "img": "images/items/7303448.png"
+  },
+  {
+    "name": "Chant du Soleil",
+    "type": "toggle",
+    "codes": "ootrr_item_7303449",
+    "img": "images/items/7303449.png"
+  },
+  {
+    "name": "Berceuse de Zelda",
+    "type": "toggle",
+    "codes": "ootrr_item_7303450",
+    "img": "images/items/7303450.png"
+  },
+  {
+    "name": "Tunique Zora",
+    "type": "toggle",
+    "codes": "ootrr_item_7303451",
+    "img": "images/items/7303451.png"
+  },
+  {
+    "name": "Rubis bleu (5)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303452",
+    "img": "images/items/7303452.png"
+  },
+  {
+    "name": "Flèches (10)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303453",
+    "img": "images/items/7303453.png"
+  },
+  {
+    "name": "Flèches (30)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303454",
+    "img": "images/items/7303454.png"
+  },
+  {
+    "name": "Flèches (5)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303455",
+    "img": "images/items/7303455.png"
+  },
+  {
+    "name": "Épée Biggoron",
+    "type": "toggle",
+    "codes": "ootrr_item_7303456",
+    "img": "images/items/7303456.png"
+  },
+  {
+    "name": "Potion bleue",
+    "type": "toggle",
+    "codes": "ootrr_item_7303457",
+    "img": "images/items/7303457.png"
+  },
+  {
+    "name": "Bombe (1)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303458",
+    "img": "images/items/7303458.png"
+  },
+  {
+    "name": "Sac de bombes",
+    "type": "progressive",
+    "codes": "ootrr_item_7303459",
+    "stages": [
+      {
+        "img": "images/items/7303459_1.png",
+        "codes": "ootrr_item_7303459",
+        "name": "Sac de bombes · niveau 1/3"
+      },
+      {
+        "img": "images/items/7303459_2.png",
+        "codes": "ootrr_item_7303459",
+        "name": "Sac de bombes · niveau 2/3"
+      },
+      {
+        "img": "images/items/7303459_3.png",
+        "codes": "ootrr_item_7303459",
+        "name": "Sac de bombes · niveau 3/3"
+      }
+    ],
+    "loop": false
+  },
+  {
+    "name": "Missiles",
+    "type": "toggle",
+    "codes": "ootrr_item_7303460",
+    "img": "images/items/7303460.png"
+  },
+  {
+    "name": "Missiles (10)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303461",
+    "img": "images/items/7303461.png"
+  },
+  {
+    "name": "Missiles (20)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303462",
+    "img": "images/items/7303462.png"
+  },
+  {
+    "name": "Missiles (5)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303463",
+    "img": "images/items/7303463.png"
+  },
+  {
+    "name": "Bombes (10)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303464",
+    "img": "images/items/7303464.png"
+  },
+  {
+    "name": "Bombes (20)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303465",
+    "img": "images/items/7303465.png"
+  },
+  {
+    "name": "Bombes (5)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303466",
+    "img": "images/items/7303466.png"
+  },
+  {
+    "name": "Clé du boss",
+    "type": "toggle",
+    "codes": "ootrr_item_7303467",
+    "img": "images/items/7303467.png"
+  },
+  {
+    "name": "Clé du boss (Temple du Feu)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303468",
+    "img": "images/items/7303468.png"
+  },
+  {
+    "name": "Clé du boss (Temple de la Forêt)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303469",
+    "img": "images/items/7303469.png"
+  },
+  {
+    "name": "Clé du boss (Château de Ganon)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303470",
+    "img": "images/items/7303470.png"
+  },
+  {
+    "name": "Clé du boss (Temple de l'Ombre)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303471",
+    "img": "images/items/7303471.png"
+  },
+  {
+    "name": "Clé du boss (Temple de l'Esprit)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303472",
+    "img": "images/items/7303472.png"
+  },
+  {
+    "name": "Clé du boss (Temple de l'Eau)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303473",
+    "img": "images/items/7303473.png"
+  },
+  {
+    "name": "Bouteille",
+    "type": "consumable",
+    "codes": "ootrr_item_7303474",
+    "img": "images/items/7303474.png",
+    "max_quantity": 30,
+    "overlay_font_size": 15
+  },
+  {
+    "name": "Bouteille avec Grand Esprit",
+    "type": "toggle",
+    "codes": "ootrr_item_7303475",
+    "img": "images/items/7303475.png"
+  },
+  {
+    "name": "Bouteille de flamme bleue",
+    "type": "toggle",
+    "codes": "ootrr_item_7303476",
+    "img": "images/items/7303476.png"
+  },
+  {
+    "name": "Bouteille de potion bleue",
+    "type": "toggle",
+    "codes": "ootrr_item_7303477",
+    "img": "images/items/7303477.png"
+  },
+  {
+    "name": "Bouteille d'insectes",
+    "type": "toggle",
+    "codes": "ootrr_item_7303478",
+    "img": "images/items/7303478.png"
+  },
+  {
+    "name": "Bouteille avec fée",
+    "type": "toggle",
+    "codes": "ootrr_item_7303479",
+    "img": "images/items/7303479.png"
+  },
+  {
+    "name": "Bouteille de poisson",
+    "type": "toggle",
+    "codes": "ootrr_item_7303480",
+    "img": "images/items/7303480.png"
+  },
+  {
+    "name": "Bouteille de potion verte",
+    "type": "toggle",
+    "codes": "ootrr_item_7303481",
+    "img": "images/items/7303481.png"
+  },
+  {
+    "name": "Bouteille de lait",
+    "type": "toggle",
+    "codes": "ootrr_item_7303482",
+    "img": "images/items/7303482.png"
+  },
+  {
+    "name": "Bouteille avec Esprit",
+    "type": "toggle",
+    "codes": "ootrr_item_7303483",
+    "img": "images/items/7303483.png"
+  },
+  {
+    "name": "Bouteille de potion rouge",
+    "type": "toggle",
+    "codes": "ootrr_item_7303484",
+    "img": "images/items/7303484.png"
+  },
+  {
+    "name": "Arc",
+    "type": "progressive",
+    "codes": "ootrr_item_7303485",
+    "stages": [
+      {
+        "img": "images/items/7303485_1.png",
+        "codes": "ootrr_item_7303485",
+        "name": "Arc · niveau 1/3"
+      },
+      {
+        "img": "images/items/7303485_2.png",
+        "codes": "ootrr_item_7303485",
+        "name": "Arc · niveau 2/3"
+      },
+      {
+        "img": "images/items/7303485_3.png",
+        "codes": "ootrr_item_7303485",
+        "name": "Arc · niveau 3/3"
+      }
+    ],
+    "loop": false
+  },
+  {
+    "name": "Épée brisée",
+    "type": "toggle",
+    "codes": "ootrr_item_7303486",
+    "img": "images/items/7303486.png"
+  },
+  {
+    "name": "Masque du Lapin",
+    "type": "toggle",
+    "codes": "ootrr_item_7303487",
+    "img": "images/items/7303487.png"
+  },
+  {
+    "name": "Noix de peste marchande",
+    "type": "toggle",
+    "codes": "ootrr_item_7303488",
+    "img": "images/items/7303488.png"
+  },
+  {
+    "name": "Haricot magique (achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303489",
+    "img": "images/items/7303489.png"
+  },
+  {
+    "name": "Cocotte",
+    "type": "toggle",
+    "codes": "ootrr_item_7303490",
+    "img": "images/items/7303490.png"
+  },
+  {
+    "name": "Certificat",
+    "type": "toggle",
+    "codes": "ootrr_item_7303491",
+    "img": "images/items/7303491.png"
+  },
+  {
+    "name": "Cojiro",
+    "type": "toggle",
+    "codes": "ootrr_item_7303492",
+    "img": "images/items/7303492.png"
+  },
+  {
+    "name": "Boussole",
+    "type": "toggle",
+    "codes": "ootrr_item_7303493",
+    "img": "images/items/7303493.png"
+  },
+  {
+    "name": "Boussole (Puits)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303494",
+    "img": "images/items/7303494.png"
+  },
+  {
+    "name": "Boussole (Arbre Mojo)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303495",
+    "img": "images/items/7303495.png"
+  },
+  {
+    "name": "Boussole (Caverne Dodongo)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303496",
+    "img": "images/items/7303496.png"
+  },
+  {
+    "name": "Boussole (Temple du Feu)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303497",
+    "img": "images/items/7303497.png"
+  },
+  {
+    "name": "Boussole (Temple de la Forêt)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303498",
+    "img": "images/items/7303498.png"
+  },
+  {
+    "name": "Boussole (Caverne Polaire)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303499",
+    "img": "images/items/7303499.png"
+  },
+  {
+    "name": "Boussole (Ventre de Jabu-Jabu)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303500",
+    "img": "images/items/7303500.png"
+  },
+  {
+    "name": "Boussole (Temple de l'Ombre)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303501",
+    "img": "images/items/7303501.png"
+  },
+  {
+    "name": "Boussole (Temple de l'Esprit)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303502",
+    "img": "images/items/7303502.png"
+  },
+  {
+    "name": "Boussole (Temple de l'Eau)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303503",
+    "img": "images/items/7303503.png"
+  },
+  {
+    "name": "Capacité de noix Mojo",
+    "type": "progressive",
+    "codes": "ootrr_item_7303504",
+    "stages": [
+      {
+        "img": "images/items/7303504_1.png",
+        "codes": "ootrr_item_7303504",
+        "name": "Capacité de noix Mojo · niveau 1/2"
+      },
+      {
+        "img": "images/items/7303504_2.png",
+        "codes": "ootrr_item_7303504",
+        "name": "Capacité de noix Mojo · niveau 2/2"
+      }
+    ],
+    "loop": false
+  },
+  {
+    "name": "Noix Mojo (10)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303505",
+    "img": "images/items/7303505.png"
+  },
+  {
+    "name": "Noix Mojo (5)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303506",
+    "img": "images/items/7303506.png"
+  },
+  {
+    "name": "Graines Mojo (30)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303507",
+    "img": "images/items/7303507.png"
+  },
+  {
+    "name": "Bouclier Mojo",
+    "type": "toggle",
+    "codes": "ootrr_item_7303508",
+    "img": "images/items/7303508.png"
+  },
+  {
+    "name": "Bâton Mojo (1)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303509",
+    "img": "images/items/7303509.png"
+  },
+  {
+    "name": "Capacité de bâtons Mojo",
+    "type": "progressive",
+    "codes": "ootrr_item_7303510",
+    "stages": [
+      {
+        "img": "images/items/7303510_1.png",
+        "codes": "ootrr_item_7303510",
+        "name": "Capacité de bâtons Mojo · niveau 1/2"
+      },
+      {
+        "img": "images/items/7303510_2.png",
+        "codes": "ootrr_item_7303510",
+        "name": "Capacité de bâtons Mojo · niveau 2/2"
+      }
+    ],
+    "loop": false
+  },
+  {
+    "name": "Bâtons Mojo (3)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303511",
+    "img": "images/items/7303511.png"
+  },
+  {
+    "name": "Double défense",
+    "type": "toggle",
+    "codes": "ootrr_item_7303512",
+    "img": "images/items/7303512.png"
+  },
+  {
+    "name": "Crapaud-qui-louche",
+    "type": "toggle",
+    "codes": "ootrr_item_7303513",
+    "img": "images/items/7303513.png"
+  },
+  {
+    "name": "Super gouttes",
+    "type": "toggle",
+    "codes": "ootrr_item_7303514",
+    "img": "images/items/7303514.png"
+  },
+  {
+    "name": "Goutte de fée",
+    "type": "toggle",
+    "codes": "ootrr_item_7303515",
+    "img": "images/items/7303515.png"
+  },
+  {
+    "name": "Médaillon du Feu",
+    "type": "toggle",
+    "codes": "ootrr_item_7303516",
+    "img": "images/items/7303516.png"
+  },
+  {
+    "name": "Médaillon de la Forêt",
+    "type": "toggle",
+    "codes": "ootrr_item_7303517",
+    "img": "images/items/7303517.png"
+  },
+  {
+    "name": "Masque Gerudo",
+    "type": "toggle",
+    "codes": "ootrr_item_7303518",
+    "img": "images/items/7303518.png"
+  },
+  {
+    "name": "Lame des Géants",
+    "type": "toggle",
+    "codes": "ootrr_item_7303519",
+    "img": "images/items/7303519.png"
+  },
+  {
+    "name": "Jetons Skulltula",
+    "type": "consumable",
+    "codes": "ootrr_item_7303520",
+    "img": "images/items/7303520.png",
+    "max_quantity": 100,
+    "overlay_font_size": 15
+  },
+  {
+    "name": "Masque Goron",
+    "type": "toggle",
+    "codes": "ootrr_item_7303521",
+    "img": "images/items/7303521.png"
+  },
+  {
+    "name": "Rubis Goron",
+    "type": "toggle",
+    "codes": "ootrr_item_7303522",
+    "img": "images/items/7303522.png"
+  },
+  {
+    "name": "Réceptacle de cœur",
+    "type": "toggle",
+    "codes": "ootrr_item_7303523",
+    "img": "images/items/7303523.png"
+  },
+  {
+    "name": "Bouclier Hylien",
+    "type": "toggle",
+    "codes": "ootrr_item_7303524",
+    "img": "images/items/7303524.png"
+  },
+  {
+    "name": "Masque du Renard",
+    "type": "toggle",
+    "codes": "ootrr_item_7303525",
+    "img": "images/items/7303525.png"
+  },
+  {
+    "name": "Émeraude Kokiri",
+    "type": "toggle",
+    "codes": "ootrr_item_7303526",
+    "img": "images/items/7303526.png"
+  },
+  {
+    "name": "Épée Kokiri",
+    "type": "toggle",
+    "codes": "ootrr_item_7303527",
+    "img": "images/items/7303527.png"
+  },
+  {
+    "name": "Médaillon de la Lumière",
+    "type": "toggle",
+    "codes": "ootrr_item_7303528",
+    "img": "images/items/7303528.png"
+  },
+  {
+    "name": "Haricot magique",
+    "type": "toggle",
+    "codes": "ootrr_item_7303529",
+    "img": "images/items/7303529.png"
+  },
+  {
+    "name": "Grande jarre de magie",
+    "type": "toggle",
+    "codes": "ootrr_item_7303530",
+    "img": "images/items/7303530.png"
+  },
+  {
+    "name": "Magie",
+    "type": "progressive",
+    "codes": "ootrr_item_7303531",
+    "stages": [
+      {
+        "img": "images/items/7303531_1.png",
+        "codes": "ootrr_item_7303531",
+        "name": "Magie · niveau 1/2"
+      },
+      {
+        "img": "images/items/7303531_2.png",
+        "codes": "ootrr_item_7303531",
+        "name": "Magie · niveau 2/2"
+      }
+    ],
+    "loop": false
+  },
+  {
+    "name": "Carte",
+    "type": "toggle",
+    "codes": "ootrr_item_7303532",
+    "img": "images/items/7303532.png"
+  },
+  {
+    "name": "Carte (Puits)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303533",
+    "img": "images/items/7303533.png"
+  },
+  {
+    "name": "Carte (Arbre Mojo)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303534",
+    "img": "images/items/7303534.png"
+  },
+  {
+    "name": "Carte (Caverne Dodongo)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303535",
+    "img": "images/items/7303535.png"
+  },
+  {
+    "name": "Carte (Temple du Feu)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303536",
+    "img": "images/items/7303536.png"
+  },
+  {
+    "name": "Carte (Temple de la Forêt)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303537",
+    "img": "images/items/7303537.png"
+  },
+  {
+    "name": "Carte (Caverne Polaire)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303538",
+    "img": "images/items/7303538.png"
+  },
+  {
+    "name": "Carte (Ventre de Jabu-Jabu)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303539",
+    "img": "images/items/7303539.png"
+  },
+  {
+    "name": "Carte (Temple de l'Ombre)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303540",
+    "img": "images/items/7303540.png"
+  },
+  {
+    "name": "Carte (Temple de l'Esprit)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303541",
+    "img": "images/items/7303541.png"
+  },
+  {
+    "name": "Carte (Temple de l'Eau)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303542",
+    "img": "images/items/7303542.png"
+  },
+  {
+    "name": "Masque de Vérité",
+    "type": "toggle",
+    "codes": "ootrr_item_7303543",
+    "img": "images/items/7303543.png"
+  },
+  {
+    "name": "Lait",
+    "type": "toggle",
+    "codes": "ootrr_item_7303544",
+    "img": "images/items/7303544.png"
+  },
+  {
+    "name": "Ocarina",
+    "type": "progressive",
+    "codes": "ootrr_item_7303545",
+    "stages": [
+      {
+        "img": "images/items/7303545_1.png",
+        "codes": "ootrr_item_7303545",
+        "name": "Ocarina · niveau 1/2"
+      },
+      {
+        "img": "images/items/7303545_2.png",
+        "codes": "ootrr_item_7303545",
+        "name": "Ocarina · niveau 2/2"
+      }
+    ],
+    "loop": false
+  },
+  {
+    "name": "Champignon suspect",
+    "type": "toggle",
+    "codes": "ootrr_item_7303546",
+    "img": "images/items/7303546.png"
+  },
+  {
+    "name": "Mixture suspecte",
+    "type": "toggle",
+    "codes": "ootrr_item_7303547",
+    "img": "images/items/7303547.png"
+  },
+  {
+    "name": "Quart de cœur",
+    "type": "toggle",
+    "codes": "ootrr_item_7303548",
+    "img": "images/items/7303548.png"
+  },
+  {
+    "name": "Quart de cœur (hors logique)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303549",
+    "img": "images/items/7303549.png"
+  },
+  {
+    "name": "Quart de cœur (Chasse aux trésors)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303550",
+    "img": "images/items/7303550.png"
+  },
+  {
+    "name": "Scie du chasseur",
+    "type": "toggle",
+    "codes": "ootrr_item_7303551",
+    "img": "images/items/7303551.png"
+  },
+  {
+    "name": "Cocotte de poche",
+    "type": "toggle",
+    "codes": "ootrr_item_7303552",
+    "img": "images/items/7303552.png"
+  },
+  {
+    "name": "Œuf de poche",
+    "type": "toggle",
+    "codes": "ootrr_item_7303553",
+    "img": "images/items/7303553.png"
+  },
+  {
+    "name": "Ordonnance",
+    "type": "toggle",
+    "codes": "ootrr_item_7303554",
+    "img": "images/items/7303554.png"
+  },
+  {
+    "name": "Grappin / super-grappin",
+    "type": "progressive",
+    "codes": "ootrr_item_7303555",
+    "stages": [
+      {
+        "img": "images/items/7303555_1.png",
+        "codes": "ootrr_item_7303555",
+        "name": "Grappin / super-grappin · niveau 1/2"
+      },
+      {
+        "img": "images/items/7303555_2.png",
+        "codes": "ootrr_item_7303555",
+        "name": "Grappin / super-grappin · niveau 2/2"
+      }
+    ],
+    "loop": false
+  },
+  {
+    "name": "Écaille",
+    "type": "progressive",
+    "codes": "ootrr_item_7303556",
+    "stages": [
+      {
+        "img": "images/items/7303556_1.png",
+        "codes": "ootrr_item_7303556",
+        "name": "Écaille · niveau 1/2"
+      },
+      {
+        "img": "images/items/7303556_2.png",
+        "codes": "ootrr_item_7303556",
+        "name": "Écaille · niveau 2/2"
+      }
+    ],
+    "loop": false
+  },
+  {
+    "name": "Force",
+    "type": "progressive",
+    "codes": "ootrr_item_7303557",
+    "stages": [
+      {
+        "img": "images/items/7303557_1.png",
+        "codes": "ootrr_item_7303557",
+        "name": "Force · niveau 1/3"
+      },
+      {
+        "img": "images/items/7303557_2.png",
+        "codes": "ootrr_item_7303557",
+        "name": "Force · niveau 2/3"
+      },
+      {
+        "img": "images/items/7303557_3.png",
+        "codes": "ootrr_item_7303557",
+        "name": "Force · niveau 3/3"
+      }
+    ],
+    "loop": false
+  },
+  {
+    "name": "Bourse",
+    "type": "progressive",
+    "codes": "ootrr_item_7303558",
+    "stages": [
+      {
+        "img": "images/items/7303558_1.png",
+        "codes": "ootrr_item_7303558",
+        "name": "Bourse · niveau 1/2"
+      },
+      {
+        "img": "images/items/7303558_2.png",
+        "codes": "ootrr_item_7303558",
+        "name": "Bourse · niveau 2/2"
+      }
+    ],
+    "loop": false
+  },
+  {
+    "name": "Cœur de vie",
+    "type": "toggle",
+    "codes": "ootrr_item_7303559",
+    "img": "images/items/7303559.png"
+  },
+  {
+    "name": "Rubis (1)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303560",
+    "img": "images/items/7303560.png"
+  },
+  {
+    "name": "Rubis (Chasse aux trésors) (1)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303561",
+    "img": "images/items/7303561.png"
+  },
+  {
+    "name": "Rubis (20)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303562",
+    "img": "images/items/7303562.png"
+  },
+  {
+    "name": "Rubis (200)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303563",
+    "img": "images/items/7303563.png"
+  },
+  {
+    "name": "Rubis (5)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303564",
+    "img": "images/items/7303564.png"
+  },
+  {
+    "name": "Rubis (50)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303565",
+    "img": "images/items/7303565.png"
+  },
+  {
+    "name": "Rubis (Chasse aux trésors) (20)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303566",
+    "img": "images/items/7303566.png"
+  },
+  {
+    "name": "Rubis (Chasse aux trésors) (5)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303567",
+    "img": "images/items/7303567.png"
+  },
+  {
+    "name": "Rubis (Chasse aux trésors) (50)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303568",
+    "img": "images/items/7303568.png"
+  },
+  {
+    "name": "Lettre de Ruto",
+    "type": "toggle",
+    "codes": "ootrr_item_7303569",
+    "img": "images/items/7303569.png"
+  },
+  {
+    "name": "Chant de l'Épouvantail",
+    "type": "toggle",
+    "codes": "ootrr_item_7303570",
+    "img": "images/items/7303570.png"
+  },
+  {
+    "name": "Médaillon de l'Ombre",
+    "type": "toggle",
+    "codes": "ootrr_item_7303571",
+    "img": "images/items/7303571.png"
+  },
+  {
+    "name": "Masque de Mort",
+    "type": "toggle",
+    "codes": "ootrr_item_7303572",
+    "img": "images/items/7303572.png"
+  },
+  {
+    "name": "Lance-pierre",
+    "type": "progressive",
+    "codes": "ootrr_item_7303573",
+    "stages": [
+      {
+        "img": "images/items/7303573_1.png",
+        "codes": "ootrr_item_7303573",
+        "name": "Lance-pierre · niveau 1/3"
+      },
+      {
+        "img": "images/items/7303573_2.png",
+        "codes": "ootrr_item_7303573",
+        "name": "Lance-pierre · niveau 2/3"
+      },
+      {
+        "img": "images/items/7303573_3.png",
+        "codes": "ootrr_item_7303573",
+        "name": "Lance-pierre · niveau 3/3"
+      }
+    ],
+    "loop": false
+  },
+  {
+    "name": "Petite clé",
+    "type": "toggle",
+    "codes": "ootrr_item_7303574",
+    "img": "images/items/7303574.png"
+  },
+  {
+    "name": "Petite clé (Puits)",
+    "type": "consumable",
+    "codes": "ootrr_item_7303575",
+    "img": "images/items/7303575.png",
+    "max_quantity": 30,
+    "overlay_font_size": 15
+  },
+  {
+    "name": "Petite clé (Temple du Feu)",
+    "type": "consumable",
+    "codes": "ootrr_item_7303576",
+    "img": "images/items/7303576.png",
+    "max_quantity": 30,
+    "overlay_font_size": 15
+  },
+  {
+    "name": "Petite clé (Temple de la Forêt)",
+    "type": "consumable",
+    "codes": "ootrr_item_7303577",
+    "img": "images/items/7303577.png",
+    "max_quantity": 30,
+    "overlay_font_size": 15
+  },
+  {
+    "name": "Petite clé (Château de Ganon)",
+    "type": "consumable",
+    "codes": "ootrr_item_7303578",
+    "img": "images/items/7303578.png",
+    "max_quantity": 30,
+    "overlay_font_size": 15
+  },
+  {
+    "name": "Petite clé (Gymnase Gerudo)",
+    "type": "consumable",
+    "codes": "ootrr_item_7303579",
+    "img": "images/items/7303579.png",
+    "max_quantity": 30,
+    "overlay_font_size": 15
+  },
+  {
+    "name": "Petite clé (Temple de l'Ombre)",
+    "type": "consumable",
+    "codes": "ootrr_item_7303580",
+    "img": "images/items/7303580.png",
+    "max_quantity": 30,
+    "overlay_font_size": 15
+  },
+  {
+    "name": "Petite clé (Temple de l'Esprit)",
+    "type": "consumable",
+    "codes": "ootrr_item_7303581",
+    "img": "images/items/7303581.png",
+    "max_quantity": 30,
+    "overlay_font_size": 15
+  },
+  {
+    "name": "Petite clé (Repaire des voleurs)",
+    "type": "consumable",
+    "codes": "ootrr_item_7303582",
+    "img": "images/items/7303582.png",
+    "max_quantity": 30,
+    "overlay_font_size": 15
+  },
+  {
+    "name": "Petite clé (Chasse aux trésors)",
+    "type": "consumable",
+    "codes": "ootrr_item_7303583",
+    "img": "images/items/7303583.png",
+    "max_quantity": 30,
+    "overlay_font_size": 15
+  },
+  {
+    "name": "Petite clé (Temple de l'Eau)",
+    "type": "consumable",
+    "codes": "ootrr_item_7303584",
+    "img": "images/items/7303584.png",
+    "max_quantity": 30,
+    "overlay_font_size": 15
+  },
+  {
+    "name": "Médaillon des Esprits",
+    "type": "toggle",
+    "codes": "ootrr_item_7303585",
+    "img": "images/items/7303585.png"
+  },
+  {
+    "name": "Masque d'Effroi",
+    "type": "toggle",
+    "codes": "ootrr_item_7303586",
+    "img": "images/items/7303586.png"
+  },
+  {
+    "name": "Médaillon de l'Eau",
+    "type": "toggle",
+    "codes": "ootrr_item_7303587",
+    "img": "images/items/7303587.png"
+  },
+  {
+    "name": "Œuf curieux",
+    "type": "toggle",
+    "codes": "ootrr_item_7303588",
+    "img": "images/items/7303588.png"
+  },
+  {
+    "name": "Lettre de Zelda",
+    "type": "toggle",
+    "codes": "ootrr_item_7303589",
+    "img": "images/items/7303589.png"
+  },
+  {
+    "name": "Masque Zora",
+    "type": "toggle",
+    "codes": "ootrr_item_7303590",
+    "img": "images/items/7303590.png"
+  },
+  {
+    "name": "Saphir Zora",
+    "type": "toggle",
+    "codes": "ootrr_item_7303591",
+    "img": "images/items/7303591.png"
+  },
+  {
+    "name": "Flèches (10, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303592",
+    "img": "images/items/7303592.png"
+  },
+  {
+    "name": "Flèches (30, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303593",
+    "img": "images/items/7303593.png"
+  },
+  {
+    "name": "Flèches (50, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303594",
+    "img": "images/items/7303594.png"
+  },
+  {
+    "name": "Flamme bleue (achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303595",
+    "img": "images/items/7303595.png"
+  },
+  {
+    "name": "Missiles (1, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303596",
+    "img": "images/items/7303596.png"
+  },
+  {
+    "name": "Missiles (10, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303597",
+    "img": "images/items/7303597.png"
+  },
+  {
+    "name": "Missiles (15, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303598",
+    "img": "images/items/7303598.png"
+  },
+  {
+    "name": "Missiles (20, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303599",
+    "img": "images/items/7303599.png"
+  },
+  {
+    "name": "Missiles (3, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303600",
+    "img": "images/items/7303600.png"
+  },
+  {
+    "name": "Missiles (30, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303601",
+    "img": "images/items/7303601.png"
+  },
+  {
+    "name": "Missiles (5, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303602",
+    "img": "images/items/7303602.png"
+  },
+  {
+    "name": "Missiles (8, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303603",
+    "img": "images/items/7303603.png"
+  },
+  {
+    "name": "Bombes (10, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303604",
+    "img": "images/items/7303604.png"
+  },
+  {
+    "name": "Bombes (20, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303605",
+    "img": "images/items/7303605.png"
+  },
+  {
+    "name": "Bombes (30, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303606",
+    "img": "images/items/7303606.png"
+  },
+  {
+    "name": "Bombes (5, achat, 25 rubis)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303607",
+    "img": "images/items/7303607.png"
+  },
+  {
+    "name": "Bombes (5, achat, 35 rubis)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303608",
+    "img": "images/items/7303608.png"
+  },
+  {
+    "name": "Insecte (achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303609",
+    "img": "images/items/7303609.png"
+  },
+  {
+    "name": "Noix Mojo (10, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303610",
+    "img": "images/items/7303610.png"
+  },
+  {
+    "name": "Noix Mojo (5, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303611",
+    "img": "images/items/7303611.png"
+  },
+  {
+    "name": "Graines Mojo (10, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303612",
+    "img": "images/items/7303612.png"
+  },
+  {
+    "name": "Graines Mojo (30, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303613",
+    "img": "images/items/7303613.png"
+  },
+  {
+    "name": "Bouclier Mojo (achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303614",
+    "img": "images/items/7303614.png"
+  },
+  {
+    "name": "Bâtons Mojo (1, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303615",
+    "img": "images/items/7303615.png"
+  },
+  {
+    "name": "Bâtons Mojo (5, achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303616",
+    "img": "images/items/7303616.png"
+  },
+  {
+    "name": "Fée (achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303617",
+    "img": "images/items/7303617.png"
+  },
+  {
+    "name": "Poisson (achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303618",
+    "img": "images/items/7303618.png"
+  },
+  {
+    "name": "Tunique Goron (achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303619",
+    "img": "images/items/7303619.png"
+  },
+  {
+    "name": "Potion verte (achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303620",
+    "img": "images/items/7303620.png"
+  },
+  {
+    "name": "Demi-bouteille de lait (achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303621",
+    "img": "images/items/7303621.png"
+  },
+  {
+    "name": "Cœur de vie (achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303622",
+    "img": "images/items/7303622.png"
+  },
+  {
+    "name": "Bouclier Hylien (achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303623",
+    "img": "images/items/7303623.png"
+  },
+  {
+    "name": "Jarre de magie (achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303624",
+    "img": "images/items/7303624.png"
+  },
+  {
+    "name": "Esprit (achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303625",
+    "img": "images/items/7303625.png"
+  },
+  {
+    "name": "Potion rouge (achat, 30 rubis)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303626",
+    "img": "images/items/7303626.png"
+  },
+  {
+    "name": "Tunique Zora (achat)",
+    "type": "toggle",
+    "codes": "ootrr_item_7303627",
+    "img": "images/items/7303627.png"
+  },
+  {
+    "name": "Épée de légende",
+    "type": "toggle",
+    "codes": "ootrr_item_7303628",
+    "img": "images/items/7303628.png"
+  },
+  {
+    "name": "Piège de glace",
+    "type": "toggle",
+    "codes": "ootrr_item_7303629",
+    "img": "images/items/7303629.png"
+  }
+]

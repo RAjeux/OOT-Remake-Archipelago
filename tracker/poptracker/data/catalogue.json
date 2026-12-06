@@ -1,0 +1,11 @@
+{
+  "items": 206,
+  "locations": 1239,
+  "regions": 34,
+  "schema": 2,
+  "maps": 35,
+  "native_maps": false,
+  "cross_region_locations": 0,
+  "native_item_icons": false,
+  "item_icon_coverage": {}
+}

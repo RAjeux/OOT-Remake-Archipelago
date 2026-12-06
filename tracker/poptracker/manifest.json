@@ -1,0 +1,20 @@
+{
+  "name": "Ocarina of Time Remake • Archipelago",
+  "game_name": "Ocarina of Time Remake",
+  "package_uid": "ootrr_remake_ap",
+  "package_version": "0.3.0",
+  "platform": "pc",
+  "author": "OOT Remake Archipelago contributors",
+  "min_poptracker_version": "0.36.0",
+  "target_poptracker_version": "0.36.0",
+  "variants": {
+    "full": {
+      "display_name": "Cartes et inventaire • français",
+      "flags": ["ap", "uat"]
+    },
+    "compact": {
+      "display_name": "Compact • petites fenêtres",
+      "flags": ["ap", "uat"]
+    }
+  }
+}

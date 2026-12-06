@@ -1,0 +1,1154 @@
+{
+  "ootrr_inventory": {
+    "type": "tabbed",
+    "tabs": [
+      {
+        "title": "Objets",
+        "content": {
+          "type": "array",
+          "orientation": "vertical",
+          "margin": "0",
+          "content": [
+            {
+              "type": "group",
+              "header": "Équipement",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "itemgrid",
+                "item_size": "34,34",
+                "item_margin": "2,2",
+                "margin": "0,1",
+                "rows": [
+                  [
+                    "ootrr_item_7303527",
+                    "ootrr_item_7303628",
+                    "ootrr_item_7303456",
+                    "ootrr_item_7303508",
+                    "ootrr_item_7303524",
+                    "ootrr_item_7303439"
+                  ],
+                  [
+                    "ootrr_item_7303545",
+                    "ootrr_item_7303573",
+                    "ootrr_item_7303425",
+                    "ootrr_item_7303459",
+                    "ootrr_item_7303460",
+                    "ootrr_item_7303485"
+                  ],
+                  [
+                    "ootrr_item_7303555",
+                    "ootrr_item_7303437",
+                    "ootrr_item_7303435",
+                    "ootrr_item_7303531",
+                    "ootrr_item_7303557",
+                    "ootrr_item_7303556"
+                  ],
+                  [
+                    "ootrr_item_7303431",
+                    "ootrr_item_7303451",
+                    "ootrr_item_7303434",
+                    "ootrr_item_7303432",
+                    "ootrr_item_7303558",
+                    "ootrr_item_7303474"
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "group",
+              "header": "Exploration",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "itemgrid",
+                "item_size": "34,34",
+                "item_margin": "2,2",
+                "margin": "0,1",
+                "rows": [
+                  [
+                    "ootrr_item_7303520",
+                    "ootrr_item_7303448",
+                    "ootrr_item_7303430",
+                    "ootrr_item_7303529"
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "group",
+              "header": "Clés trouvées",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "itemgrid",
+                "item_size": "26,26",
+                "item_margin": "2,2",
+                "margin": "0,1",
+                "rows": [
+                  [
+                    "ootrr_item_7303577",
+                    "ootrr_item_7303576",
+                    "ootrr_item_7303584",
+                    "ootrr_item_7303580",
+                    "ootrr_item_7303581",
+                    "ootrr_item_7303575",
+                    "ootrr_item_7303579",
+                    "ootrr_item_7303578"
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": "Chants",
+        "content": {
+          "type": "array",
+          "orientation": "vertical",
+          "margin": "0",
+          "content": [
+            {
+              "type": "group",
+              "header": "Chants",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "itemgrid",
+                "item_size": "34,34",
+                "item_margin": "2,2",
+                "margin": "0,1",
+                "rows": [
+                  [
+                    "ootrr_item_7303450",
+                    "ootrr_item_7303427",
+                    "ootrr_item_7303444",
+                    "ootrr_item_7303449",
+                    "ootrr_item_7303447",
+                    "ootrr_item_7303446"
+                  ],
+                  [
+                    "ootrr_item_7303438",
+                    "ootrr_item_7303424",
+                    "ootrr_item_7303445",
+                    "ootrr_item_7303443",
+                    "ootrr_item_7303441",
+                    "ootrr_item_7303442"
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "group",
+              "header": "Pierres et médaillons",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "itemgrid",
+                "item_size": "34,34",
+                "item_margin": "2,2",
+                "margin": "0,1",
+                "rows": [
+                  [
+                    "ootrr_item_7303526",
+                    "ootrr_item_7303522",
+                    "ootrr_item_7303591",
+                    "ootrr_item_7303517",
+                    "ootrr_item_7303516",
+                    "ootrr_item_7303587"
+                  ],
+                  [
+                    "ootrr_item_7303585",
+                    "ootrr_item_7303571",
+                    "ootrr_item_7303528"
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "group",
+              "header": "Magie et flèches",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "itemgrid",
+                "item_size": "34,34",
+                "item_margin": "2,2",
+                "margin": "0,1",
+                "rows": [
+                  [
+                    "ootrr_item_7303426",
+                    "ootrr_item_7303428",
+                    "ootrr_item_7303440",
+                    "ootrr_item_7303429",
+                    "ootrr_item_7303433",
+                    "ootrr_item_7303436"
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": "Quêtes",
+        "content": {
+          "type": "tabbed",
+          "tabs": [
+            {
+              "title": "Échanges",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "margin": "0",
+                "content": [
+                  {
+                    "type": "group",
+                    "header": "Échanges adultes",
+                    "header_background": "#183741",
+                    "background": "#10232D",
+                    "margin": "0,3,0,2",
+                    "content": {
+                      "type": "itemgrid",
+                      "item_size": "34,34",
+                      "item_margin": "2,2",
+                      "margin": "0,1",
+                      "rows": [
+                        [
+                          "ootrr_item_7303553",
+                          "ootrr_item_7303552",
+                          "ootrr_item_7303492",
+                          "ootrr_item_7303546",
+                          "ootrr_item_7303547",
+                          "ootrr_item_7303551"
+                        ],
+                        [
+                          "ootrr_item_7303486",
+                          "ootrr_item_7303554",
+                          "ootrr_item_7303513",
+                          "ootrr_item_7303514",
+                          "ootrr_item_7303491"
+                        ]
+                      ]
+                    }
+                  },
+                  {
+                    "type": "group",
+                    "header": "Quête enfant",
+                    "header_background": "#183741",
+                    "background": "#10232D",
+                    "margin": "0,3,0,2",
+                    "content": {
+                      "type": "itemgrid",
+                      "item_size": "34,34",
+                      "item_margin": "2,2",
+                      "margin": "0,1",
+                      "rows": [
+                        [
+                          "ootrr_item_7303589",
+                          "ootrr_item_7303529"
+                        ]
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Masques",
+              "content": {
+                "type": "group",
+                "header": "Masques",
+                "header_background": "#183741",
+                "background": "#10232D",
+                "margin": "0,3,0,2",
+                "content": {
+                  "type": "itemgrid",
+                  "item_size": "34,34",
+                  "item_margin": "2,2",
+                  "margin": "0,1",
+                  "rows": [
+                    [
+                      "ootrr_item_7303525",
+                      "ootrr_item_7303572",
+                      "ootrr_item_7303586",
+                      "ootrr_item_7303487",
+                      "ootrr_item_7303521",
+                      "ootrr_item_7303590"
+                    ],
+                    [
+                      "ootrr_item_7303518",
+                      "ootrr_item_7303543"
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "title": "Bouteilles",
+              "content": {
+                "type": "group",
+                "header": "Bouteilles",
+                "header_background": "#183741",
+                "background": "#10232D",
+                "margin": "0,3,0,2",
+                "content": {
+                  "type": "itemgrid",
+                  "item_size": "34,34",
+                  "item_margin": "2,2",
+                  "margin": "0,1",
+                  "rows": [
+                    [
+                      "ootrr_item_7303474",
+                      "ootrr_item_7303569",
+                      "ootrr_item_7303478",
+                      "ootrr_item_7303480",
+                      "ootrr_item_7303479",
+                      "ootrr_item_7303482"
+                    ],
+                    [
+                      "ootrr_item_7303476",
+                      "ootrr_item_7303484",
+                      "ootrr_item_7303481",
+                      "ootrr_item_7303477",
+                      "ootrr_item_7303483",
+                      "ootrr_item_7303475"
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": "Donjons",
+        "content": {
+          "type": "tabbed",
+          "tabs": [
+            {
+              "title": "Clés",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "margin": "0",
+                "content": [
+                  {
+                    "type": "group",
+                    "header": "Petites clés trouvées",
+                    "header_background": "#183741",
+                    "background": "#10232D",
+                    "margin": "0,3,0,2",
+                    "content": {
+                      "type": "itemgrid",
+                      "item_size": "34,34",
+                      "item_margin": "2,2",
+                      "margin": "0,1",
+                      "rows": [
+                        [
+                          "ootrr_item_7303575",
+                          "ootrr_item_7303576",
+                          "ootrr_item_7303577",
+                          "ootrr_item_7303578",
+                          "ootrr_item_7303579",
+                          "ootrr_item_7303580"
+                        ],
+                        [
+                          "ootrr_item_7303581",
+                          "ootrr_item_7303582",
+                          "ootrr_item_7303583",
+                          "ootrr_item_7303584"
+                        ]
+                      ]
+                    }
+                  },
+                  {
+                    "type": "group",
+                    "header": "Clés de boss",
+                    "header_background": "#183741",
+                    "background": "#10232D",
+                    "margin": "0,3,0,2",
+                    "content": {
+                      "type": "itemgrid",
+                      "item_size": "34,34",
+                      "item_margin": "2,2",
+                      "margin": "0,1",
+                      "rows": [
+                        [
+                          "ootrr_item_7303468",
+                          "ootrr_item_7303469",
+                          "ootrr_item_7303470",
+                          "ootrr_item_7303471",
+                          "ootrr_item_7303472",
+                          "ootrr_item_7303473"
+                        ]
+                      ]
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": "Le compteur conserve les clés déjà utilisées.",
+                    "margin": "3,2"
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Plans",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "margin": "0",
+                "content": [
+                  {
+                    "type": "group",
+                    "header": "Cartes",
+                    "header_background": "#183741",
+                    "background": "#10232D",
+                    "margin": "0,3,0,2",
+                    "content": {
+                      "type": "itemgrid",
+                      "item_size": "34,34",
+                      "item_margin": "2,2",
+                      "margin": "0,1",
+                      "rows": [
+                        [
+                          "ootrr_item_7303533",
+                          "ootrr_item_7303534",
+                          "ootrr_item_7303535",
+                          "ootrr_item_7303536",
+                          "ootrr_item_7303537",
+                          "ootrr_item_7303538"
+                        ],
+                        [
+                          "ootrr_item_7303539",
+                          "ootrr_item_7303540",
+                          "ootrr_item_7303541",
+                          "ootrr_item_7303542"
+                        ]
+                      ]
+                    }
+                  },
+                  {
+                    "type": "group",
+                    "header": "Boussoles",
+                    "header_background": "#183741",
+                    "background": "#10232D",
+                    "margin": "0,3,0,2",
+                    "content": {
+                      "type": "itemgrid",
+                      "item_size": "34,34",
+                      "item_margin": "2,2",
+                      "margin": "0,1",
+                      "rows": [
+                        [
+                          "ootrr_item_7303494",
+                          "ootrr_item_7303495",
+                          "ootrr_item_7303496",
+                          "ootrr_item_7303497",
+                          "ootrr_item_7303498",
+                          "ootrr_item_7303499"
+                        ],
+                        [
+                          "ootrr_item_7303500",
+                          "ootrr_item_7303501",
+                          "ootrr_item_7303502",
+                          "ootrr_item_7303503"
+                        ]
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": "Aide",
+        "content": {
+          "type": "array",
+          "orientation": "vertical",
+          "margin": "0",
+          "content": [
+            {
+              "type": "group",
+              "header": "Le suivi",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "margin": "0",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Mis à jour après sauvegarde.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "AP seul : inventaire partiel.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "AUTO : âge · SUIVI ZONE : lieu.",
+                    "margin": "3,2"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "group",
+              "header": "La carte",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "margin": "0",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Survol : détail des checks.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Molette : zoom / dézoom.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "RECENTRER : zone et zoom.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "TOUT : afficher tous les checks.",
+                    "margin": "3,2"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "group",
+              "header": "Les couleurs",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "margin": "0",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Vert : accessible · rouge : bloqué.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Bleu : à vérifier · gris : terminé.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Les noms AP identifient les checks.",
+                    "margin": "3,2"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "ootrr_inventory_compact": {
+    "type": "tabbed",
+    "tabs": [
+      {
+        "title": "Objets",
+        "content": {
+          "type": "array",
+          "orientation": "vertical",
+          "margin": "0",
+          "content": [
+            {
+              "type": "group",
+              "header": "Équipement",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "itemgrid",
+                "item_size": "28,28",
+                "item_margin": "2,2",
+                "margin": "0,1",
+                "rows": [
+                  [
+                    "ootrr_item_7303527",
+                    "ootrr_item_7303628",
+                    "ootrr_item_7303456",
+                    "ootrr_item_7303508",
+                    "ootrr_item_7303524",
+                    "ootrr_item_7303439"
+                  ],
+                  [
+                    "ootrr_item_7303545",
+                    "ootrr_item_7303573",
+                    "ootrr_item_7303425",
+                    "ootrr_item_7303459",
+                    "ootrr_item_7303460",
+                    "ootrr_item_7303485"
+                  ],
+                  [
+                    "ootrr_item_7303555",
+                    "ootrr_item_7303437",
+                    "ootrr_item_7303435",
+                    "ootrr_item_7303531",
+                    "ootrr_item_7303557",
+                    "ootrr_item_7303556"
+                  ],
+                  [
+                    "ootrr_item_7303431",
+                    "ootrr_item_7303451",
+                    "ootrr_item_7303434",
+                    "ootrr_item_7303432",
+                    "ootrr_item_7303558",
+                    "ootrr_item_7303474"
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "group",
+              "header": "Exploration",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "itemgrid",
+                "item_size": "28,28",
+                "item_margin": "2,2",
+                "margin": "0,1",
+                "rows": [
+                  [
+                    "ootrr_item_7303520",
+                    "ootrr_item_7303448",
+                    "ootrr_item_7303430",
+                    "ootrr_item_7303529"
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "group",
+              "header": "Clés trouvées",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "itemgrid",
+                "item_size": "23,23",
+                "item_margin": "2,2",
+                "margin": "0,1",
+                "rows": [
+                  [
+                    "ootrr_item_7303577",
+                    "ootrr_item_7303576",
+                    "ootrr_item_7303584",
+                    "ootrr_item_7303580",
+                    "ootrr_item_7303581",
+                    "ootrr_item_7303575",
+                    "ootrr_item_7303579",
+                    "ootrr_item_7303578"
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": "Chants",
+        "content": {
+          "type": "array",
+          "orientation": "vertical",
+          "margin": "0",
+          "content": [
+            {
+              "type": "group",
+              "header": "Chants",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "itemgrid",
+                "item_size": "28,28",
+                "item_margin": "2,2",
+                "margin": "0,1",
+                "rows": [
+                  [
+                    "ootrr_item_7303450",
+                    "ootrr_item_7303427",
+                    "ootrr_item_7303444",
+                    "ootrr_item_7303449",
+                    "ootrr_item_7303447",
+                    "ootrr_item_7303446"
+                  ],
+                  [
+                    "ootrr_item_7303438",
+                    "ootrr_item_7303424",
+                    "ootrr_item_7303445",
+                    "ootrr_item_7303443",
+                    "ootrr_item_7303441",
+                    "ootrr_item_7303442"
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "group",
+              "header": "Pierres et médaillons",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "itemgrid",
+                "item_size": "28,28",
+                "item_margin": "2,2",
+                "margin": "0,1",
+                "rows": [
+                  [
+                    "ootrr_item_7303526",
+                    "ootrr_item_7303522",
+                    "ootrr_item_7303591",
+                    "ootrr_item_7303517",
+                    "ootrr_item_7303516",
+                    "ootrr_item_7303587"
+                  ],
+                  [
+                    "ootrr_item_7303585",
+                    "ootrr_item_7303571",
+                    "ootrr_item_7303528"
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "group",
+              "header": "Magie et flèches",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "itemgrid",
+                "item_size": "28,28",
+                "item_margin": "2,2",
+                "margin": "0,1",
+                "rows": [
+                  [
+                    "ootrr_item_7303426",
+                    "ootrr_item_7303428",
+                    "ootrr_item_7303440",
+                    "ootrr_item_7303429",
+                    "ootrr_item_7303433",
+                    "ootrr_item_7303436"
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": "Quêtes",
+        "content": {
+          "type": "tabbed",
+          "tabs": [
+            {
+              "title": "Échanges",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "margin": "0",
+                "content": [
+                  {
+                    "type": "group",
+                    "header": "Échanges adultes",
+                    "header_background": "#183741",
+                    "background": "#10232D",
+                    "margin": "0,3,0,2",
+                    "content": {
+                      "type": "itemgrid",
+                      "item_size": "28,28",
+                      "item_margin": "2,2",
+                      "margin": "0,1",
+                      "rows": [
+                        [
+                          "ootrr_item_7303553",
+                          "ootrr_item_7303552",
+                          "ootrr_item_7303492",
+                          "ootrr_item_7303546",
+                          "ootrr_item_7303547",
+                          "ootrr_item_7303551"
+                        ],
+                        [
+                          "ootrr_item_7303486",
+                          "ootrr_item_7303554",
+                          "ootrr_item_7303513",
+                          "ootrr_item_7303514",
+                          "ootrr_item_7303491"
+                        ]
+                      ]
+                    }
+                  },
+                  {
+                    "type": "group",
+                    "header": "Quête enfant",
+                    "header_background": "#183741",
+                    "background": "#10232D",
+                    "margin": "0,3,0,2",
+                    "content": {
+                      "type": "itemgrid",
+                      "item_size": "28,28",
+                      "item_margin": "2,2",
+                      "margin": "0,1",
+                      "rows": [
+                        [
+                          "ootrr_item_7303589",
+                          "ootrr_item_7303529"
+                        ]
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Masques",
+              "content": {
+                "type": "group",
+                "header": "Masques",
+                "header_background": "#183741",
+                "background": "#10232D",
+                "margin": "0,3,0,2",
+                "content": {
+                  "type": "itemgrid",
+                  "item_size": "28,28",
+                  "item_margin": "2,2",
+                  "margin": "0,1",
+                  "rows": [
+                    [
+                      "ootrr_item_7303525",
+                      "ootrr_item_7303572",
+                      "ootrr_item_7303586",
+                      "ootrr_item_7303487",
+                      "ootrr_item_7303521",
+                      "ootrr_item_7303590"
+                    ],
+                    [
+                      "ootrr_item_7303518",
+                      "ootrr_item_7303543"
+                    ]
+                  ]
+                }
+              }
+            },
+            {
+              "title": "Bouteilles",
+              "content": {
+                "type": "group",
+                "header": "Bouteilles",
+                "header_background": "#183741",
+                "background": "#10232D",
+                "margin": "0,3,0,2",
+                "content": {
+                  "type": "itemgrid",
+                  "item_size": "28,28",
+                  "item_margin": "2,2",
+                  "margin": "0,1",
+                  "rows": [
+                    [
+                      "ootrr_item_7303474",
+                      "ootrr_item_7303569",
+                      "ootrr_item_7303478",
+                      "ootrr_item_7303480",
+                      "ootrr_item_7303479",
+                      "ootrr_item_7303482"
+                    ],
+                    [
+                      "ootrr_item_7303476",
+                      "ootrr_item_7303484",
+                      "ootrr_item_7303481",
+                      "ootrr_item_7303477",
+                      "ootrr_item_7303483",
+                      "ootrr_item_7303475"
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": "Donjons",
+        "content": {
+          "type": "tabbed",
+          "tabs": [
+            {
+              "title": "Clés",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "margin": "0",
+                "content": [
+                  {
+                    "type": "group",
+                    "header": "Petites clés trouvées",
+                    "header_background": "#183741",
+                    "background": "#10232D",
+                    "margin": "0,3,0,2",
+                    "content": {
+                      "type": "itemgrid",
+                      "item_size": "28,28",
+                      "item_margin": "2,2",
+                      "margin": "0,1",
+                      "rows": [
+                        [
+                          "ootrr_item_7303575",
+                          "ootrr_item_7303576",
+                          "ootrr_item_7303577",
+                          "ootrr_item_7303578",
+                          "ootrr_item_7303579",
+                          "ootrr_item_7303580"
+                        ],
+                        [
+                          "ootrr_item_7303581",
+                          "ootrr_item_7303582",
+                          "ootrr_item_7303583",
+                          "ootrr_item_7303584"
+                        ]
+                      ]
+                    }
+                  },
+                  {
+                    "type": "group",
+                    "header": "Clés de boss",
+                    "header_background": "#183741",
+                    "background": "#10232D",
+                    "margin": "0,3,0,2",
+                    "content": {
+                      "type": "itemgrid",
+                      "item_size": "28,28",
+                      "item_margin": "2,2",
+                      "margin": "0,1",
+                      "rows": [
+                        [
+                          "ootrr_item_7303468",
+                          "ootrr_item_7303469",
+                          "ootrr_item_7303470",
+                          "ootrr_item_7303471",
+                          "ootrr_item_7303472",
+                          "ootrr_item_7303473"
+                        ]
+                      ]
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": "Le compteur conserve les clés déjà utilisées.",
+                    "margin": "3,2"
+                  }
+                ]
+              }
+            },
+            {
+              "title": "Plans",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "margin": "0",
+                "content": [
+                  {
+                    "type": "group",
+                    "header": "Cartes",
+                    "header_background": "#183741",
+                    "background": "#10232D",
+                    "margin": "0,3,0,2",
+                    "content": {
+                      "type": "itemgrid",
+                      "item_size": "28,28",
+                      "item_margin": "2,2",
+                      "margin": "0,1",
+                      "rows": [
+                        [
+                          "ootrr_item_7303533",
+                          "ootrr_item_7303534",
+                          "ootrr_item_7303535",
+                          "ootrr_item_7303536",
+                          "ootrr_item_7303537",
+                          "ootrr_item_7303538"
+                        ],
+                        [
+                          "ootrr_item_7303539",
+                          "ootrr_item_7303540",
+                          "ootrr_item_7303541",
+                          "ootrr_item_7303542"
+                        ]
+                      ]
+                    }
+                  },
+                  {
+                    "type": "group",
+                    "header": "Boussoles",
+                    "header_background": "#183741",
+                    "background": "#10232D",
+                    "margin": "0,3,0,2",
+                    "content": {
+                      "type": "itemgrid",
+                      "item_size": "28,28",
+                      "item_margin": "2,2",
+                      "margin": "0,1",
+                      "rows": [
+                        [
+                          "ootrr_item_7303494",
+                          "ootrr_item_7303495",
+                          "ootrr_item_7303496",
+                          "ootrr_item_7303497",
+                          "ootrr_item_7303498",
+                          "ootrr_item_7303499"
+                        ],
+                        [
+                          "ootrr_item_7303500",
+                          "ootrr_item_7303501",
+                          "ootrr_item_7303502",
+                          "ootrr_item_7303503"
+                        ]
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "title": "Aide",
+        "content": {
+          "type": "array",
+          "orientation": "vertical",
+          "margin": "0",
+          "content": [
+            {
+              "type": "group",
+              "header": "Le suivi",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "margin": "0",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Mis à jour après sauvegarde.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "AP seul : inventaire partiel.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "AUTO : âge · SUIVI ZONE : lieu.",
+                    "margin": "3,2"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "group",
+              "header": "La carte",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "margin": "0",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Survol : détail des checks.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Molette : zoom / dézoom.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "RECENTRER : zone et zoom.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "TOUT : afficher tous les checks.",
+                    "margin": "3,2"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "group",
+              "header": "Les couleurs",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "margin": "0",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Vert : accessible · rouge : bloqué.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Bleu : à vérifier · gris : terminé.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Les noms AP identifient les checks.",
+                    "margin": "3,2"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

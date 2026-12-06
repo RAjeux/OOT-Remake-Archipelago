@@ -11,9 +11,11 @@ import subprocess
 import sys
 import sysconfig
 import tempfile
+import tempfile
 from urllib.request import urlopen
 from zipfile import ZipFile
 from build import HOST_FILES
+from poptracker_payload import tracker_files
 
 ROOT = Path(__file__).resolve().parents[1]
 NODE_VERSION = "24.22.3"
@@ -21,7 +23,7 @@ NODE_SHA256 = "86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6"
 NODE_LICENSE_SHA256 = "ed34dd8e3f0a78dbaf00d0444ce8e285b015b765379c2e17880455f70370f8e9"
 NODE_ZIP_SHA256 = "e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f"
 NODE_URL = f"https://nodejs.org/dist/v{NODE_VERSION}/node-v{NODE_VERSION}-win-x64.zip"
-PACKAGES = ("ootrr_triforce", "oot_rando", "ainb", "evfl", "websockets")
+PACKAGES = ("ootrr_triforce", "oot_rando", "ainb", "evfl", "websockets", "PIL", "texture2ddecoder")
 PYINSTALLER_VERSION = "6.22.3"
 PRODUCT_NAME = "OOT Remake Archipelago"
 
@@ -75,7 +77,7 @@ def freezer_command(name, work, output, icon, version_file):
     return [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--windowed",
             "--noupx", "--name", name, "--paths", str(ROOT / "client"), "--distpath", str(output.resolve()),
             "--workpath", str(work / "freeze"), "--specpath", str(work), "--icon", str(icon),
-            "--version-file", str(version_file), "--exclude-module", "PIL", "--exclude-module", "texture2ddecoder"]
+            "--version-file", str(version_file)]
 
 
 def sha(path):
@@ -170,7 +172,8 @@ def licenses(work, node_license):
                        ("WebSockets-LICENSE.txt", ROOT / "client/websockets/LICENSE")):
         result["licenses/" + name] = path
     for distribution, label in (("pyinstaller", "PyInstaller"), ("zstandard", "Python-Zstandard"),
-                                 ("PyYAML", "PyYAML")):
+                                 ("PyYAML", "PyYAML"), ("Pillow", "Pillow"),
+                                 ("texture2ddecoder", "Texture2DDecoder")):
         package = importlib.metadata.distribution(distribution)
         for file in package.files or ():
             if file.name in ("COPYING.txt", "LICENSE"):
@@ -225,6 +228,7 @@ def payload(work, version, node, node_license, source_ref=None):
              "runtime/node/node.exe": node, "runtime/node/LICENSE": node_license,
              "SOURCES.txt": source_notice(work, version, source_ref), "assets/icon.png": ROOT / "assets/icon.png"}
     files.update({"native/" + name: ROOT / "native" / name for name in HOST_FILES})
+    files.update(tracker_files(ROOT))
     files.update({name: ROOT / name for name in ("VERSION", "LICENSE", "NOTICE")})
     for path in (ROOT / "client/ootrr_triforce").iterdir():
         if path.is_file() and path.suffix != ".py":
@@ -240,6 +244,34 @@ def payload(work, version, node, node_license, source_ref=None):
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     files["app-manifest.json"] = manifest_path
     return files, manifest
+
+
+def stage_payload(work, files):
+    """Use two fresh resource trees so the Windows freezer argv stays bounded.
+
+    Passing every tracker icon separately can exceed CreateProcess's 32K limit.
+    A fresh snapshot also keeps removed files out of a reused build workspace.
+    Separate trees preserve PyInstaller's binary dependency analysis without
+    including DLLs or executable files a second time as DATA.
+    """
+    snapshot = Path(tempfile.mkdtemp(prefix="payload-", dir=work)).resolve()
+    if not snapshot.is_relative_to(Path(work).resolve()):
+        raise ValueError("Payload staging must stay in the build workspace.")
+    groups = {}
+    for name, source in sorted(files.items()):
+        kind = "binary" if Path(name).suffix.lower() in (".dll", ".exe") else "data"
+        directory = snapshot / kind
+        target = (directory / name).resolve()
+        if not target.is_relative_to(directory):
+            raise ValueError("Unsafe payload path: " + name)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+        groups[kind] = directory
+    arguments = []
+    for kind in ("data", "binary"):
+        if kind in groups:
+            arguments.extend(("--add-" + kind, str(groups[kind]) + ":."))
+    return arguments
 
 
 def main():
@@ -283,18 +315,7 @@ def main():
     command = freezer_command(name, args.work, args.output, icon, version_file)
     for package in PACKAGES:
         command.extend(("--collect-submodules", package))
-    # PyInstaller's CLI destination selects a folder, not the target filename.
-    # Stage renamed license files explicitly so their names and manifest agree.
-    staged_files = {}
-    for name, path in files.items():
-        target = args.work / "payload" / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, target)
-        staged_files[name] = target
-    for name, path in sorted(staged_files.items()):
-        destination = Path(name).parent.as_posix()
-        switch = "--add-binary" if Path(name).suffix.lower() in (".dll", ".exe") else "--add-data"
-        command.extend((switch, str(path.resolve()) + ":" + destination))
+    command.extend(stage_payload(args.work, files))
     command.append(str(ROOT / "client/app.py"))
     environment = dict(os.environ, PYINSTALLER_CONFIG_DIR=str(args.work / "cache"))
     subprocess.run(command, cwd=ROOT, env=environment, check=True)

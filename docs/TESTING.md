@@ -79,8 +79,9 @@ Go's race detector and cgo need a supported platform and C compiler. CI runs
 the race checks on Linux. `tools/test.py --c` invokes the same bridge runner;
 use `CC`/`CXX` or its flags to select compilers. The bridge entry points are
 `test_restore_host`, `test_menu_bridge`, `test_menu_editing`,
-`test_language_host`, `test_link` and `test_deathlink_host`; the runner also
-checks the isolated, experimental Longshot adapter.
+`test_language_host`, `test_link`, `test_deathlink_host` and `test_goal_host`;
+the last one covers a native victory without another Link update. The runner
+also checks the isolated, experimental Longshot adapter.
 
 ### Rust source and a fresh WASM
 

@@ -2,6 +2,19 @@
 
 The Go library connects to Archipelago through WebSocket. The Windows host bridge is compiled in Triforce and looks up the active RomFS marker through its mod loader. It checks the SHA-256 of the library beside that mod's RomFS before loading it. Game data access happens on Link's update thread.
 
+Victory also observes the game's `Sequence_ToTitleFromGameClear` Bool write,
+after the ending and credits. This passive observer only accepts the game-data
+manager previously verified by the player hook. It reports to the durable Go
+journal outside the host lifecycle lock, without accessing guest memory or
+requiring another Link update. This covers the transition directly to the title
+screen, when gameplay no longer updates. Rebuild the Triforce executable to
+apply host bridge changes; an existing journal with `Won: false` is not proof
+that the final boss was never defeated, and is not retroactively promoted.
+The compiled host must contain `OOTRR-AP native game-clear hook 1`. Updated
+launchers require this marker before allowing Play, including for previously
+prepared rooms with an unchanged DLL. Preparing the same player file installs
+the generic bridge and rebuilds an older host, preserving its room and saves.
+
 For a Windows x64 build, use Go with cgo enabled and a compatible x64 C compiler. The vendored modules allow an offline build.
 
     go build -mod=vendor -buildvcs=false -trimpath -ldflags="-s -w" -buildmode=c-shared -o archipelago.dll .

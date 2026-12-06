@@ -138,6 +138,18 @@ The [OoTR comparison](docs/OOTR-SETTINGS-COMPARISON.md) distinguishes the N64 ra
 
 New rooms use `reward_mode: all_locations`, `local_items: true`, and `items_handling=5`: personal items are granted physically, while the network supplies remote items and AP starting inventory. Older `all_chest_rewards` and `legacy_gear` rooms keep mode `7`. Generate a new room to change modes; do not edit an existing room's flags to convert it.
 
+## PopTracker
+
+The repository includes a French [PopTracker pack and read-only native-save companion](tracker/poptracker/README.fr.md),
+with room-specific checks, independent age/region following, purchase/completed/accessibility
+filters and shuffled dungeon destinations. Full and compact layouts separate equipment,
+songs, quests and dungeon items; the launcher chooses compact for smaller saved screens.
+The launcher privately generates geographic maps, dungeon floors and native inventory icons from the configured local game files.
+Build the pack with `python tools/build_poptracker.py`, then run `python tools/poptracker.py --launch`
+from the development environment. The companion follows the active room without changing saves or sending checks.
+Tracker updates migrate manual progress and preferences by stable AP identities, retaining
+the previous version's files. Use `--variant compact` or `--variant full` to override automatic layout selection.
+
 ## Develop
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow and reporting guidelines. The [development guide](docs/DEVELOPMENT.md) covers environment setup, running the UI from source, packaging and rebuilding components. The [architecture guide](docs/ARCHITECTURE.md) maps the launcher, APWorld, native bridge and engine; [testing](docs/TESTING.md) describes checks and their limits.

@@ -42,6 +42,8 @@ def self_test(destination):
     settings = json.loads(run_engine("settings", {"settings": DEFAULT_SETTINGS}))
     assert settings["settings_string"].startswith("OOTRR1-")
     from ootrr_triforce.network_catalog import SCHEMA, SOURCES
+    from ootrr_triforce.poptracker_launcher import verify_resources
+    assert verify_resources()
     native_catalog = json.loads(run_engine("catalog", {}))
     assert native_catalog == {"schema": SCHEMA, "sources": SOURCES}
     frame = zstandard.ZstdCompressor().compress(build_sarc({"probe": b"synthetic"}))
@@ -131,7 +133,7 @@ def self_test(destination):
     result = dict(result="PASS", frozen=bool(getattr(sys, "frozen", False)),
                   version=manifest["version"], node=manifest["node_version"],
                   wasm_settings=True, zstd_round_trip=True, native_exports=True,
-                  tkinter=True, translations=True, payload_hashes=True,
+                  tkinter=True, translations=True, payload_hashes=True, poptracker_resources=True,
                   desktop_theme=True,
                   updater=True, windows_version_metadata=bool(getattr(sys, "frozen", False)),
                   hookshot_resources=True,
@@ -155,6 +157,9 @@ def main():
     mode.add_argument("--apply-update", type=Path, help=argparse.SUPPRESS)
     mode.add_argument("--finalize-update", type=Path, help=argparse.SUPPRESS)
     mode.add_argument("--complete-update", type=Path, help=argparse.SUPPRESS)
+    mode.add_argument("--poptracker-bridge", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--tracker-base", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--tracker-port", type=int, default=65399, help=argparse.SUPPRESS)
     options = parser.parse_args()
     try:
         # A detached helper must not open Tk or initialize the old app's Node
@@ -165,6 +170,12 @@ def main():
         if options.finalize_update:
             from ootrr_triforce.update_finalize import helper_main
             return helper_main(options.finalize_update)
+        if options.poptracker_bridge:
+            from ootrr_triforce.poptracker_bridge import main as bridge_main
+            args = ['--port', str(options.tracker_port)]
+            if options.tracker_base is not None:
+                args.extend(('--base', str(options.tracker_base)))
+            return bridge_main(args)
         from ootrr_triforce import app_runtime
         app_runtime.initialize()
         if options.self_test:
@@ -183,6 +194,9 @@ def main():
         open_window(startup_notice=startup_notice)
         return 0
     except Exception as exc:
+        if options.poptracker_bridge:
+            logging.exception('PopTracker companion could not start')
+            return 1
         if options.apply_update or options.finalize_update:
             # A helper can fail after the parent window has closed. Keep its
             # traceback in the same persistent log exposed by Help, without

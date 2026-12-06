@@ -80,6 +80,7 @@ def verify(root, artifact=None):
     outer.extend(("examples/" + name, path) for name, path in build.tree(root / "examples"))
     outer.extend(("native/" + name, native / name) for name in build.HOST_FILES)
     outer.extend(("sources/native/" + name, path) for name, path in build.tree(native))
+    outer.extend(build.tracker_files(root).items())
     expected_outer = source_hashes(outer)
     with ZipFile(artifact) as packaged:
         actual_outer = members(packaged)

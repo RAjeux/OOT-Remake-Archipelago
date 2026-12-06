@@ -140,6 +140,10 @@ fn replace(y: &mut Byml, job: &Job, variant: &Variant) -> Result<()> {
     Ok(())
 }
 
+fn visual_layers(job: &Job, shown: &str) -> Layers {
+    Layers { model: Some(shown.to_string()), spin: job.kind == "skull" && kit::hangs(&job.pickup), ..Layers::default() }
+}
+
 pub fn run(input: &Json) -> Result<()> { run_at(input, Path::new("/game"), Path::new("/mod")) }
 
 fn run_at(input: &Json, game_path: &Path, overlay: &Path) -> Result<()> {
@@ -168,7 +172,7 @@ fn run_at(input: &Json, game_path: &Path, overlay: &Path) -> Result<()> {
         }
         packs.push(token.clone());
         let spec = Spec { item: job.actor.clone(), name: job.pickup.clone(), style: Style::Touch, heap: None };
-        let layers = Layers { model: Some(look.to_string()), ..Layers::default() };
+        let layers = visual_layers(job, look);
         let mut plan = kit::plan_with(&packs, &spec, &layers)?;
         let native = rows::need(&tables[2].3, &job.display, rows::POUCH_INFO)?.clone();
         display_kit(&mut plan, &native)?;
@@ -254,5 +258,17 @@ mod tests {
         assert_eq!(actor.get("Dynamic").unwrap().get("Keep"), Some(&Node::Bool(true)));
         assert!(actor.get("Presence").is_none());
         assert!(!format!("{actor:?}").contains("Archipelago.Source"));
+    }
+
+    #[test]
+    fn only_hanging_network_skull_rewards_turn_and_glint() {
+        for (name, spin) in [("Colossus GS Tree", true), ("KF House of Twins Pot 1", false), ("Deku Tree Queen Gohma Heart", false)] {
+            let mut job: Job = jobs(&input(vec![record(name)])).unwrap().remove(0);
+            let layers: Layers = visual_layers(&job, "Item_Medal_Fire");
+            assert_eq!(layers.spin, spin, "{name}");
+            assert_eq!(layers.model.as_deref(), Some("Item_Medal_Fire"));
+            job.pickup = "Obj_AP_Source_123_GS".into();
+            assert!(!visual_layers(&job, "Item_Medal_Fire").spin, "{name}");
+        }
     }
 }

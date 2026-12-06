@@ -1,0 +1,149 @@
+{
+  "tracker_default": {
+    "type": "dock",
+    "background": "#09131D",
+    "margin": "0",
+    "content": [
+      {
+        "type": "container",
+        "dock": "left",
+        "margin": "0",
+        "content": {
+          "type": "array",
+          "orientation": "vertical",
+          "margin": "6,5,4,5",
+          "content": [
+            {
+              "type": "array",
+              "orientation": "vertical",
+              "margin": "0",
+              "content": [
+                {
+                  "type": "item",
+                  "item": "ootrr_status_source",
+                  "item_size": "242,24",
+                  "margin": "0"
+                },
+                {
+                  "type": "item",
+                  "item": "ootrr_status_position",
+                  "item_size": "242,24",
+                  "margin": "0"
+                },
+                {
+                  "type": "item",
+                  "item": "ootrr_status_saved",
+                  "item_size": "242,24",
+                  "margin": "0"
+                },
+                {
+                  "type": "item",
+                  "item": "ootrr_status_count",
+                  "item_size": "242,24",
+                  "margin": "0"
+                },
+                {
+                  "type": "item",
+                  "item": "ootrr_status_logic",
+                  "item_size": "242,24",
+                  "margin": "0"
+                },
+                {
+                  "type": "item",
+                  "item": "ootrr_status_entrances",
+                  "item_size": "242,24",
+                  "margin": "0"
+                }
+              ]
+            },
+            {
+              "type": "group",
+              "header": "FILTRES ET NAVIGATION",
+              "header_background": "#183741",
+              "background": "#10232D",
+              "margin": "0,3,0,2",
+              "content": {
+                "type": "array",
+                "orientation": "vertical",
+                "margin": "0",
+                "content": [
+                  {
+                    "type": "itemgrid",
+                    "item_size": "56,26",
+                    "item_margin": "2,2",
+                    "margin": "0,1",
+                    "rows": [
+                      [
+                        "ootrr_control_age_auto",
+                        "ootrr_control_child",
+                        "ootrr_control_adult",
+                        "ootrr_control_both"
+                      ]
+                    ]
+                  },
+                  {
+                    "type": "itemgrid",
+                    "item_size": "76,26",
+                    "item_margin": "2,2",
+                    "margin": "0",
+                    "rows": [
+                      [
+                        "ootrr_control_shops",
+                        "ootrr_control_completed",
+                        "ootrr_control_reachable"
+                      ],
+                      [
+                        "ootrr_control_follow",
+                        "ootrr_control_current",
+                        "ootrr_control_reset"
+                      ],
+                      [
+                        "ootrr_control_home",
+                        "ootrr_control_help"
+                      ]
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "type": "layout",
+              "key": "ootrr_inventory_compact",
+              "margin": "0,4,0,0"
+            },
+            {
+              "type": "array",
+              "orientation": "vertical",
+              "margin": "0",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Vert : accès · Bleu : à vérifier",
+                  "margin": "2,1"
+                }
+              ]
+            }
+          ],
+          "max_width": 254,
+          "background": "#10232D"
+        }
+      },
+      {
+        "type": "layout",
+        "key": "ootrr_regions",
+        "margin": "5,6,6,5"
+      }
+    ]
+  },
+  "tracker_broadcast": {
+    "type": "array",
+    "orientation": "vertical",
+    "margin": "0",
+    "content": [
+      {
+        "type": "layout",
+        "key": "ootrr_inventory_compact"
+      }
+    ]
+  }
+}

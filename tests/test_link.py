@@ -116,6 +116,7 @@ static int ap_delivery_ready16=1;
 static uint64_t ap_delivery_actor16=77;
 static int death_api(int state){assert(state==2||state==-1);if(state==2)held_deaths++;return 0;}
 static int (*ap_death16)(int)=death_api;
+static void (*ap_opened16)(uint32_t *,int,int);
 static int64_t wall_time=10000000000LL;
 static struct { int64_t requested_at; } teleport;
 enum { OOT_EVENTMGR_SLOT=21, OOT_EVENT_ARG_SIZE=7000 };

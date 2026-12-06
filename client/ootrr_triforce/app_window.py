@@ -28,6 +28,12 @@ TEXT = {
     "setup": "Set up a room",
     "yaml": "Create YAML",
     "connection": "Connection",
+    "poptracker": "PopTracker",
+    "opening_poptracker": "Opening PopTracker…",
+    "poptracker_opened": "PopTracker opened.",
+    "poptracker_failed": "PopTracker could not be opened. Check the selected executable and try again.",
+    "choose_poptracker": "Choose the PopTracker executable",
+    "executable_file": "Windows executable",
     "host": "Game host",
     "triforce": "Triforce",
     "hookshot": "Hookshot (experimental)",
@@ -419,8 +425,12 @@ class AppWindow:
             button.grid(row=0, column=0, sticky="ew")
             setattr(self, name, button)
             self._label(card, note, style="App.CardMuted.TLabel", wraplength=255).grid(row=1, column=0, sticky="ew", pady=(11, 0))
-        self.connection_button = self._button(pane, "connection", self.open_connection, style="App.Quiet.TButton")
-        self.connection_button.grid(row=4, column=0, sticky="w", pady=(14, 0))
+        companions = ttk.Frame(pane)
+        companions.grid(row=4, column=0, sticky="w", pady=(14, 0))
+        self.connection_button = self._button(companions, "connection", self.open_connection, style="App.Quiet.TButton")
+        self.connection_button.grid(row=0, column=0, sticky="w")
+        self.poptracker_button = self._button(companions, "poptracker", self.open_poptracker, style="App.Quiet.TButton")
+        self.poptracker_button.grid(row=0, column=1, sticky="w", padx=(12, 0))
         pane.rowconfigure(6, weight=1)
         self.update_banner = ttk.Frame(pane, style="App.Inset.TFrame", padding=(16, 12))
         self.update_banner.grid(row=5, column=0, sticky="ew", pady=(16, 0))
@@ -850,7 +860,7 @@ class AppWindow:
                     self.status_key = "cancelled" if result.get("_cancelled") else {
                         "install": "setup_failed", "launch": "launch_failed", "yaml": "yaml_failed",
                         "yaml_import": "yaml_import_failed",
-                        "world": "world_failed", "licenses": "path_failed",
+                        "world": "world_failed", "licenses": "path_failed", "poptracker": "poptracker_failed",
                         "update_download": "launcher_update_failed", "update_schedule": "launcher_update_failed"
                     }[task.kind]
                     self.progress_text = result.get("_message", "")
@@ -900,7 +910,8 @@ class AppWindow:
                     if not self.close_requested:
                         self._open_path(result["path"])
                 else:
-                    self.status_key = {"launch": "launched", "yaml": "yaml_saved", "world": "world_installed"}[task.kind]
+                    self.status_key = {"launch": "launched", "yaml": "yaml_saved", "world": "world_installed",
+                                       "poptracker": "poptracker_opened"}[task.kind]
                 if self.close_requested:
                     self.close()
                     return
@@ -956,6 +967,7 @@ class AppWindow:
         self.play_button.configure(state="normal" if ready and not self.busy else "disabled")
         self.connection_button.configure(state="normal" if self.current.get("profile") and not self.busy else "disabled")
         self.sidebar_connection.configure(state=self.connection_button.cget("state"))
+        self.poptracker_button.configure(state=self.connection_button.cget("state"))
         for widget in (self.setup_button, self.yaml_button, self.settings_button, self.save_yaml_button,
                        self.import_yaml_button, self.new_yaml_button, self.yaml_details_button,
                        self.world_button, self.sidebar_world, *self.form_widgets):
@@ -1295,6 +1307,26 @@ class AppWindow:
         child = tk.Toplevel(self.master)
         self.connection_window = factory(child, base=self.current.get("base") or self.base,
                                          explicit=Path(self.current["profile"]))
+
+    def open_poptracker(self):
+        if self.busy or not self.current.get("profile"):
+            return
+        try:
+            from .poptracker_launcher import find_executable, launch
+            executable = find_executable()
+        except Exception as error:
+            logging.getLogger(__name__).warning("PopTracker discovery failed (%s).", type(error).__name__)
+            self.status_key, self.progress_text = "poptracker_failed", getattr(error, "public_message", "")
+            self._render()
+            return
+        if executable is None:
+            chosen = self.dialogs.askopenfilename(parent=self.master, title=self._text("choose_poptracker"),
+                filetypes=((self._text("executable_file"), "*.exe"), (self._text("all_files"), "*.*")))
+            if not chosen:
+                return
+            executable = Path(chosen)
+        base = self.current.get("base") or self.base
+        self._start("poptracker", lambda: launch(base=base, executable=executable), "opening_poptracker")
 
     def _open_path(self, path):
         try:

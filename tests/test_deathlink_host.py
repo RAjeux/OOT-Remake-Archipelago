@@ -68,6 +68,7 @@ static int model_death_state, model_outgoing_deaths, model_remote_suppress;
 static uint32_t gd_hash, gd_value;
 static uint64_t marked_address;
 static int ap_cursor16;
+static void (*ap_opened16)(uint32_t *,int,int);
 static uint64_t ap_delivery_actor16;
 static uint64_t ap_delivery_epoch16;
 static uint64_t ap_delivery_mgr16, ap_delivery_core16, ap_delivery_life16;

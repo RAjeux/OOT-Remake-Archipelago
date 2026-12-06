@@ -427,13 +427,15 @@ class NativeContainerPersistenceTests(unittest.TestCase):
                 containers.prepare_network_containers(self.romfs, mod, records)
             self.assertEqual(before, {path: (path.read_bytes(), path.stat().st_mtime_ns) for path in mod.rglob("*") if path.is_file()})
 
-    def test_all_136_pickups_and_100_skulls_preserve_native_gates_and_map_affiliation(self):
+    def test_all_137_pickups_and_100_skulls_preserve_native_gates_and_map_affiliation(self):
         from oot_rando.game.resource_allocations import allocation
         records = [record_of(row, index) for index, row in enumerate(SOURCES.values(), 1)
                    if row["kind"] in ("pickup", "skull")]
-        self.assertEqual(sum(record["metadata"]["kind"] == "pickup" for record in records), 136)
+        # The 136 legacy pickups plus the supported underwater Lake Hylia item.
+        self.assertIn("LH Underwater Item", {record["name"] for record in records})
+        self.assertEqual(sum(record["metadata"]["kind"] == "pickup" for record in records), 137)
         self.assertEqual(sum(record["metadata"]["kind"] == "skull" for record in records), 100)
-        self.assertEqual(len(containers.presence_records(records)), 236)
+        self.assertEqual(len(containers.presence_records(records)), 237)
         with tempfile.TemporaryDirectory() as root:
             mod = Path(root) / "Archipelago/romfs"
             self.stage(mod, records)
@@ -441,8 +443,8 @@ class NativeContainerPersistenceTests(unittest.TestCase):
                         for path in mod.rglob("*.byml.zs") if path.relative_to(mod).as_posix().startswith("Banc/")}
             before = byml.load(self.codec.decode((mod / containers.DATA).read_bytes()))
             result = containers.prepare_network_presence(self.romfs, mod, records)
-            self.assertEqual(result["sources"], 236)
-            self.assertEqual(result["variants"], 311)
+            self.assertEqual(result["sources"], 237)
+            self.assertEqual(result["variants"], 312)
             self.assertEqual(result["expressions"], 10)
             data = byml.load(self.codec.decode((mod / containers.DATA).read_bytes()))
             self.assertEqual(before["root"]["Data"]["Bool64bitKey"], data["root"]["Data"]["Bool64bitKey"])

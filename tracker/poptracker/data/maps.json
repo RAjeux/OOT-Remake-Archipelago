@@ -1,0 +1,212 @@
+[
+  {
+    "name": "hyrule",
+    "img": "images/maps/hyrule.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "kokiri",
+    "img": "images/maps/kokiri.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "woods",
+    "img": "images/maps/woods.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "meadow",
+    "img": "images/maps/meadow.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "deku",
+    "img": "images/maps/deku.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "forest",
+    "img": "images/maps/forest.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "field",
+    "img": "images/maps/field.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "ranch",
+    "img": "images/maps/ranch.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "market",
+    "img": "images/maps/market.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "castle",
+    "img": "images/maps/castle.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "time",
+    "img": "images/maps/time.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "kakariko",
+    "img": "images/maps/kakariko.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "graveyard",
+    "img": "images/maps/graveyard.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "trail",
+    "img": "images/maps/trail.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "goron",
+    "img": "images/maps/goron.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "crater",
+    "img": "images/maps/crater.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "dodongo",
+    "img": "images/maps/dodongo.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "fire",
+    "img": "images/maps/fire.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "well",
+    "img": "images/maps/well.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "shadow",
+    "img": "images/maps/shadow.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "river",
+    "img": "images/maps/river.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "domain",
+    "img": "images/maps/domain.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "fountain",
+    "img": "images/maps/fountain.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "lake",
+    "img": "images/maps/lake.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "jabu",
+    "img": "images/maps/jabu.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "ice",
+    "img": "images/maps/ice.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "water",
+    "img": "images/maps/water.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "valley",
+    "img": "images/maps/valley.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "fortress",
+    "img": "images/maps/fortress.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "hideout",
+    "img": "images/maps/hideout.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "wasteland",
+    "img": "images/maps/wasteland.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "colossus",
+    "img": "images/maps/colossus.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "spirit",
+    "img": "images/maps/spirit.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "training",
+    "img": "images/maps/training.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  },
+  {
+    "name": "ganon",
+    "img": "images/maps/ganon.png",
+    "location_size": 19,
+    "location_border_thickness": 2
+  }
+]
