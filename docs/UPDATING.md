@@ -1,8 +1,8 @@
 # Updating the launcher and APWorld
 
-**[Download the current Windows launcher, 0.10.4-alpha.18](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.18/OOT-Remake-Archipelago-0.10.4-alpha.18.exe)**
+**[Download the current Windows launcher, 0.10.4-alpha.19](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.19/OOT-Remake-Archipelago-0.10.4-alpha.19.exe)**
 if your older launcher does not have an update button. The [versioned release
-page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.18)
+page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.19)
 identifies the supported native release. Prepared rooms, connection preferences
 and saves remain in LocalAppData when the executable is replaced.
 
@@ -27,6 +27,13 @@ or [the French quickstart](INSTALLATION.fr.md).
 | Your player file belongs to Full 0.11/0.12 | Export a fresh YAML in the current editor and generate a new room with the current APWorld; it is not an in-place conversion. |
 
 ## Update the launcher
+
+Version 0.10.4-alpha.19 bundles PopTracker's save companion and local map/icon
+generation, corrects tracker access with Bombchus, and captures Triforce's
+game-clear transition. Save and close Zelda, then prepare the **same player
+file** again to update its resources and rebuild Triforce when required. Keep
+the same room and save. Open **Home → PopTracker** to update the tracker pack.
+See the [tracker and completion notes](RELEASE-NOTES-0.10.4-alpha.19.md).
 
 Version 0.10.4-alpha.18 restores conversations with shopkeepers in rooms where
 one of the player's own shop shelves holds an Ice Trap. Close Zelda and prepare

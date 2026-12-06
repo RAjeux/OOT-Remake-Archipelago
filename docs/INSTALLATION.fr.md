@@ -4,9 +4,13 @@
 
 ## Le bon téléchargement
 
-**[Télécharger le launcher Windows 0.10.4-alpha.18](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.18/OOT-Remake-Archipelago-0.10.4-alpha.18.exe)** · [Page de cette release](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.18)
+**[Télécharger le launcher Windows 0.10.4-alpha.19](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.19/OOT-Remake-Archipelago-0.10.4-alpha.19.exe)** · [Page de cette release](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.19)
 
 Un seul EXE suffit : le client AP, Python, Node.js et l'APWorld sont inclus. Le builder OOTRR compatible est téléchargé au premier besoin.
+
+Pour le tracker, installe PopTracker séparément puis clique sur **Accueil →
+PopTracker**. Le launcher met son pack à jour et construit les cartes et icônes
+depuis tes fichiers du jeu.
 
 **Les anciennes versions 0.11/0.12 « Full » sont une expérimentation abandonnée.** Leur numéro plus élevé ne signifie pas qu'il faut les choisir. Leurs fichiers joueur ne sont pas convertis : exporte un nouveau YAML avec l'éditeur actuel, génère une nouvelle salle avec l'APWorld actuel et conserve les anciennes sauvegardes séparément. Les salles de la branche native 0.10 restent prises en charge.
 

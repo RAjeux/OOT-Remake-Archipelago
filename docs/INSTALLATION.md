@@ -4,9 +4,12 @@
 
 ## Download the current launcher
 
-**[Download OOT-Remake-Archipelago-0.10.4-alpha.18.exe](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.18/OOT-Remake-Archipelago-0.10.4-alpha.18.exe)**
+**[Download OOT-Remake-Archipelago-0.10.4-alpha.19.exe](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.19/OOT-Remake-Archipelago-0.10.4-alpha.19.exe)**
 
-The [versioned release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.18) contains the release notes and other assets. A player needs only the EXE; its AP client, Python, Node.js and APWorld are included. The compatible OOTRR 0.8.1 builder is downloaded when preparation first needs it.
+The [versioned release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.19) contains the release notes and other assets. A player needs only the EXE; its AP client, Python, Node.js and APWorld are included. The compatible OOTRR 0.8.1 builder is downloaded when preparation first needs it.
+
+For the tracker, install PopTracker separately and choose **Home → PopTracker**.
+The launcher updates its pack and generates maps and icons from your local game.
 
 **Do not choose the discontinued 0.11/0.12 Full-network experiment because its version number is higher.** Its generated player files use a different format and are not converted. Export a fresh YAML with the current editor, generate a new room with the current APWorld and keep the Full saves separate. Native 0.10 rooms follow the [update guide](UPDATING.md).
 

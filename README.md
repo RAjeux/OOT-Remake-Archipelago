@@ -2,9 +2,9 @@
 
 Play Ocarina of Time Remake in an Archipelago multiworld with a single Windows application. It prepares the mod, manages the connection and launches your compatible game host.
 
-**Current release: 0.10.4-alpha.18.** Shopkeepers respond again when a shelf holds an Ice Trap.
-Earlier fixes for warp songs, the HUD, keys, item displays, YAML import and updates remain included;
-see the [update notes](docs/RELEASE-NOTES-0.10.4-alpha.18.md).
+**Current release: 0.10.4-alpha.19.** Open PopTracker from the launcher, with local maps, item icons and room-specific access. Triforce completion and source tracking are corrected.
+Earlier fixes for shopkeepers, warp songs, the HUD, keys, item displays, YAML import and updates remain included;
+see the [update notes](docs/RELEASE-NOTES-0.10.4-alpha.19.md).
 The 0.10.4 selective upstream integration adds
 current AP access rules, 17 physical sources and optional gameplay, cosmetic
 and difficulty controls. See [what is adapted and how it is validated](docs/UPSTREAM-INTEGRATION.md).
@@ -13,7 +13,7 @@ the matching APWorld and a newly generated room with its own save.
 
 ## Download the current version
 
-**[Download the Windows launcher · 0.10.4-alpha.18](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.18/OOT-Remake-Archipelago-0.10.4-alpha.18.exe)** · [Release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.18) · [Installation en français](docs/INSTALLATION.fr.md)
+**[Download the Windows launcher · 0.10.4-alpha.19](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.19/OOT-Remake-Archipelago-0.10.4-alpha.19.exe)** · [Release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.19) · [Installation en français](docs/INSTALLATION.fr.md)
 
 The Releases list can display older alpha versions first. Use this download
 link for the current supported version; releases marked **ARCHIVE** are kept
@@ -140,13 +140,16 @@ New rooms use `reward_mode: all_locations`, `local_items: true`, and `items_hand
 
 ## PopTracker
 
-The repository includes a French [PopTracker pack and read-only native-save companion](tracker/poptracker/README.fr.md),
+Choose **Home → PopTracker** after preparing your room. PopTracker itself must
+already be installed; select its executable if the launcher cannot find it.
+The launcher includes the French [pack and read-only native-save companion](tracker/poptracker/README.fr.md),
 with room-specific checks, independent age/region following, purchase/completed/accessibility
 filters and shuffled dungeon destinations. Full and compact layouts separate equipment,
 songs, quests and dungeon items; the launcher chooses compact for smaller saved screens.
 The launcher privately generates geographic maps, dungeon floors and native inventory icons from the configured local game files.
-Build the pack with `python tools/build_poptracker.py`, then run `python tools/poptracker.py --launch`
-from the development environment. The companion follows the active room without changing saves or sending checks.
+The companion follows the active room without changing saves or sending checks.
+Source-checkout users can also build the pack with `python tools/build_poptracker.py`
+and run `python tools/poptracker.py --launch` from the development environment.
 Tracker updates migrate manual progress and preferences by stable AP identities, retaining
 the previous version's files. Use `--variant compact` or `--variant full` to override automatic layout selection.
 
