@@ -255,6 +255,10 @@ def state_from_bytes(data, manifest, session, journal=None, *, caption=None, pro
         if not isinstance(journal, dict):
             raise ValueError()
         saved = journal.get("Locations", [])
+        # A victory without checks leaves Go's location slice nil, serialized
+        # as null. Other malformed types must still fail validation below.
+        if saved is None:
+            saved = []
         if not isinstance(saved, list) or any(type(ident) is not int for ident in saved):
             raise ValueError()
         checked = set(saved) & identities.keys()

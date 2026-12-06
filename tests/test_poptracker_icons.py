@@ -203,6 +203,13 @@ def synthetic_game():
 
 
 class NativeIconExtractionTests(unittest.TestCase):
+    def assert_icons_in_cache(self, data, cache):
+        canonical_cache = Path(cache).resolve()
+        for item in data['items'].values():
+            for path in [item['base'], *item['stages']]:
+                if path is not None:
+                    self.assertTrue(Path(path).resolve().is_relative_to(canonical_cache), path)
+
     def test_native_alias_bundle_progressive_shared_and_trap_mapping_is_read_only(self):
         with synthetic_game() as (game, cache, codec, factory, reader, ids):
             before = {p.relative_to(game): p.read_bytes() for p in game.rglob('*') if p.is_file()}
@@ -224,10 +231,27 @@ class NativeIconExtractionTests(unittest.TestCase):
                 self.assertEqual(image.getpixel((0, 0)), (240, 104, 84, 128))
             self.assertEqual(len(codec.inputs), 5, 'Each archive should be decompressed once.')
             self.assertEqual({p.relative_to(game): p.read_bytes() for p in game.rglob('*') if p.is_file()}, before)
-            self.assertTrue(all(Path(item['base']).is_relative_to(cache) for item in data['items'].values() if item['base']))
+            self.assert_icons_in_cache(data, cache)
             self.assertFalse(list(cache.rglob('*.tmp')))
             with self.assertRaises(ValueError):
                 icons.extract_item_icons(game, game/'bad-cache')
+
+    def test_cache_path_alias_preserves_the_resolved_private_boundary(self):
+        with synthetic_game() as (game, cache, codec, factory, reader, ids):
+            before = {p.relative_to(game): p.read_bytes() for p in game.rglob('*') if p.is_file()}
+            via = cache.parent/'existing-alias-component'
+            via.mkdir()
+            alias = via/'..'/cache.name
+            self.assertNotEqual(alias, alias.resolve())
+            data = icons.extract_item_icons(game, alias)
+            self.assertEqual(data['errors'], [])
+            self.assert_icons_in_cache(data, alias)
+            self.assertTrue((cache/'item-icons.json').is_file())
+            forbidden = via/'..'/game.name/'bad-cache'
+            with self.assertRaises(ValueError):
+                icons.extract_item_icons(game, forbidden)
+            self.assertFalse(forbidden.exists())
+            self.assertEqual({p.relative_to(game): p.read_bytes() for p in game.rglob('*') if p.is_file()}, before)
 
     def test_healthy_cache_is_reused_and_missing_png_forces_repair(self):
         with synthetic_game() as (game, cache, codec, factory, reader, ids):

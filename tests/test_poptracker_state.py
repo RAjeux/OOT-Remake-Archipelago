@@ -199,6 +199,30 @@ class StateTests(unittest.TestCase):
         self.assertEqual(rolled_back["items"]["Kokiri Sword"], 0)
         self.assertNotEqual(state["fingerprint"], rolled_back["fingerprint"])
 
+    def test_native_goal_journal_without_checks_accepts_null_locations(self):
+        manifest, session = context()
+        # Go encodes a nil location slice as null when AP_Opened reports only
+        # the victory. This is a valid, persisted native journal.
+        journal = json.loads('{"Locations":null,"Won":true}')
+        state = tracker.state_from_bytes(save(inventory_flags()), manifest, session, journal)
+        self.assertTrue(state["logic_available"])
+        self.assertEqual(state["checked_count"], 0)
+        self.assertEqual(state["items"]["Progressive Hookshot"], 1)
+        self.assertTrue(all(not row["checked"] for row in state["locations"].values()))
+        flag = session["Checks"][str(LOCATION_IDS[FREE])]["Flags"][0]
+        collected = tracker.state_from_bytes(save({flag: 1}), manifest, session, journal)
+        self.assertEqual(collected["checked_count"], 1)
+        self.assertTrue(collected["locations"][FREE]["checked"])
+        self.assertIsNone(journal["Locations"], "Reading the journal must not rewrite its input.")
+
+    def test_goal_journal_still_rejects_non_list_locations_and_invalid_ids(self):
+        manifest, session = context()
+        for locations in ("", "[]", {}, 0, False, [True], ["1"], [None], [{}]):
+            with self.subTest(locations=locations):
+                with self.assertRaises(tracker.SnapshotError) as caught:
+                    tracker.state_from_bytes(save(), manifest, session, {"Locations": locations, "Won": True})
+                self.assertEqual(caught.exception.code, "invalid_save")
+
     def test_current_stock_clears_consumed_trade_items_and_lost_shields(self):
         manifest, session = context()
         state = tracker.state_from_bytes(save({"IsGet.Item_PocketCucco": 1, "PouchData.Item_PocketCucco.StockNum": 0,

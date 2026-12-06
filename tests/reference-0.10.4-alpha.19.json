@@ -1,6 +1,6 @@
 {
  "fichiers": {
-  "Client-OOT-Remake.pyz": "86b714d4d7ea530262512e9e0979973afa383908cac5781d53514cf11b057962",
+  "Client-OOT-Remake.pyz": "75f35680cade80a5a7ea95e5933e44135f5126fad5613ac7dd30e9163fd658d4",
   "Configure-Archipelago.cmd": "9187009a16584d15ef3e9f4d233344531676ba1aa300d22c0a1f3084baf1f2d9",
   "Configurer-le-mod-Archipelago.cmd": "9a42b02012d9f85c5919330813053a607ce9ecd5d07d427692b3a4ce9f2b7fe1",
   "Connect-Archipelago.pyw": "0b86424c47fcc10cdecc04c4c80c3d1d2422d2dfd4aedef20339cdbffeb91f22",
@@ -607,7 +607,7 @@
   "ootrr_triforce/pool_adjustments.py": "d9b0b997317222f6ea50ef5d86b2f84823d4d18058addfac674d0c2336345a70",
   "ootrr_triforce/poptracker_bridge.py": "af381f11e105bdb9da9156a608b8889a69cde9b27a70750992b9d8bc01a69ff2",
   "ootrr_triforce/poptracker_launcher.py": "820618e9817057237b1e6b2df165154ffc6fb356c329f13a3c081f14ad88e409",
-  "ootrr_triforce/poptracker_state.py": "2b880ff0d53645b7486944dc556703402a153811717252e4adfb01031b3761e9",
+  "ootrr_triforce/poptracker_state.py": "a2d6a7b0d31f7ace82d3ec5d0b72d822cdbf5629e698fa9a4941eca779ab6b48",
   "ootrr_triforce/presentation.py": "070946556cec1494841386bc79204cf864b00a366a59e61b6817dc9f462dd8e0",
   "ootrr_triforce/presentation_models.py": "c5461b78b6b2b2738f0cb2c966aeb2f2a8f8343ce3ae2d8bc5464a9f665946dc",
   "ootrr_triforce/quest_fixes.py": "d3fd0f5baa6d5fab1d1dc2cd9fa2620de5dda1d67d7283e80246a2eff8ca9b3b",

@@ -88,7 +88,7 @@ class PopTrackerApplicationTests(unittest.TestCase):
             backups = root/'appdata/OOTRR-Archipelago/poptracker/backups'
             rename = Path.rename
             def same_volume_only(path, destination):
-                if Path(destination).is_relative_to(backups):
+                if Path(destination).resolve().is_relative_to(backups.resolve()):
                     raise OSError(18, 'cross-device rename')
                 return rename(path, destination)
             with patch.dict('os.environ', LOCALAPPDATA=str(root/'appdata')), \
