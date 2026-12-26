@@ -2,9 +2,12 @@
 
 Play Ocarina of Time Remake in an Archipelago multiworld with a single Windows application. It prepares the mod, manages the connection and launches your compatible game host.
 
-**Current release: 0.10.4-alpha.19.** Open PopTracker from the launcher, with local maps, item icons and room-specific access. Triforce completion and source tracking are corrected.
-Earlier fixes for shopkeepers, warp songs, the HUD, keys, item displays, YAML import and updates remain included;
-see the [update notes](docs/RELEASE-NOTES-0.10.4-alpha.19.md).
+**Current release · 0.10.4-alpha.20** adds early item placement, three enemy
+randomization modes and a shuffle option for the Gerudo Membership Card.
+It also fixes repeat fortress rewards and improves PopTracker's dungeon
+tracking. See the [release notes](docs/RELEASE-NOTES-0.10.4-alpha.20.md)
+for new YAML examples and instructions for existing rooms.
+
 The 0.10.4 selective upstream integration adds
 current AP access rules, 17 physical sources and optional gameplay, cosmetic
 and difficulty controls. See [what is adapted and how it is validated](docs/UPSTREAM-INTEGRATION.md).
@@ -13,7 +16,7 @@ the matching APWorld and a newly generated room with its own save.
 
 ## Download the current version
 
-**[Download the Windows launcher · 0.10.4-alpha.19](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.19/OOT-Remake-Archipelago-0.10.4-alpha.19.exe)** · [Release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.19) · [Installation en français](docs/INSTALLATION.fr.md)
+**[Download the Windows launcher · 0.10.4-alpha.20](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.20/OOT-Remake-Archipelago-0.10.4-alpha.20.exe)** · [Release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.20) · [Installation en français](docs/INSTALLATION.fr.md)
 
 The Releases list can display older alpha versions first. Use this download
 link for the current supported version; releases marked **ARCHIVE** are kept
