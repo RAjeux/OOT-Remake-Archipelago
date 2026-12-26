@@ -7,10 +7,14 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "client"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ainb
 from ainb.blackboard import Blackboard
 from oot_rando.formats import byml_codec as byml
+from oot_rando.patching.event_patch import _flow, _snapshot
 from ootrr_triforce import fortress_fixes as fortress, quest_fixes as quest
+from test_quest_fixes import Run, fixture
+from test_story_fixes import editor, entry
 
 
 def binary(doc):
@@ -57,6 +61,73 @@ def schedule_fixture(action, conditions=None):
     return byml.dump(doc)
 
 
+def rescue_fixture(flow):
+    out = editor(flow)
+    from evfl.common import ActorIdentifier
+    out.chart.actors[2].identifier = ActorIdentifier("EventSystemActor")
+    for i, (name, _) in enumerate(fortress._rescue_entries(flow)):
+        entry(out.chart, name, out.subflow("Original" + str(i), "Native", name, None))
+    entry(out.chart, "Unrelated", out.subflow("Unrelated", "Native", "Other", None))
+    return out.write("carpenter fixture")[0]
+
+
+class RescueEventTests(unittest.TestCase):
+    def test_fast_open_normal_and_repeated_visits_never_count_a_freed_cell(self):
+        for flow in (fortress.RESCUE, fortress.DOORS):
+            before = rescue_fixture(flow)
+            raw = fortress.patch_rescue_flow(before, flow)
+            self.assertEqual(fortress.patch_rescue_flow(raw, flow), raw)
+            fast = {"GerudoFortress_Saved_Npc_Hylia_0" + str(n) + "_Adult": True for n in range(13, 16)}
+            for name, number in fortress._rescue_entries(flow):
+                with self.subTest(entry=name):
+                    # Possessing a shuffled pass has no bearing on the remaining prisoners.
+                    self.assertEqual(Run(raw, **{fortress.CARD: True}).run(name).calls, [("Native", name)])
+                    expected = [("Native", name)] if number in (None, "016") else []
+                    self.assertEqual(Run(raw, **fast).run(name).calls, expected)
+                    for card in (False, True):
+                        state = Run(raw, **{fortress.RESCUED: True, fortress.CARD: card})
+                        self.assertEqual(state.run(name).run(name).calls, [])
+            self.assertEqual(Run(raw, **{fortress.RESCUED: True}).run("Unrelated").calls, [("Native", "Other")])
+
+    def test_first_card_does_not_consume_a_shuffled_check_or_repeat_a_vanilla_gift(self):
+        name, points = quest.LATE[-1][:2]
+        before = quest.patch_quest_flow(fixture(name), name)
+        for shuffled in (False, True):
+            raw = fortress.patch_card_talk(before, name, shuffled)
+            self.assertEqual(fortress.patch_card_talk(raw, name, shuffled), raw)
+            state = Run(raw, **{fortress.RESCUED: True, fortress.CARD: True})
+            state.run(points[0])
+            self.assertEqual(state.calls, [("scene", fortress.CARD_SCENE)] if shuffled else [])
+            state.flags[fortress.CARD_PLAYED] = True
+            state.run(points[0])
+            self.assertEqual(state.calls, [("scene", fortress.CARD_SCENE)] if shuffled else [])
+
+    def test_old_open_room_gives_only_its_pending_check(self):
+        for flow in (fortress.RESCUE, fortress.DOORS):
+            raw = fortress.patch_rescue_flow(rescue_fixture(flow), flow, legacy_open=True)
+            self.assertEqual(fortress.patch_rescue_flow(raw, flow, legacy_open=True), raw)
+            state = Run(raw, **{fortress.RESCUED: True, fortress.CARD: True})
+            for name, _ in fortress._rescue_entries(flow):
+                state.run(name)
+                state.flags[fortress.CARD_PLAYED] = True
+            self.assertEqual(state.calls, [("scene", fortress.CARD_SCENE)])
+        out = editor(fortress.GUARD)
+        old = out.action("Event121", "Player_Event", "EventTriggerFallback", None)
+        gift = out.action("OOTRRGerudoCardEvent100", "Player_Event", "EventTransition", {"EventName": fortress.CARD_SCENE})
+        ask = quest._ask(out, "OOTRRGerudoCardAsk101", fortress.CARD_PLAYED, gift, old)
+        entry(out.chart, "FIrstTalkCleard", ask)
+        before = out.write("old open room")[0]
+        for shuffled in (False, True):
+            raw = fortress.patch_card_talk(before, fortress.GUARD, shuffled)
+            self.assertEqual(fortress.patch_card_talk(raw, fortress.GUARD, shuffled), raw)
+            state = Run(raw, **{fortress.RESCUED: True, fortress.CARD: True})
+            state.run("FIrstTalkCleard")
+            state.flags[fortress.CARD_PLAYED] = True
+            state.run("FIrstTalkCleard")
+            self.assertEqual(state.calls, [("scene", fortress.CARD_SCENE)] if shuffled else [])
+            self.assertEqual(state.fallback, 1 if shuffled else 2)
+
+
 class FortressLogicTests(unittest.TestCase):
     def test_clearance_and_rescue_are_independent_when_card_arrives_first(self):
         card_path, rescue_path = fortress.CARD_MODULES[0], fortress.RESCUE_MODULES[0]
@@ -101,6 +172,44 @@ class FortressLogicTests(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("OOTRR_ROMFS"), "requires a private native RomFS")
 class NativeFortressTests(unittest.TestCase):
+    def test_native_fight_and_door_guards_preserve_every_reward_and_reapply_to_cached_mods(self):
+        from unittest.mock import patch
+        romfs = Path(os.environ["OOTRR_ROMFS"])
+        codec_app = os.environ.get("OOTRR_CODEC_APP", str(ROOT / "dist/Client-OOT-Remake.pyz"))
+        with tempfile.TemporaryDirectory() as root, patch.object(sys, "argv", [codec_app]):
+            codec = fortress.Codec((romfs / "Pack/ZsDic.pack.zs").read_bytes())
+            mod = Path(root) / "Archipelago/romfs"
+            path = "Event/EventFlow/SageOfSpirit.bfevfl.zs"
+            (mod / path).parent.mkdir(parents=True)
+            frame = (romfs / path).read_bytes()
+            prepared = quest.patch_quest_flow(codec.decode(frame), "SageOfSpirit")
+            (mod / path).write_bytes(codec.encode(prepared, frame))
+            self.assertEqual(fortress.prepare_rescue_fixes(romfs, mod, {})["files"], 4)
+            self.assertEqual(fortress.prepare_rescue_fixes(romfs, mod, {})["files"], 0)
+            for flow in (fortress.RESCUE, fortress.DOORS, fortress.CARD_SCENE):
+                path = "Event/EventFlow/" + flow + ".bfevfl.zs"
+                raw = codec.decode((romfs / path).read_bytes())
+                if flow == fortress.CARD_SCENE:
+                    self.assertFalse((mod / path).exists())
+                    changed = fortress.patch_open_reward(raw)
+                    self.assertEqual(fortress.patch_open_reward(changed), changed)
+                    warp = next(e for e in _flow(changed).flowchart.events if e.name == "Event113")
+                    self.assertEqual(warp.data.cases[1].v.data.entry_point_name, "C05")
+                else:
+                    changed = codec.decode((mod / path).read_bytes())
+                    legacy = fortress.patch_rescue_flow(raw, flow, legacy_open=True)
+                    self.assertEqual(fortress.patch_rescue_flow(legacy, flow, legacy_open=True), legacy)
+                    for name, number in fortress._rescue_entries(flow):
+                        self.assertEqual(Run(changed, **{fortress.RESCUED: True}).run(name).calls, [])
+                        pending = Run(legacy, **{fortress.RESCUED: True, fortress.CARD: True})
+                        pending.run(name)
+                        pending.flags[fortress.CARD_PLAYED] = True
+                        pending.run(name)
+                        self.assertEqual(pending.calls, [("scene", fortress.CARD_SCENE)] if number else [])
+                after = _snapshot(_flow(changed))
+                for event, params in _snapshot(_flow(raw)).items():
+                    self.assertEqual(after[event], params)
+
     def test_native_schedules_preserve_both_full_states_and_individual_rescues(self):
         from unittest.mock import patch
         from ootrr_triforce.mod_codec import Codec

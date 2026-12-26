@@ -422,7 +422,11 @@ fn generate_data_mode(d: &Data, s: &Settings, seed: &str, o: &GenOpts, vanilla_d
         changed: changed(&vanilla, &got, &pk.free),
         fixed_elsewhere: w.real.len() - pk.free.len(),
     };
-    let mut seed_file: SeedFile = SeedFile::new(seed, s, &d.scan.game, map)?;
+    // The portable 0.8.1 builder already supports this reward event. The
+    // selected placements fully describe it, so omit the AP-only selector.
+    let mut portable = s.clone();
+    portable.set(crate::slice::pick::GERUDO_CARD, crate::settings::Value::Bool(false))?;
+    let mut seed_file: SeedFile = SeedFile::new(seed, &portable, &d.scan.game, map)?;
     if p.adult_trade {
         crate::adult_trade::validate(&seed_file)?;
     }
@@ -535,6 +539,33 @@ mod tests {
     use crate::settings::Value;
     use crate::slice::data::{CATALOG_JSON, ITEMS_JSON, REMAKE_JSON, VANILLA_JSON};
     use crate::slice::logic::world;
+
+    #[test]
+    fn gerudo_card_shuffle_uses_one_real_rescue_reward_independently_of_other_npcs() {
+        use crate::slice::pick::{GERUDO_CARD, GERUDO_REWARD};
+        let d = Data::load().unwrap();
+        for (fortress, rewards, shuffle, start, expected) in [
+            ("normal", "supported", false, false, false),
+            ("normal", "off", true, false, true),
+            ("fast", "supported", true, false, true),
+            ("fast", "off", false, false, false),
+            ("open", "supported", true, false, false),
+            ("normal", "supported", true, true, false),
+        ] {
+            let mut s = with(&[("shuffle_rewards", rewards), ("gerudo_fortress", fortress)]);
+            s.set("shuffle_rewards_extra", Value::Bool(false)).unwrap();
+            s.set(GERUDO_CARD, Value::Bool(shuffle)).unwrap();
+            if start { s.set("starting_items", Value::set(&["gerudo_card"])).unwrap(); }
+            let g = generate_data(&d, &s, "AP Gerudo rescue", &GenOpts::default()).unwrap();
+            assert_eq!(g.seed_file.placements.contains_key(GERUDO_REWARD), expected, "{fortress} {rewards}");
+            assert_eq!(g.seed_file.placements.values().filter(|v| *v == "Gerudo Membership Card").count(), usize::from(expected));
+            s.set(GERUDO_CARD, Value::Bool(false)).unwrap();
+            assert_eq!(g.seed_file.settings_string, s.encode().unwrap());
+            let (w, _) = crate::slice::modern::rebuild(&g.seed_file, &crate::json::Json::obj()).unwrap();
+            let card = w.item("Gerudo Membership Card").unwrap();
+            assert_eq!(w.start.iter().any(|&(i, n)| i == card && n > 0), start || fortress == "open");
+        }
+    }
 
     #[test]
     fn ap_master_sword_observes_the_fixed_pedestal_without_randomizing_rauru() {
@@ -1307,6 +1338,8 @@ mod tests {
         let d: Data = Data::load().unwrap();
         let mut on: Settings = Settings::default();
         crate::slice::pick::shuffle_both(&mut on);
+        // The pinned NPC reward pool included the Gerudo Membership Card.
+        on.set(crate::slice::pick::GERUDO_CARD, Value::Bool(true)).unwrap();
         on.set("shuffle_dungeon_rewards", Value::s("anywhere")).unwrap();
         let mut pots: Settings = on.clone();
         pots.set("shuffle_pots", Value::s("all")).unwrap();
@@ -1358,6 +1391,8 @@ mod tests {
         let d: Data = Data::load().unwrap();
         let mut hives: Settings = Settings::default();
         crate::slice::pick::shuffle_both(&mut hives);
+        // The pinned NPC reward pool included the Gerudo Membership Card.
+        hives.set(crate::slice::pick::GERUDO_CARD, Value::Bool(true)).unwrap();
         hives.set(crate::pot_slice::plan::HIVES, Value::Bool(true)).unwrap();
         let mut both: Settings = hives.clone();
         both.set("shuffle_pots", Value::s("all")).unwrap();

@@ -192,3 +192,84 @@ subprocess.run([compiler, "-std=c++17", "-Wall", "-Werror", *runtime_flags,
                 str(cpp), "-o", str(executable)], check=True)
 subprocess.run([str(executable.resolve())], check=True)
 print("PASS Triforce v0.8 input: native dimensions, Mods search, AP credentials, close and tuning-bar ownership.")
+
+# Exercise the real polling and keyboard/controller/mouse dispatch against both
+# generations of the host bridge. No renderer or active game session is needed.
+menu_stubs = r'''
+#include <atomic>
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <mutex>
+#include <string>
+#include <vector>
+int64_t prof_now() { return 1; }
+void utf8_add(std::string& s, int cp) { s += (char)cp; }
+void utf8_pop(std::string& s) { if (!s.empty()) s.pop_back(); }
+int capability=-2, requests=0;
+const char* phase_name="connected";
+int host(int action, const char* server, const char* password, int mode, int automatic, char* out, int cap) {
+    assert(!server && !password && !mode && !automatic);
+    if (!action) return snprintf(out, cap, R"({"state":"%s","server":"saved"})", phase_name);
+    assert(!out && !cap);
+    if (action==4) return capability;
+    assert(action==3 && capability==1);
+    ++requests;
+    return 1;
+}
+constexpr int HOS_MOUSE_LEFT=1, HOS_MOUSE_RIGHT=2, TAB_ARCHIPELAGO=5, TAB_COUNT=7, kGameTab=-1;
+int cur_tab=TAB_ARCHIPELAGO;
+std::atomic<bool> open_now{true};
+std::vector<int> mods_typed;
+std::mutex mods_typed_mu;
+void tab_move(int) {}
+bool pad_last=false;
+struct MkwVkPointer { int pressed; };
+namespace menu_hit {
+enum { kNone, kKey, kRow, kTabPrev, kTabNext, kTab };
+struct Hit { int part, index; };
+}
+struct { menu_hit::Hit at(float, float) { return {menu_hit::kRow, 6}; } } hits;
+'''
+menu_checks = r'''
+void tick(int key, bool click=false) {
+    bool press[8]={}, left=false, right=false, changed=false;
+    press[key]=true;
+    ap_menu_tick(press,left,right,click,false,{click ? HOS_MOUSE_LEFT : 0},0,0,changed);
+}
+int main() {
+    using namespace ap_menu;
+    poll(true);
+    assert(available && row_count()==6);
+    tick(1); assert(selected==5);
+    tick(2); assert(selected==0);
+    tick(0,true); assert(!editing && !requests);
+    capability=1; phase_name="synchronizing"; poll(true);
+    tick(1); assert(row_count()==7 && selected==6);
+    tick(7); assert(!requests);
+    phase_name="connected"; poll(true);
+    server="unsaved"; password="pending"; mode=1; dirty=true;
+    tick(7); tick(7); tick(0,true);
+    assert(requests==1 && delivery_state==2);
+    assert(server=="unsaved" && password=="pending" && mode==1 && dirty);
+    capability=2; poll(true);
+    tick(7); assert(requests==1);
+    tick(2); assert(selected==0);
+    capability=1; poll(true);
+    tick(0,true); assert(selected==6 && requests==2);
+    capability=0; poll(true);
+    assert(selected==0 && row_count()==6);
+    tick(0,true); assert(!editing && requests==2);
+}
+'''
+cpp = folder / "check_menu_receive_all.cpp"
+cpp.write_text(menu_stubs + source[:source.index("Bridge bridge()")]
+               + "Bridge bridge() { return host; }\n"
+               + source[source.index("void poll("):source.index("void keyboard(")]
+               + "}\n" + source[source.index("void ap_menu_tick("):] + menu_checks,
+               encoding="utf-8")
+executable = cpp.with_suffix(".exe" if os.name == "nt" else "")
+subprocess.run([compiler, "-std=c++17", "-Wall", "-Werror", *runtime_flags,
+                str(cpp), "-o", str(executable)], check=True)
+subprocess.run([str(executable.resolve())], check=True)
+print("PASS Receive all: legacy hosts, synchronization, input, duplicate suppression and untouched credentials.")

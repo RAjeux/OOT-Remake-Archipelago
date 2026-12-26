@@ -70,6 +70,26 @@ class PlayerYamlImportTests(unittest.TestCase):
         self.assertEqual(rendered(imported, {"starting_hearts": 3})[GAME]["starting_hearts"], {3: 50, 8: 50})
         self.assertEqual(rendered(imported, {"starting_hearts": 3}, changed={"starting_hearts"})[GAME]["starting_hearts"], 3)
 
+    def test_early_choices_preserve_ap_weights_and_existing_hints(self):
+        raw = dict(shuffle_kokiri_sword=True, early_kokiri_sword="local", early_hookshot={"local": 2, "global": 1},
+                   hint_early_items=True, start_hints=["Bow"])
+        imported = parse_yaml(document(raw))
+        self.assertFalse(imported.invalid_options)
+        self.assertEqual(imported.values["early_kokiri_sword"], "local")
+        self.assertEqual(imported.preserved_options, {"early_hookshot": raw["early_hookshot"]})
+        self.assertEqual(rendered(imported, {"early_kokiri_sword": "global"})[GAME],
+                         dict(raw, early_kokiri_sword="global"))
+
+    def test_french_starter_example_imports_without_dropping_early_choices(self):
+        imported = load_yaml(ROOT / "examples/Depart-facile.yaml")
+        self.assertFalse(imported.warnings)
+        self.assertTrue(imported.values["shuffle_kokiri_sword"])
+        self.assertEqual(imported.values["early_kokiri_sword"], "local")
+        self.assertEqual(imported.values["early_deku_shield"], "local")
+        self.assertEqual(imported.values["early_bomb_bag"], "global")
+        self.assertTrue(imported.values["hint_early_items"])
+        self.assertEqual(rendered(imported), imported.document)
+
     def test_only_edited_keys_are_added_and_metadata_stays_semantically_identical(self):
         text = "name: Link\ngame: "+GAME+"\ndescription: old file\nmetadata:\n  enabled: on\n  disabled: off\n  date: 2026-11-28\n"+GAME+":\n  death_link: false\n  future_option: {nested: [on, off, null]}\n"
         imported = parse_yaml(text)

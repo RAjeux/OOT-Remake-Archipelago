@@ -35,6 +35,22 @@ class PoolAdjustmentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             from_manifest(data)
 
+    def test_open_kakariko_removes_letter_even_when_the_donor_placed_it_elsewhere(self):
+        moved = {"HC Zeldas Letter": "Bow", "Elsewhere": "Zeldas Letter"}
+        data = dict(moved=moved, features=dict(schema=1, settings={}), access_logic=fixture())
+        self.assertEqual(from_manifest(data), moved)
+        self.assertEqual(prepare(moved, {"open_kakariko": "closed"}, set(), random.Random(1)), moved)
+        pool = prepare(moved, {"open_kakariko": "open"}, set(), random.Random(1))
+        self.assertEqual(pool, {"HC Zeldas Letter": "Bow", "Elsewhere": FILLER})
+        data["access_logic"]["skipped_letters"] = ["Zeldas Letter"]
+        with self.assertRaises(ValueError):
+            from_manifest(data)
+        data["pool_substitutions"] = {"Elsewhere": FILLER}
+        self.assertEqual(from_manifest(data), pool)
+        del data["access_logic"]["skipped_letters"]
+        with self.assertRaises(ValueError):
+            from_manifest(data)
+
     def test_traps_cannot_replace_a_key_map_token_or_logical_consumable(self):
         for item in ("Small Key (Forest Temple)", "Map (Forest Temple)", "Gold Skulltula Token", "Bombs (5)"):
             with self.subTest(item=item):

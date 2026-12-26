@@ -21,12 +21,13 @@ pub const GORONS: [(&str, &str); 9] = [
     ("Room_23_Prefab_612a", "Npc_Goron_007_Adult_FireTemple_6279"),
 ];
 
-pub const CHESTS: [(&str, &str); 8] = [
+pub const CHESTS: [(&str, &str); 9] = [
     ("Room_02_Prefab_3004", "Obj_TBox_A_01_435b"),
     ("Room_04_Prefab_d826", "Obj_TBox_A_01_d31e"),
     ("Room_05_Prefab_5b8f", "Obj_TBox_A_01_c516"),
     ("Room_10_Prefab_b3bc", "Obj_TBox_A_01_ade4"),
     ("Room_11_Prefab_c20f", "Obj_TBox_A_01_58b1"),
+    ("Room_17_Prefab_a4ce", "Obj_TBox_A_03_30dc"),
     ("Room_20_Prefab_7421", "Obj_TBox_A_01_ac82"),
     ("Room_22_Prefab_e0c9", "Obj_TBox_A_01_221a"),
     ("Room_23_Prefab_efdf", "Obj_TBox_A_01_e720"),
@@ -117,7 +118,7 @@ mod tests {
             return;
         };
         let outs: Vec<Out> = stage(&mut rf).unwrap();
-        assert_eq!(outs.len(), 17);
+        assert_eq!(outs.len(), GORONS.len() + CHESTS.len());
         for (room, goron) in GORONS {
             let mut a: Ainb = Ainb::parse(&rf.read(&path(room)).unwrap()).unwrap();
             assert_eq!(remove(&mut a, goron).unwrap(), 2, "{room}");

@@ -217,7 +217,7 @@ const JABU: View = View {
 const CARPENTERS: View = View {
     id: "gerudo_fortress",
     label: "Fortress Carpenters",
-    tip: "Sets the state of the carpenters captured by Gerudo in Gerudo Fortress, and with it the number of guards that spawn.\n\nNormal - All 4 carpenters are required to be saved.\n\nFast - Tested in game. Three carpenters start free. The Membership Card is vanilla and is granted when the last carpenter is rescued.\n\nOpen - Tested in game. Start with the Gerudo Membership Card and the bridge built. The Membership Card check is still in the game and randomized. It triggers when you interact with your first jail cell.\n\nOnly \"Normal\" is compatible with Gerudo Fortress Keyrings.",
+    tip: "Normal - Rescue all four carpenters.\n\nFast - Three carpenters start free. Rescue the last one for the fortress reward.\n\nOpen - Start with the Gerudo Membership Card, all four carpenters free and the bridge built.\n\nOnly \"Normal\" is compatible with Gerudo Fortress Keyrings.",
     kind: Kind::Pick,
     opts: &[
         yes("Normal", "normal"),
@@ -651,6 +651,7 @@ const LOCATIONS_TAB: &[PortSection] = &[
             Entry::Plain("song_harp_colors"),
             Entry::Plain("shuffle_ocarinas"),
             Entry::Plain("shuffle_kokiri_sword"),
+            Entry::Plain(crate::slice::pick::GERUDO_CARD),
             Entry::View(&SKULLTULAS),
             Entry::View(&FREESTANDING),
         ],

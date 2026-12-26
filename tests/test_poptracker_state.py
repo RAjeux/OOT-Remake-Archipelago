@@ -145,10 +145,10 @@ class StateTests(unittest.TestCase):
         held = tracker.state_from_bytes(save({"PouchData.Weapon_Shield_Deku.StockNum": 1}), manifest, session)
         self.assertTrue(held["locations"][SWORD]["reachable_child"])
 
-    def test_shuffled_master_sword_gates_adult_access_without_a_world_item_index(self):
+    def test_legacy_pedestal_route_controls_adult_access_without_a_travel_item_index(self):
         manifest, session = context()
         manifest["shuffle_master_sword"] = True
-        manifest["access_logic"]["master_sword"] = 1
+        manifest["access_logic"]["master_sword"] = SELECTED.index(SWORD) + 1
         name = "ToT Master Sword"
         manifest["checks"].append(name)
         session["Checks"][str(LOCATION_IDS[name])] = dict(Name=name, Flags=[murmur3("AP.Check." + name)])
@@ -158,8 +158,46 @@ class StateTests(unittest.TestCase):
         child = tracker.state_from_bytes(save(), manifest, session)
         self.assertTrue(child["locations"][FREE]["reachable_child"])
         self.assertFalse(child["locations"][FREE]["reachable_adult"])
-        adult = tracker.state_from_bytes(save({"IsGet.Weapon_Sword_Master": 1}), manifest, session)
-        self.assertTrue(adult["locations"][FREE]["reachable_adult"])
+        early_sword = tracker.state_from_bytes(save({"IsGet.Weapon_Sword_Master": 1}), manifest, session)
+        self.assertFalse(early_sword["locations"][FREE]["reachable_adult"])
+        pedestal = tracker.state_from_bytes(save({"IsGet.Weapon_Sword_Kokiri": 1}), manifest, session)
+        self.assertTrue(pedestal["locations"][FREE]["reachable_adult"])
+        self.assertEqual(pedestal["items"]["Master Sword"], 0)
+
+    def test_time_travel_opens_adult_routes_without_granting_gear_or_unlocking_combat(self):
+        names = ["Master Sword Pedestal", FREE, BOSS, TIER, KEYS]
+        rules = [["h", 1, 1], True, ["or", [["h", 2, 1], ["ageis", "adult"]]],
+                 ["h", 3, 1], ["h", 4, 1]]
+        world = dict(items=[dict(name=n, adv=True, event=False) for n in
+                     ("Time Travel", "Ocarina", "Kokiri Sword", "Master Sword", "Megaton Hammer")],
+                     regions=[dict(name="Root", time=3, exits=[0], locs=[0]),
+                              dict(name="Adult spawn", time=3, exits=[], locs=[1, 2, 3, 4])],
+                     exits=[{"from": 0, "to": 1, "rule": ["and", [["ageis", "adult"], ["h", 0, 1]]]}],
+                     locs=[dict(name=n, region=int(i > 0), rule=rules[i], event=None) for i, n in enumerate(names)],
+                     goal=True, root=0, real=list(range(5)), start=[])
+        access = dict(schema=1, world=world, fixed=[[0, 0]], master_sword=0,
+                      sources={n: [i] for i, n in enumerate(names) if i})
+        manifest = dict(checks=names[1:] + ["ToT Master Sword"], access_logic=access, shuffle_master_sword=True)
+        original = json.dumps(manifest)
+
+        def routes(items, flags=None):
+            child, adult, mixed, _ = tracker._access(manifest, tracker._Save(save(flags)), items)
+            self.assertFalse(child[FREE] or mixed[FREE])
+            self.assertEqual(json.dumps(manifest), original)
+            return {n for n in names[1:] if adult[n]}
+
+        self.assertEqual(routes({"Master Sword": 1}), set())
+        self.assertEqual(routes({"Ocarina": 1, "Kokiri Sword": 1}), {FREE})
+        self.assertEqual(routes({"Ocarina": 1, "Megaton Hammer": 1}), {FREE, BOSS, KEYS})
+        self.assertEqual(routes({"Ocarina": 1, "Biggoron Sword": 1}), {FREE, BOSS})
+        self.assertEqual(routes({"Ocarina": 1, "Master Sword": 1}), {FREE, BOSS, TIER})
+        for flag, value in (("Sequence_IsChildhood", 0), ("Market_Child_Firsttime_GotoAdult", 1),
+                            ("HavePlayedEvent.Dm_TimeTemple_0040", 1)):
+            self.assertEqual(routes({}, {flag: value}), {FREE})
+        # A first trip cannot require an action that can only happen as adult.
+        world["locs"][0]["rule"] = ["ageis", "adult"]
+        original = json.dumps(manifest)
+        self.assertEqual(routes({"Master Sword": 1}), set())
 
     def test_collected_fixed_native_upgrade_is_not_granted_again(self):
         manifest, session = context(fixed=True)
@@ -170,6 +208,42 @@ class StateTests(unittest.TestCase):
         self.assertTrue(closed["locations"][TIER]["reachable_child"])
         unknown = tracker.state_from_bytes(save({"IsGet.Item_Hookshot": 1}), manifest, session)
         self.assertFalse(unknown["locations"][TIER]["reachable_child"])
+
+    def test_hammer_on_a_shelf_requires_saved_ownership_for_both_sale_types(self):
+        shelf, target = "Kak Bazaar Item 8", "DMC Hammer Grotto Chest"
+        world = dict(items=[dict(name="Megaton Hammer", adv=True, event=False)],
+                     regions=[dict(name="Root", time=3, exits=[], locs=[0, 1])], exits=[],
+                     locs=[dict(name=shelf, region=0, rule=True, event=None),
+                           dict(name=target, region=0, rule=["and", [["ageis", "adult"], ["h", 0, 1]]], event=None)],
+                     goal=True, root=0, real=[0, 1], start=[])
+        for network in (False, True):
+            sources = {target: [1]}
+            if network:
+                sources[shelf] = [0]
+            access = dict(schema=1, world=world, fixed=[] if network else [[0, 0]], sources=sources)
+            identity = token("shop", 1, "sample", access_logic=access)
+            manifest = dict(room="shop", slot="Link", player=1, seed_file=dict(checksum="sample"),
+                            checks=list(sources), token=identity, access_logic=access)
+            checks = {str(LOCATION_IDS[n]): dict(Name=n, Flags=[murmur3(n)], Owner="Link",
+                      Item="Megaton Hammer" if n == shelf else "Rupees (5)") for n in sources}
+            session = dict(Token=identity, Room="shop", Player=1, Slot="Link", Checks=checks)
+            for bought, history, stock in ((0, 0, 0), (0, 1, 0), (1, 1, 0), (1, 1, 1), (0, 1, 1)):
+                with self.subTest(network=network, bought=bought, history=history, stock=stock):
+                    data = save({shelf: bought, "IsGet.Item_Hammer": history, "PouchData.Item_Hammer.StockNum": stock})
+                    state = tracker.state_from_bytes(data, manifest, session)
+                    self.assertEqual(state["items"]["Megaton Hammer"], stock)
+                    self.assertEqual(state["locations"][target]["reachable_adult"], bool(stock))
+                    if network:
+                        self.assertTrue(state["locations"][shelf]["reachable_adult"])
+                        self.assertEqual(state["locations"][shelf]["checked"], bool(bought))
+
+    def test_native_shop_supply_remains_available_to_logic(self):
+        access = graph(fixed=True)
+        access["world"]["items"][0]["name"] = "Buy Deku Stick (1)"
+        access["world"]["locs"][0]["name"] = "KF Shop Item 1"
+        access["world"]["locs"][SELECTED.index(TIER) + 1]["rule"] = ["h", 0, 1]
+        child, *_ = tracker._access(dict(checks=SELECTED, access_logic=access), tracker._Save(save()), {})
+        self.assertTrue(child[TIER])
 
     def test_native_consumed_sources_remain_unconfirmed_not_ap_checked(self):
         manifest, session = context()
@@ -185,6 +259,45 @@ class StateTests(unittest.TestCase):
         confirmed = tracker.state_from_bytes(save(flags), manifest, session, {"Locations": [LOCATION_IDS[GIFT]]})
         self.assertTrue(confirmed["locations"][GIFT]["checked"])
         self.assertFalse(confirmed["locations"][GIFT]["visited_unconfirmed"])
+
+    def test_player_review_clears_only_the_tracker_and_is_scoped_to_the_room(self):
+        manifest, session = context()
+        review = dict(schema=1, room_token=manifest["token"], locations={
+            str(LOCATION_IDS[FREE]): {"status": "done"},
+            str(LOCATION_IDS[TIER]): {"status": "blocked"},
+            str(LOCATION_IDS[BOSS]): {"status": "inspect"}})
+        state = tracker.state_from_bytes(save(), manifest, session, review=review)
+        self.assertTrue(state["locations"][FREE]["marked_done"])
+        self.assertFalse(state["locations"][FREE]["checked"])
+        self.assertEqual(state["checked_count"], 0)
+        self.assertEqual(state["marked_done_count"], 1)
+        self.assertFalse(state["locations"][TIER]["reachable_adult"])
+        self.assertIsNone(state["locations"][BOSS]["reachable_adult"])
+        self.assertNotEqual(state["fingerprint"], tracker.state_from_bytes(save(), manifest, session)["fingerprint"])
+        for bad in (dict(review, room_token="another-room"), dict(review, locations={"99999": {"status": "done"}})):
+            with self.assertRaises(tracker.SnapshotError):
+                tracker.state_from_bytes(save(), manifest, session, review=bad)
+        confirmed = tracker.state_from_bytes(save(), manifest, session,
+                        {"Locations": [LOCATION_IDS[TIER], LOCATION_IDS[FREE]]}, review=review)
+        self.assertEqual(confirmed["marked_done_count"], 0)
+        self.assertTrue(confirmed["locations"][TIER]["checked"])
+
+    def test_key_lock_review_expires_when_saved_key_state_changes(self):
+        manifest, session = context()
+        review = dict(schema=1, room_token=manifest["token"], locations={str(LOCATION_IDS[FREE]): {
+            "status": "blocked", "while": {"DungeonInfo.WaterTemple.SmallKeyTotalNum": 3}}})
+        locked = tracker.state_from_bytes(save({"DungeonInfo.WaterTemple.SmallKeyTotalNum": 3}), manifest, session, review=review)
+        self.assertFalse(locked["locations"][FREE]["reachable_child"])
+        updated = tracker.state_from_bytes(save({"DungeonInfo.WaterTemple.SmallKeyTotalNum": 4}), manifest, session, review=review)
+        self.assertTrue(updated["locations"][FREE]["reachable_child"])
+        self.assertEqual(updated["locations"][FREE]["review_status"], "")
+
+    def test_completed_song_scene_is_inspectable_without_ap_confirmation(self):
+        class Values:
+            def val(self, name):
+                return int(name == "HavePlayedEvent.Dm_MelodyGet_Epona")
+        self.assertTrue(tracker._native_consumed("Song from Malon", Values()))
+        self.assertFalse(tracker._native_consumed("Sheik in Ice Cavern", Values()))
 
     def test_flags_and_journal_are_unioned_without_inferring_checks_from_inventory(self):
         manifest, session = context()
@@ -275,6 +388,101 @@ class StateTests(unittest.TestCase):
         self.assertTrue(all(row["reason"] == "native_access_graph_unavailable" for row in state["locations"].values()))
 
 
+class NativeFireDoorTests(unittest.TestCase):
+    def context(self, disconnected=False):
+        names = ("Fire Temple Boss Key Chest", "Fire Temple Flare Dancer Chest", "Fire Temple GS Boss Key Loop",
+                 "Fire Temple Megaton Hammer Chest")
+        world = dict(items=[dict(name=n, adv=True, event=False) for n in ("Small Key (Fire Temple)", "Megaton Hammer")],
+            regions=[dict(name="Fire Temple Lower", time=3, exits=[0, 1], locs=[]),
+                     dict(name="Fire Temple Lower Locked Door", time=3, exits=[], locs=[0, 1, 2]),
+                     dict(name="Fire Temple Upper", time=3, exits=[], locs=[3]),
+                     dict(name="Outside", time=3, exits=[], locs=[])],
+            exits=[dict(**{"from": 0, "to": 1}, rule=["and", [["h", 0, 8], ["h", 1, 1], ["ageis", "adult"]]]),
+                   dict(**{"from": 0, "to": 2}, rule=["h", 0, 8])],
+            locs=[dict(name=n, region=1 if i < 3 else 2, rule=True, event=None) for i, n in enumerate(names)],
+            goal=True, root=3 if disconnected else 0, real=list(range(4)), start=[])
+        access = dict(schema=1, world=world, fixed=[], sources={n: [i] for i, n in enumerate(names)})
+        manifest = dict(room="native-fire-test", slot="Link", player=1, checks=list(names),
+                        seed_file=dict(checksum="native-fire", entrances={}), access_logic=access)
+        manifest["token"] = token(manifest["room"], 1, "native-fire", access_logic=access)
+        session = dict(Token=manifest["token"], Room=manifest["room"], Slot="Link", Player=1,
+                       Checks={str(LOCATION_IDS[n]): dict(Name=n, Flags=[]) for n in names})
+        return manifest, session, names
+
+    def state(self, current=1, total=6, visited=0, hammer=True, disconnected=False):
+        manifest, session, names = self.context(disconnected)
+        before = json.dumps(manifest, sort_keys=True)
+        flags = {"DungeonInfo.FireTemple.SmallKeyNum": current,
+                 "DungeonInfo.FireTemple.SmallKeyTotalNum": total,
+                 "DungeonRoomStep.FireTemple.DungeonRoom015.BeenInTheRoom": visited,
+                 "IsGet.Item_Hammer": int(hammer), "PouchData.Item_Hammer.StockNum": int(hammer)}
+        state = tracker.state_from_bytes(save(flags), manifest, session)
+        self.assertEqual(json.dumps(manifest, sort_keys=True), before)
+        self.assertEqual(state["checked_count"], 0)
+        self.assertEqual(state["items"]["Small Key (Fire Temple)"], total)
+        return state, names
+
+    def test_one_current_key_opens_the_hammer_loop_without_opening_the_upper_route(self):
+        state, names = self.state()
+        for name in names[:3]:
+            self.assertTrue(state["locations"][name]["reachable_adult"])
+            self.assertFalse(state["locations"][name]["reachable_child"])
+        self.assertFalse(state["locations"][names[3]]["reachable_adult"])
+
+    def test_side_loop_remains_accessible_after_its_key_is_spent(self):
+        state, names = self.state(current=0, visited=1)
+        self.assertTrue(state["locations"][names[0]]["reachable_adult"])
+        self.assertFalse(state["locations"][names[3]]["reachable_adult"])
+
+    def test_historical_keys_alone_do_not_prove_the_lock_is_open(self):
+        state, names = self.state(current=0)
+        self.assertFalse(state["locations"][names[0]]["reachable_adult"])
+
+    def test_hammer_and_reachable_dungeon_entrance_are_still_required(self):
+        for choices in (dict(hammer=False), dict(disconnected=True)):
+            with self.subTest(choices=choices):
+                state, names = self.state(**choices)
+                self.assertFalse(state["locations"][names[0]]["reachable_adult"])
+
+
+class NativeMazeDoorTests(unittest.TestCase):
+    def state(self, entrance=True, unknown=False, current=1):
+        from ootrr_triforce import gtg_maze as maze
+        names=list(maze.CHESTS)
+        world=dict(items=[dict(name="Small Key (Gerudo Training Ground)",adv=True,event=False)],
+            regions=[dict(name="Root",time=3,exits=[0],locs=[]),
+                     dict(name="Gerudo Training Ground Lobby",time=3,exits=[],locs=list(range(4)))],
+            exits=[dict(**{"from":0,"to":1},rule=["and",[entrance,["ageis","adult"]]])],
+            locs=[dict(name=n,region=1,rule=["h",0,maze.CHESTS[n][1]],event=None) for n in names],
+            goal=True,root=0,real=list(range(4)),start=[])
+        access=dict(schema=1,world=world,fixed=[],sources={n:[i] for i,n in enumerate(names)})
+        manifest=dict(room="native-maze",slot="Link",player=1,checks=names,
+                      seed_file=dict(checksum="maze",entrances={}),access_logic=access)
+        manifest["token"]=token(manifest["room"],1,"maze",access_logic=access)
+        session=dict(Token=manifest["token"],Room=manifest["room"],Slot="Link",Player=1,
+                     Checks={str(LOCATION_IDS[n]):dict(Name=n,Flags=[]) for n in names})
+        flags={maze.KEY_COUNTER:current,"DungeonInfo.GerudoTrainingGround.SmallKeyTotalNum":3,maze.SHORTCUT:0}
+        for i,(_,_,actor) in enumerate(maze.DOORS):
+            flags['IsChainLockDoorOpen.'+str(actor)]=int(i==0)
+        if unknown:del flags['IsChainLockDoorOpen.'+str(maze.DOORS[1][2])]
+        return tracker.state_from_bytes(save(flags),manifest,session)
+
+    def test_native_maze_access_preserves_the_entrance_age_and_completion_requirements(self):
+        name="Gerudo Training Ground Maze Path First Chest"
+        state=self.state()
+        self.assertTrue(state["locations"][name]["reachable_adult"])
+        self.assertFalse(state["locations"][name]["reachable_child"])
+        self.assertFalse(state["locations"][name]["checked"])
+        self.assertEqual(state["checked_count"],0)
+        self.assertFalse(self.state(entrance=False)["locations"][name]["reachable_adult"])
+
+    def test_missing_native_door_state_reaches_the_ui_as_unknown_not_red(self):
+        row=self.state(unknown=True,current=0)["locations"]["Gerudo Training Ground Maze Path First Chest"]
+        self.assertIsNone(row["reachable_adult"])
+        self.assertFalse(row["reachable_child"])
+        self.assertEqual(row["reason"],"native_door_state_unavailable")
+
+
 class ProfileTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -303,6 +511,24 @@ class ProfileTests(unittest.TestCase):
     def activate(self, root, player):
         (self.base / "last-profile.json").write_text(json.dumps({"root": str(root)}))
         (self.base / "outils.json").write_text(json.dumps({"manifest": str(player), "password": "SETTINGS_SECRET"}))
+
+    def test_room_review_survives_polling_and_yields_to_later_ap_confirmation(self):
+        root, _ = self.profile()
+        progress = next((root / "user/save").glob("*/slot_00/progress.sav"))
+        before = progress.read_bytes()
+        (root / "poptracker-review.json").write_text(json.dumps(dict(schema=1, room_token=root.name,
+            locations={str(LOCATION_IDS[FREE]): {"status": "done"}})))
+        for _ in range(2):
+            state = tracker.read_snapshot(self.base)
+            self.assertTrue(state["locations"][FREE]["marked_done"])
+            self.assertEqual(state["checked_count"], 0)
+        (root / "native-checks.json").write_text(json.dumps({"Locations": [LOCATION_IDS[FREE]]}))
+        confirmed = tracker.read_snapshot(self.base)
+        self.assertEqual(confirmed["marked_done_count"], 0)
+        self.assertEqual(confirmed["checked_count"], 1)
+        self.assertEqual(progress.read_bytes(), before)
+        self.profile("Other room")
+        self.assertEqual(tracker.read_snapshot(self.base)["marked_done_count"], 0)
 
     def test_newest_caption_wins_over_names_and_shared_mtime_without_writes(self):
         root, _ = self.profile(slots=((0, 5, "Newest_Child"), (5, 4, "Older_Adult")))

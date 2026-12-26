@@ -78,6 +78,19 @@ class AccessLogicTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             AccessLogic(raw)
 
+    def test_skipped_letter_marker_cannot_remove_other_items_or_leave_vanilla_letters(self):
+        for skipped in ("Zeldas Letter", ["Bow"], ["Zeldas Letter"] * 2, ["Rutos Letter"]):
+            with self.subTest(skipped=skipped), self.assertRaises(ValueError):
+                validate(dict(fixture(), skipped_letters=skipped))
+        raw = dict(fixture(), skipped_letters=["Zeldas Letter"])
+        raw["world"]["items"][2]["name"] = "Zeldas Letter"
+        with self.assertRaises(ValueError):
+            validate(raw)
+        raw["fixed"] = []
+        raw["world"]["start"] = [[2, 1]]
+        with self.assertRaises(ValueError):
+            validate(raw)
+
     def test_old_save_or_removed_item_does_not_reuse_a_later_inventory_cache(self):
         logic = AccessLogic(fixture())
         self.assertTrue(logic.sweep({"Bow": 1}).won)

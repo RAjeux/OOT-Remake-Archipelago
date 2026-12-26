@@ -250,6 +250,15 @@ ScriptHost:AddOnFrameHandler("OOTRR validation only", function(delta)
             local engine_access = value.remaining == 0 and "Cleared" or value.access
             check(object.AccessibilityLevel == AccessibilityLevel[engine_access], "cached engine access " .. id)
         end
+        if expected.well then
+            local w = expected.well
+            local object = Tracker:FindObjectForCode(OOTRR_DATA.local_well)
+            check(object ~= nil, "missing local well marker")
+            check(ootrr_well_local_visible() == w.visible, "local well visibility")
+            check(ootrr_well_local_access() == AccessibilityLevel[w.access], "local well access")
+            check(object.AvailableChestCount == w.remaining, "local well collection")
+            check(object.AccessibilityLevel == AccessibilityLevel[w.access], "cached local well access")
+        end
         if expected.ap_authority_probe then
             local id, item = expected.ap_authority_probe[1], expected.ap_authority_probe[2]
             local before = Tracker:FindObjectForCode(OOTRR_DATA.locations[id].code).AvailableChestCount
@@ -313,7 +322,7 @@ def scenarios(extended=False):
     for item in ITEM_IDS.values():
         values["ootrr_item_" + str(item)] = 0
     for location in LOCATION_IDS.values():
-        for key in ("enabled", "location", "visited", "reach_child", "reach_adult"):
+        for key in ("enabled", "location", "marked", "visited", "reach_child", "reach_adult"):
             values[f"ootrr_{key}_{location}"] = False
     for location in (left, right, grotto, shop, adult_only, completed):
         values[f"ootrr_enabled_{location}"] = True
@@ -346,6 +355,12 @@ def scenarios(extended=False):
     result.append((values | {f"ootrr_visited_{right}": True},
                    dict(age="child", healthy=True, items=expectations["items"],
                         locations={right: location(access="Inspect")})))
+    result.append((values | {f"ootrr_marked_{right}": True}, dict(
+        name="player confirmed completion stays distinct from AP proof", age="child", healthy=True,
+        locations={right: location(0, "Cleared")}, totals=dict(ap_done=2, marked_done=1),
+        label_contains=dict(count="1 faits déclarés"))))
+    result.append((values.copy(), dict(name="removing a local annotation restores the unchecked source",
+        age="child", healthy=True, locations={right: location()}, totals=dict(ap_done=2, marked_done=0))))
     reset = values | {"ootrr_profile_id": "synthetic-profile-b", f"ootrr_item_{boomerang}": 0,
                       f"ootrr_item_{wallet}": 0, f"ootrr_item_{tokens}": 0,
                       f"ootrr_location_{left}": False, f"ootrr_reach_child_{left}": True,
@@ -363,6 +378,8 @@ def scenarios(extended=False):
             "native child inventory and regional counts",
             "automatic age follows the adult snapshot",
             "consumed native event remains inspectable without AP proof",
+            "player confirmed completion stays distinct from AP proof",
+            "removing a local annotation restores the unchecked source",
             "native profile change resets tracked items and checks",
             "unavailable save retains the last inventory without green access",
             "valid save restores authoritative state",
@@ -527,6 +544,32 @@ def scenarios(extended=False):
             age="adult", healthy=True, actions=[{"kind": "tab", "name": "Donjons"},
                 {"kind": "tab", "name": "Gerudo"}, {"kind": "tab", "name": "Esprit"},
                 {"kind": "tab", "name": "RDC"} ])))
+        field = LOCATION_IDS["HF Deku Scrub Grotto"]
+        well = LOCATION_IDS["Bottom of the Well Underwater Left Chest"]
+        quests = travelled | {f"ootrr_enabled_{field}": True, f"ootrr_reach_adult_{field}": True,
+                              f"ootrr_reach_child_{field}": True, "ootrr_local_well": dict(checked=False, reachable=False)}
+        result.append((quests, dict(name="reachable field scrub stays hidden with purchases off as adult",
+            age="adult", healthy=True, locations={field: location(access="None", visible=False)},
+            well=location(access="None", visible=False))))
+        result.append((quests, dict(name="purchases expose the field scrub on the adult map",
+            actions=[click("shops")], age="adult", healthy=True, locations={field: location()})))
+        result.append((quests, dict(name="field scrub is also visible on the child map with purchases on",
+            actions=[click("child")], age="child", healthy=True, locations={field: location()})))
+        result.append((quests, dict(name="submerged native chest stays red and outside AP totals",
+            actions=[click("shops")], age="child", healthy=True, totals=dict(selected_room=4, room_done=1),
+            locations={field: location(access="None", visible=False), well: location(access="None", visible=False)},
+            well=location(access="None"))))
+        drained = quests | {"ootrr_local_well": dict(checked=False, reachable=True)}
+        result.append((drained, dict(name="water lowered in old room", age="child", healthy=True,
+            well=location())))
+        result.append((drained | {"ootrr_local_well": dict(checked=True, reachable=True)},
+            dict(name="native opening changes no AP count", age="child", healthy=True,
+                 totals=dict(selected_room=4, room_done=1), well=location(0, "Cleared"))))
+        network = drained | {f"ootrr_enabled_{well}": True, f"ootrr_reach_child_{well}": True,
+                             "ootrr_profile_id": "new-water-room", "ootrr_local_well": {}}
+        result.append((network, dict(name="new room replaces native well marker with one AP check",
+            age="child", healthy=True, totals=dict(selected_room=5, room_done=1),
+            locations={well: location()}, well=location(access="None", visible=False))))
     return result
 
 

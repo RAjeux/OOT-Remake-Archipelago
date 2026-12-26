@@ -31,6 +31,12 @@ sphere gates; victory requires it explicitly. This rule is conservative: some ad
 may be physically reachable earlier with another weapon. The supported public
 configuration starts Link as a child; starting adult is not exposed.
 
+PopTracker reports the routes available in the game. It checks whether child
+Link can reach the pedestal or the save records a previous age change. An
+early sword delivery alone cannot open the Door of Time. The tracker keeps
+the equipment requirements for each route and does not change the AP
+generator, the victory condition or the inventory.
+
 This option requires a newly generated room and a new save. Existing player
 files omit it and keep their original sword, Rauru reward and placements. It
 does not remove an already earned Master Sword from an existing save. AP

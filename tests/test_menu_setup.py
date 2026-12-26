@@ -6,7 +6,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "client"))
-from ootrr_triforce.menu_setup import MARK, _edits, _edits_080, patch_renderer
+from ootrr_triforce.menu_setup import MARK, _edits, _edits_080, _edits_100, patch_renderer
 
 
 def fixture(newline="\n"):
@@ -65,6 +65,55 @@ def v080_fixture(newline="\n"):
         "if (press[5] && cur_tab == TAB_N64) cur_tab = TAB_GRAPHICS;",
         "if (press[5] && cur_tab == TAB_SIM_TURF) cur_tab = TAB_GRAPHICS;",
         "size_text_wanted.store(size_row, std::memory_order_relaxed);")) + "\n"
+    return source.replace("\n", newline).encode("utf-8")
+
+
+def v100_fixture(newline="\n"):
+    # Synthetic excerpts for v1.0, renderer SHA256
+    # e1384efef552d57336cdd2b8174849e2b331b400c22e044cfb3d8bcb2e1966c1.
+    # Reuse the unchanged input and drawing hooks, independently of the patch.
+    source = v080_fixture().decode("utf-8")
+    start = source[:source.index("    TAB_DEBUG = 5,")]
+    hooks = source[source.index("for (int t = 0; t < TAB_DEBUG;"):source.index("TAB_MOTION = TAB_COUNT,")]
+    tuning = source[source.index("const bool tuning ="):source.index("if (press[5] && cur_tab == TAB_N64)")]
+    source = start + """    TAB_DISPLAY = 0,
+    TAB_GRAPHICS = 1,
+    TAB_PERFORMANCE = 2,
+    TAB_AUDIO = 3,
+    TAB_CONTROLS = 4,
+    TAB_GAMEPLAY = 5,
+    TAB_SYSTEM = 6,
+    TAB_DEBUG = 7,
+    TAB_COUNT = 8,
+    TAB_MOTION = TAB_COUNT,
+    TAB_PAGE = TAB_MOTION + 1,
+    TAB_N64 = TAB_PAGE + 1,
+    TAB_SIM_TURF = TAB_N64 + 1,
+    TAB_TONE = TAB_SIM_TURF + 1,
+    TAB_HUD = TAB_TONE + 1,
+    TAB_PADAUDIO = TAB_HUD + 1,
+    TAB_TOGGLES = TAB_PADAUDIO + 1,
+    TAB_RT = TAB_TOGGLES + 1,
+    TAB_DLSS5 = TAB_RT + 1,
+    TAB_HIDDEN = TAB_DLSS5 + 1
+constexpr int kTabSlots = TAB_HIDDEN;
+struct Row {
+    static const char* const strip[TAB_COUNT] = {"Display", "Graphics", "Performance", "Audio", "Controls", "Gameplay", "System", "Debug"};
+int tabs_shown() { return debug_shown() ? TAB_COUNT : TAB_COUNT - 1; }
+int tab_selected[kTabSlots] = {};
+int scrolled_to[kTabSlots];
+[[maybe_unused]] const bool scrolled_to_none = [] {
+    for (int& s : scrolled_to) s = -1;
+    return true;
+}();
+static_assert(kTabSlots == 18, "a slot for each tab and subpage");
+    static const char* const tabs[] = {"display", "graphics", "performance", "audio", "controls", "gameplay", "system", "debug",
+                                       "motion", "controls", "graphics", "graphics", "display", "display", "audio", "controls", "graphics", "graphics",
+                                       "hidden"};
+    static_assert(sizeof tabs / sizeof tabs[0] == TAB_HIDDEN + 1, "a name for each MenuTab");
+            cur_tab = clicked_tab >= 0 ? clicked_tab : go[1] ? TAB_DISPLAY : tabs_shown() - 1;
+        if (press[5] && is_sub_page(cur_tab)) cur_tab = strip_tab(cur_tab), press[5] = false, changed = true;
+""" + hooks + tuning
     return source.replace("\n", newline).encode("utf-8")
 
 
@@ -162,9 +211,11 @@ class MenuSetupTests(unittest.TestCase):
                     self.assertNotIn(b"\n", changed.replace(b"\r\n", b""))
 
     def test_v080_rejects_each_missing_ambiguous_or_tampered_hook(self):
-        original = v080_fixture()
+        self.assert_hooks_required(v080_fixture(), _edits_080())
+
+    def assert_hooks_required(self, original, edits):
         patched = patch_renderer(original)
-        for before, after in _edits_080():
+        for before, after in edits:
             with self.subTest(hook=before[:65]):
                 with self.assertRaises(ValueError):
                     patch_renderer(original.replace(before.encode(), b"/* changed upstream */", 1))
@@ -172,6 +223,46 @@ class MenuSetupTests(unittest.TestCase):
                     patch_renderer(original + before.encode())
                 with self.assertRaises(ValueError):
                     patch_renderer(patched.replace(after.encode(), b"/* damaged AP hook */", 1))
+
+    def test_v100_keeps_native_tab_indices_and_subpage_names_aligned(self):
+        for newline in ("\n", "\r\n"):
+            with self.subTest(newline=repr(newline)):
+                original = v100_fixture(newline)
+                patched = patch_renderer(original)
+                self.assertEqual(patch_renderer(patched), patched)
+                text = patched.decode("utf-8").replace("\r\n", "\n")
+                self.assertEqual(text.replace("\n", newline).encode("utf-8"), patched)
+                self.assertEqual(text.count(MARK), 1)
+                self.assertIn("TAB_PERFORMANCE = 2,", text)
+                self.assertIn("TAB_GAMEPLAY = 5,", text)
+                self.assertIn("TAB_SYSTEM = 6,\n    TAB_ARCHIPELAGO = 7,\n    TAB_DEBUG = 8,", text)
+                self.assertIn("TAB_COUNT = 9,", text)
+                self.assertIn("static_assert(kTabSlots == 19,", text)
+                self.assertIn("int scrolled_to[kTabSlots];", text)
+                self.assertIn("for (int& s : scrolled_to) s = -1;", text)
+                self.assertIn("is_sub_page(cur_tab)) cur_tab = strip_tab(cur_tab)", text)
+                strip = text.split("strip[TAB_COUNT] = {", 1)[1].split("};", 1)[0]
+                names = text.split("tabs[] = {", 1)[1].split("};", 1)[0]
+                native = ["Display", "Graphics", "Performance", "Audio", "Controls", "Gameplay", "System"]
+                expected = native + ["Archipelago", "Debug"]
+                self.assertEqual([s.strip(' "') for s in strip.split(",")], expected)
+                self.assertEqual([s.strip().strip('"') for s in names.split(",")],
+                                 [name.lower() for name in expected] + [
+                                     "motion", "controls", "graphics", "graphics", "display", "display",
+                                     "audio", "controls", "graphics", "graphics", "hidden"])
+                self.assertEqual(text.count("t != TAB_ARCHIPELAGO || ap_menu_available()"), 2)
+                self.assertIn("go[1] ? TAB_DISPLAY : tabs_shown() - 1;\n"
+                              "            if (cur_tab == TAB_ARCHIPELAGO && !ap_menu_available()) cur_tab = TAB_SYSTEM;", text)
+                self.assertIn("ap_menu_tick(press", text)
+                self.assertIn("!row && cur_tab != TAB_ARCHIPELAGO;", text)
+                restored = text
+                for before, after in reversed(_edits_100()):
+                    self.assertEqual(restored.count(after), 1)
+                    restored = restored.replace(after, before, 1)
+                self.assertEqual(restored.replace("\n", newline).encode("utf-8"), original)
+
+    def test_v100_rejects_each_missing_ambiguous_or_tampered_hook(self):
+        self.assert_hooks_required(v100_fixture(), _edits_100())
 
 
 if __name__ == "__main__":

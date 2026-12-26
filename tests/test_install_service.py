@@ -394,6 +394,19 @@ class InstallationTransactionTests(unittest.TestCase):
         self.assertEqual(options["env"]["HOS_MODS"], str(self.mods))
         self.assertEqual(options["env"]["HOS_SAVE_LOCK"], "1")
 
+    def test_tracker_only_resumes_after_successful_game_spawn(self):
+        put(self.mods / "Archipelago/romfs/Archipelago/room-v1.txt", self.data["token"].encode())
+        self.certify_resources()
+        result = dict(profile=str(self.profile), game=str(self.game), tools=str(self.tools), mods=str(self.mods))
+        with patch("ootrr_triforce.poptracker_launcher.resume_bridge") as resume, \
+                patch.object(app_runtime, "spawn_process", side_effect=OSError) as spawn:
+            with self.assertRaises(OSError):
+                service.launch(result)
+            resume.assert_not_called()
+            spawn.side_effect = None
+            self.assertIs(service.launch(result), spawn.return_value)
+            resume.assert_called_once_with(self.profile.parent)
+
     def test_bin_layout_launches_the_certified_game_instead_of_the_setup_launcher(self):
         put(self.mods / "Archipelago/romfs/Archipelago/room-v1.txt", self.data["token"].encode())
         self.certify_resources()
@@ -486,8 +499,10 @@ class InstallationTransactionTests(unittest.TestCase):
         result = service.install(request)
         put(self.base / "desktop-host.json", b'{"host":"nx2navi"}')
         with patch.dict(os.environ, {"HOS_INPUT_SCRIPT_BACKGROUND": "inherited", "HOS_INPUT_LIVE": "inherited"}), \
+                patch("ootrr_triforce.poptracker_launcher.resume_bridge") as resume, \
                 patch.object(app_runtime, "spawn_process") as spawn:
             service.launch(result)
+        resume.assert_called_once_with(Path(result["profile"]).parent)
         args, options = spawn.call_args
         self.assertEqual(args[0][:2], [str(game / "hookshot.exe"), str(game / "image.bin")])
         self.assertEqual(options["env"]["OOTRR_AP_BASE"], str(Path(result["profile"]).parent))

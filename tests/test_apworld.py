@@ -12,6 +12,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "client"))
@@ -31,7 +32,8 @@ from ootrr_triforce.feature_settings import feature_config
 from ootrr_triforce.item_plando import apply_item_plando
 from ootrr_triforce.pool_adjustments import prepare as prepare_pool
 from ootrr_triforce.room_identity import token as room_token
-from ootrr_triforce.settings import OPTION_SPECS, default_options, engine_settings, native_choice_key, validate_options
+from ootrr_triforce.settings import (EARLY_ITEMS, EARLY_NPC_ITEMS, OPTION_SPECS, default_options, engine_settings,
+                                     native_choice_key, validate_options)
 from ootrr_triforce.master_sword import (SETTING as MASTER_SWORD_SETTING, ITEM as MASTER_SWORD_ITEM,
                                         LOCATION as MASTER_SWORD_LOCATION, proof_wave as master_sword_wave,
                                         token_material as master_sword_token)
@@ -90,7 +92,7 @@ World = type("WorldMethods", (), {node.name: namespace[node.name] for node in wo
 
 
 class AllChestRewardTests(unittest.TestCase):
-    def make_world(self, changes=None, shops=False, option_changes=None, players=2, engine=None):
+    def make_world(self, changes=None, shops=False, option_changes=None, players=2, engine=None, start_inventory=None):
         names = list(CHESTS)[:4]
         rewards = ["Small Key (Forest Temple)", "Small Key (Forest Temple)", "Rupees (20)", "Piece of Heart"]
         seed = dict(checksum="synthetic", placements=dict(zip(names, rewards)))
@@ -130,11 +132,77 @@ class AllChestRewardTests(unittest.TestCase):
             spec["id"]: SimpleNamespace(value=(spec["choices"].index(values[spec["id"]])
                                                if spec["kind"] == "choice" else values[spec["id"]]),
                                         current_key=values[spec["id"]]) for spec in OPTION_SPECS})
+        w.options.start_inventory = SimpleNamespace(value=start_inventory or {})
+        w.options.start_location_hints = SimpleNamespace(value=set())
         w.multiworld = SimpleNamespace(seed_name="AP-synthetic", regions=[], itempool=[], completion_condition={},
+                                      early_items={1: {}}, local_early_items={1: {}}, worlds={1: w},
                                       players=players, get_out_file_name_base=lambda player: "AP_synthetic_P1_Zelda")
         w.generate_early()
         w.engine_calls = calls
         return w, names, rewards
+
+    @staticmethod
+    def early_pool(generated):
+        placements = generated["seed_file"]["placements"]
+        placements.update(zip(placements, ("Kokiri Sword", "Bomb Bag", "Progressive Hookshot", "Progressive Hookshot")))
+
+    def test_early_requests_route_one_existing_copy_without_changing_the_pool(self):
+        base, _, _ = self.make_world(self.early_pool, option_changes={"shuffle_kokiri_sword": True})
+        self.assertEqual(base.multiworld.early_items[1], {})
+        self.assertEqual(base.multiworld.local_early_items[1], {})
+        values = dict(shuffle_kokiri_sword=True, early_kokiri_sword="local", early_hookshot="global")
+        w, _, _ = self.make_world(self.early_pool, option_changes=values)
+        self.assertEqual(w.multiworld.local_early_items[1], {"Kokiri Sword": 1})
+        self.assertEqual(w.multiworld.early_items[1], {"Progressive Hookshot": 1})
+        self.assertEqual(w.engine_calls, base.engine_calls)
+        self.assertEqual(w.pool_rewards, base.pool_rewards)
+        w.create_items()
+        self.assertEqual(Counter(item.name for item in w.multiworld.itempool), Counter(base.pool_rewards.values()))
+        self.assertTrue(set(EARLY_ITEMS.values()) <= ITEM_IDS.keys())
+
+    def test_early_requests_respect_both_starting_inventories_and_report_missing_items(self):
+        def starts_with_bow(generated):
+            self.add_access_graph(generated)
+            generated["access_logic"]["world"]["start"] = [[1, 1]]
+        w, _, _ = self.make_world(starts_with_bow, option_changes=dict(
+            starting_items=["bow"], early_bow="global", early_bomb_bag="local"), start_inventory={"Bomb Bag": 1})
+        self.assertEqual(w.early_requests, {})
+        with self.assertRaisesRegex(ValueError, "early_bottle needs Bottle.*shuffle_rewards: supported"):
+            self.make_world(option_changes={"early_bottle": "local"})
+
+    def test_early_checks_count_plans_and_hint_only_one_reachable_copy(self):
+        values = dict(shuffle_kokiri_sword=True, early_kokiri_sword="local", early_hookshot="global",
+                      hint_early_items=True)
+        w, _, _ = self.make_world(self.early_pool, option_changes=values)
+        mw = w.multiworld
+        other = SimpleNamespace(game="Other", options=SimpleNamespace(start_location_hints=SimpleNamespace(value={"Old"})))
+        mw.worlds[2] = other
+        def spot(name, player, item, reachable=True):
+            return SimpleNamespace(name=name, address=100, player=player, item=SimpleNamespace(name=item, player=1),
+                                   can_reach=lambda state: reachable, locked=True)
+        event = spot("Event", 1, "Event")
+        event.address = None
+        filled = [event, spot("Planned", 1, "Kokiri Sword")]
+        mw.get_filled_locations = lambda: filled
+        fresh = SimpleNamespace(sweep_for_advancements=lambda locations: self.assertEqual(list(locations), [event]))
+        self.enterContext(patch.dict(namespace, CollectionState=lambda multiworld: fresh))
+        World.check_early_items(mw, before_fill=True)
+        self.assertEqual(mw.local_early_items[1], {})
+        self.assertEqual(mw.early_items[1], {"Progressive Hookshot": 1})
+        extra = spot("Also early", 2, "Progressive Hookshot")
+        extra.locked = False
+        filled.extend([spot("Late", 1, "Progressive Hookshot", False), extra, spot("Early", 2, "Progressive Hookshot")])
+        World.stage_post_fill(mw)
+        self.assertFalse(extra.locked)
+        self.assertEqual(w.options.start_location_hints.value, {"Planned"})
+        self.assertEqual(other.options.start_location_hints.value, {"Old", "Early"})
+        filled[1].player = 2
+        with self.assertRaisesRegex(ValueError, "Kokiri Sword.*local"):
+            World.stage_post_fill(mw)
+        filled[1].player = 1
+        del filled[3:]
+        with self.assertRaisesRegex(ValueError, "Progressive Hookshot.*global"):
+            World.stage_post_fill(mw)
 
     @staticmethod
     def add_adult_trades(generated):

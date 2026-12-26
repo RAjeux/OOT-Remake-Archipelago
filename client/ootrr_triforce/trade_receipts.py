@@ -155,6 +155,7 @@ def _validate_quiet_resources(resources, token):
     from evfl.event import ActionEvent
     from oot_rando.formats import byml_codec
     from oot_rando.patching.event_patch import _flow
+    from .shop_tracking import EVENT_COMPONENTS, MAIN_COMPONENTS
     chart = _flow(resources[FLOW_PATH]).flowchart
     expected = {replay_event(item) for item in replay_receipts()}
     points = [point for point in chart.entry_points if point.name.startswith(PREFIX)]
@@ -183,7 +184,7 @@ def _validate_quiet_resources(resources, token):
         details = [row for row in analyzed if row.get("__RowId") == name]
         if (len(registration) != 1 or registration[0].get("EntryPointName") != name
                 or registration[0].get("FlowchartFileName") != "Work/Event/EventFlow/GetPouchContent.evfc"
-                or not registration[0].get("EventSettingComponentList", "").endswith("/FellingInGameFlowchartEvent.engine__event__EventSettingComponentList.gyml")
+                or registration[0].get("EventSettingComponentList") not in (MAIN_COMPONENTS, EVENT_COMPONENTS)
                 or registration[0].get("EventSoundSetting") != ("Work/Event/GameEventSoundSetting/IgnoreDuckingOnFlowchart."
                                                                 "game__event__GameEventSoundSetting.gyml")
                 or len(details) != 1 or details[0].get("SubFlowList") != ["GetPouchContent"]

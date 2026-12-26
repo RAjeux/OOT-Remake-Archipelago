@@ -48,8 +48,27 @@ fn generate(j: &Json) -> Result<()> {
     let native_sources = network_sources::selected(&g.seed_file)?;
     let sources = additional_sources::merge(native_sources.clone(), &extra, &settings)?;
     let features = j.get("features").cloned().unwrap_or_else(Json::obj);
-    let (world, placement) = ootrr_core::slice::modern::rebuild(&g.seed_file, &features)?;
+    let (world, mut placement) = ootrr_core::slice::modern::rebuild(&g.seed_file, &features)?;
+    // The portable seed and its donor gifts must stay intact. Bind the new
+    // letter policy to the exported graph so older rooms retain their gifts.
+    let mut skipped_letters = Vec::new();
+    if settings.text("open_kakariko")? == "open" {
+        skipped_letters.push("Zeldas Letter");
+        if sources.get("HC Zeldas Letter").is_none() {
+            let location = world.loc("HC Zeldas Letter").ok_or("missing castle letter location")?;
+            if placement.get(location) != world.item("Zeldas Letter") {
+                return Err("unexpected fixed gift at the skipped castle visit".into());
+            }
+            placement.item[location] = None;
+        }
+    }
+    if settings.text("zora_fountain")? == "open" {
+        skipped_letters.push("Rutos Letter");
+    }
     let mut access = access_logic::from_world(&world, &placement, &sources)?;
+    if !skipped_letters.is_empty() {
+        access = access.with("skipped_letters", Json::strs(skipped_letters));
+    }
     if vanilla_donor {
         access = access.with("constructor_donor", Json::obj().with("schema", 1_i64.into())
             .with("mode", "native_vanilla".into()).with("reason", "native_token_capacity".into()));

@@ -2,13 +2,13 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from BaseClasses import Item, ItemClassification, Location, Region
+from BaseClasses import CollectionState, Item, ItemClassification, Location, Region
 from worlds.AutoWorld import WebWorld, World
 from .catalog import (AP_SKULL_CHECKS, CHESTS, FILLER, GAME, ITEM_DATA, ITEM_IDS, LOCATION_IDS,
                       PINNED_SKULL_CHECKS, PROTOCOL, LOCATION_REWARD_MODE, SHOP_CHECKS, SKULL_CHECKS, TRADE_CHECKS)
 from .engine import run_engine
 from .options import OPTION_GROUPS, RemakeOptions, option_values
-from .settings import engine_settings
+from .settings import EARLY_ITEMS, EARLY_NPC_ITEMS, engine_settings
 from .shop_pool import SHOP_CHECK_MODE, shop_checks
 from .master_sword import (SETTING as MASTER_SWORD_SETTING, ITEM as MASTER_SWORD_ITEM,
                            LOCATION as MASTER_SWORD_LOCATION, proof_wave as master_sword_wave)
@@ -172,6 +172,31 @@ class RemakeWorld(World):
         self.token = room_token(self.multiworld.seed_name, self.player, self.seed_file["checksum"],
             self.shuffle_master_sword, features=self.features if self.access_logic is not None else None,
             access_logic=self.access_logic.raw if self.access_logic is not None else None)
+        self.configure_early_items()
+
+    def configure_early_items(self):
+        """Ask AP for one existing copy, before it resolves locality options."""
+        self.early_requests = {}
+        values = self.native_options
+        requested = {key: item for key, item in EARLY_ITEMS.items() if values[key] != "off"}
+        if not requested:
+            return
+        starting = {item for item, count in self.options.start_inventory.value.items() if count > 0}
+        if self.access_logic is not None:
+            native = self.access_logic.world
+            starting.update(native.items[index] for index, count in native.start if count > 0)
+        pool = set(self.pool_rewards.values())
+        for key, item in requested.items():
+            if item in starting:
+                continue
+            if item not in pool:
+                enable = "shuffle_rewards: supported" if key in EARLY_NPC_ITEMS else "shuffle_chests: all"
+                raise ValueError(f"{self.player_name}: {key} needs {item} in the AP pool. "
+                                 f"Try {enable} or turn this request off.")
+            mode = values[key]
+            self.early_requests[item] = mode
+            counts = self.multiworld.local_early_items if mode == "local" else self.multiworld.early_items
+            counts[self.player][item] = 1
 
     def prepare_pool_rewards(self, values):
         """Apply pool additions without modifying the native donor provenance."""
@@ -289,6 +314,50 @@ class RemakeWorld(World):
         from Fill import fill_restrictive, sweep_from_pool
         apply_item_plando(multiworld, sweep_from_pool)
         prefill_scoped_items(multiworld, fill_restrictive, sweep_from_pool)
+        cls.check_early_items(multiworld, before_fill=True)
+
+    @classmethod
+    def stage_post_fill(cls, multiworld):
+        # AP can retry unplaced local requests globally, then in ordinary fill.
+        # Reject a missed request before exporting a misleading room.
+        cls.check_early_items(multiworld, before_fill=False)
+
+    @staticmethod
+    def check_early_items(multiworld, *, before_fill):
+        pending = {(player, item): mode for player, world in multiworld.worlds.items()
+                   if world.game == GAME for item, mode in getattr(world, "early_requests", {}).items()}
+        if not pending:
+            return
+        filled = multiworld.get_filled_locations()
+        # A fill algorithm may have collected items into multiworld.state.
+        # Start fresh with precollected items and automatic events only.
+        state = CollectionState(multiworld)
+        state.sweep_for_advancements(locations=(loc for loc in filled if loc.address is None))
+        # Prefer AP's locked early copy over another copy that happened to
+        # land in the first sphere. Leave unrelated items free for balancing.
+        candidates = [loc for loc in filled if loc.address is not None
+                      and (loc.item.player, loc.item.name) in pending]
+        for location in sorted(candidates, key=lambda loc: not loc.locked):
+            player, item = location.item.player, location.item.name
+            mode = pending.get((player, item))
+            if not mode or (mode == "local" and location.player != player):
+                continue
+            if not location.can_reach(state):
+                continue
+            del pending[player, item]
+            if before_fill:
+                # An accessible planned placement already covers this request.
+                counts = multiworld.local_early_items if mode == "local" else multiworld.early_items
+                counts[player].pop(item, None)
+            else:
+                location.locked = True
+                if multiworld.worlds[player].native_options["hint_early_items"]:
+                    # A location hint reveals just this copy, even for upgrades.
+                    multiworld.worlds[location.player].options.start_location_hints.value.add(location.name)
+        if pending and not before_fill:
+            missing = ", ".join(f"{item} ({mode}, player {player})" for (player, item), mode in pending.items())
+            raise ValueError(f"No reachable starting check for {missing}. Reduce early requests, "
+                             "enable more starting checks or review planned placements.")
 
     def get_filler_item_name(self):
         return FILLER

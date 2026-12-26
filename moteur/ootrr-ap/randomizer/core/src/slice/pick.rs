@@ -17,6 +17,8 @@ pub const OCARINAS_NUM: u16 = 105;
 pub const SWORD: &str = "shuffle_kokiri_sword";
 pub const SWORD_NUM: u16 = 135;
 pub const SWORD_CHEST: &str = "KF Kokiri Sword Chest";
+pub const GERUDO_CARD: &str = "shuffle_gerudo_card";
+pub const GERUDO_REWARD: &str = "Hideout Gerudo Membership Card";
 
 /// Turns Ocarina and Kokiri Sword shuffle on, the behaviour before the two settings existed.
 #[cfg(test)]
@@ -111,8 +113,11 @@ pub fn pick(d: &Data, w: &World, p: &Plan) -> Pick {
         }
     }
     let mut flow: usize = 0;
-    if p.rewards.on {
+    if p.rewards.on || p.gerudo_card {
         for l in &d.flow.locs {
+            if !(if l.name == GERUDO_REWARD { p.gerudo_card } else { p.rewards.on }) {
+                continue;
+            }
             if l.cat == "song" && p.songs != Songs::Off {
                 continue;
             }
@@ -136,14 +141,6 @@ pub fn pick(d: &Data, w: &World, p: &Plan) -> Pick {
             }
             if p.gates.kakariko && crate::start_state::KAKARIKO_EXCLUDED.contains(&l.name.as_str()) {
                 *left.entry("the castle visit is skipped, so the check cannot be reached".to_string()).or_insert(0) += 1;
-                continue;
-            }
-            if p.open.fortress == crate::open_world::Fortress::Fast
-                && l.name == "Hideout Gerudo Membership Card"
-            {
-                *left
-                    .entry("fast Gerudo Fortress keeps the Membership Card vanilla".to_string())
-                    .or_insert(0) += 1;
                 continue;
             }
             match w.loc(&l.name) {

@@ -49,6 +49,10 @@ pub fn apply_features(spec: &mut Spec, features: &Json) -> Res<()> {
     // The remake always supplies the five note buttons. It never shuffles
     // those N64-only button items, including in the full-length memory game.
     replace_location(spec, "LW Ocarina Memory Game", "is_child and Ocarina");
+    // The released name refers to the N64 bombable chest. The remake maps
+    // this ID to the submerged chest at the entrance, below the water plane.
+    // The second submerged chest already shares the Dead Hand area's gate.
+    replace_location(spec, "Bottom of the Well Front Center Bombable Chest", "can_play_ocarina(Zeldas_Lullaby)");
     for key in ["skip_tower_escape", "night_skulls_suns_song"] {
         spec.settings.set_bool(key, flag(features, key));
     }
@@ -89,6 +93,9 @@ pub fn rebuild(seed: &SeedFile, features: &Json) -> Res<(World, Placement)> {
     let original = Data::load()?;
     let loaded = seed.settings()?;
     let mut plan = support::plan(&loaded.settings)?;
+    // The portable settings string has no AP card selector. The source list
+    // also preserves rooms where NPC shuffle included the card implicitly.
+    plan.gerudo_card = seed.placements.contains_key(crate::slice::pick::GERUDO_REWARD);
     let trade = crate::adult_trade::data_with(&original, plan.adult_trade);
     let data = trade.as_ref().unwrap_or(&original);
     let layout = crate::shops::seed::layout(seed)?;

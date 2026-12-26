@@ -1,5 +1,6 @@
 """Read-only UAT transport, reset and freshness tests on a private loopback port."""
 import asyncio
+from contextlib import asynccontextmanager
 import json
 import os
 from pathlib import Path
@@ -12,8 +13,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "client"))
 from websockets.legacy.client import connect
 from websockets.legacy.server import serve
 from ootrr_triforce.catalog import ITEM_IDS, LOCATION_IDS
-from ootrr_triforce.poptracker_bridge import SaveBridge, variables_for_state, base_key, APP
+from ootrr_triforce import poptracker_bridge
+from ootrr_triforce.poptracker_bridge import SaveBridge, variables_for_state, base_key, native_game_active, APP
 from ootrr_triforce.poptracker_state import SnapshotError
+from ootrr_triforce.save_bridge import exclusive
 
 
 def snapshot():
@@ -29,6 +32,15 @@ def snapshot():
 
 
 class FlattenTests(unittest.TestCase):
+    def test_player_mark_is_separate_from_archipelago_check_proof(self):
+        state = snapshot()
+        row = state["locations"]["KF Kokiri Sword Chest"]
+        row["marked_done"] = True
+        values = variables_for_state(state)
+        suffix = str(row["id"])
+        self.assertFalse(values["ootrr_location_" + suffix])
+        self.assertTrue(values["ootrr_marked_" + suffix])
+        self.assertFalse(variables_for_state(None)["ootrr_marked_" + suffix])
     def test_namespace_identity_resolves_aliases_and_never_contains_the_path(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
@@ -78,7 +90,115 @@ class FlattenTests(unittest.TestCase):
                 self.assertEqual(variables_for_state(dict(snapshot(), map_name=native))["ootrr_region"], region)
 
 
+class PresenceTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == "nt", "The Windows native mod owns the presence file")
+    def test_only_the_active_game_of_the_selected_profile_keeps_the_bridge_alive(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ, LOCALAPPDATA=temporary):
+            base = Path(temporary).resolve() / "OOTRR-Archipelago"
+            root = base / ("1" * 64)
+            root.mkdir(parents=True)
+            marker = base / "last-profile.json"
+            presence = root / "native-active.lock"
+            self.assertFalse(native_game_active(None))
+            marker.write_bytes(b"bad json")
+            self.assertFalse(native_game_active(base))
+            marker.write_text(json.dumps({"root": str(root)}))
+            with exclusive(root / "client.lock"):
+                self.assertFalse(native_game_active(base))
+                self.assertFalse(presence.exists())
+            with exclusive(presence):
+                self.assertTrue(native_game_active(None))
+                self.assertTrue(native_game_active(base))
+                other = base / "hosts" / "hookshot"
+                other.mkdir(parents=True)
+                (other / marker.name).write_bytes(marker.read_bytes())
+                self.assertFalse(native_game_active(other))
+            self.assertTrue(presence.exists())
+            self.assertFalse(native_game_active(base))
+
+
 class ProtocolTests(unittest.IsolatedAsyncioTestCase):
+    async def test_late_start_restart_and_shutdown_follow_the_running_game(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        base = Path(temporary.name)
+        reads = []
+        probed = asyncio.Event()
+        tick = asyncio.Event()
+        bound = asyncio.get_running_loop().create_future()
+
+        def read(selected):
+            reads.append(selected)
+            return dict(snapshot(), caption=str(len(reads)))
+
+        bridge = SaveBridge(base, reader=read, interval=60)
+        bridge.last_client -= 91
+
+        async def next_poll():
+            # Advance the poll loop explicitly, independent of how slow the CI host is.
+            await tick.wait()
+            tick.clear()
+            if not bridge.stop.is_set():
+                raise asyncio.TimeoutError()
+
+        def active(selected):
+            self.assertEqual(selected, base)
+            if bridge.refresh_pending:
+                probed.set()
+            return playing
+
+        @asynccontextmanager
+        async def isolated_server(*args, **kwargs):
+            async with serve(*args, **kwargs) as server:
+                bound.set_result(server.sockets[0].getsockname()[1])
+                yield server
+
+        playing = True
+        with patch.object(poptracker_bridge, "native_game_active", active), \
+                patch.object(bridge.stop, "wait", next_poll), \
+                patch.object(poptracker_bridge, "serve", isolated_server):
+            task = asyncio.create_task(bridge.run(port=0))
+            try:
+                port = await asyncio.wait_for(bound, 3)
+                for count in (1, 2):
+                    for _ in range(3):
+                        probed.clear()
+                        tick.set()
+                        await asyncio.wait_for(probed.wait(), 3)
+                    self.assertEqual(len(reads), count)
+                    async with connect(f"ws://127.0.0.1:{port}") as socket:
+                        self.assertEqual(json.loads(await socket.recv())[0]["cmd"], "Info")
+                        await socket.send(json.dumps([{"cmd": "Sync"}]))
+                        packet = json.loads(await asyncio.wait_for(socket.recv(), 3))
+                        values = {row["name"]: row["value"] for row in packet}
+                        self.assertEqual(values["ootrr_caption"], str(count + 1))
+                    for _ in range(100):
+                        if not bridge.clients:
+                            break
+                        await asyncio.sleep(.001)
+                    self.assertFalse(bridge.clients)
+                    bridge.last_client -= 91
+                playing = False
+                tick.set()
+                await asyncio.wait_for(task, 3)
+                self.assertTrue(all(path == base for path in reads))
+            finally:
+                bridge.stop.set()
+                tick.set()
+                await task
+
+    async def test_concurrent_idle_health_probes_read_the_latest_snapshot_once(self):
+        reads = []
+        def read(base):
+            reads.append(base)
+            return snapshot()
+        bridge = SaveBridge(reader=read)
+        bridge.refresh_pending = True
+        probes = await asyncio.gather(bridge.health("/health", {}), bridge.health("/health", {}))
+        self.assertEqual(len(reads), 1)
+        self.assertTrue(all(json.loads(reply[2])["ready"] for reply in probes))
+        self.assertFalse(bridge.refresh_pending)
+
     async def test_real_websocket_sync_and_heartbeat_deliver_atomic_snapshot_last(self):
         bridge = SaveBridge(reader=lambda base: snapshot())
         await bridge.update()

@@ -11,11 +11,12 @@ import os
 from pathlib import Path
 import struct
 
-from .access_logic import AccessLogic, Search
-from .catalog import CHESTS, ITEM_DATA, LOCATION_IDS
+from .access_logic import AccessLogic, Ctx, Search, ev
+from .catalog import CHESTS, ITEM_DATA, LOCATION_IDS, SHOP_CHECKS
 from .network_catalog import murmur3
 from .room_identity import token as room_token
 from .save_bridge import Snapshot, caption_time, save_path
+from . import well_water
 
 
 ERROR_CODES = frozenset({"no_profile", "room_unavailable", "room_mismatch", "save_unavailable",
@@ -184,6 +185,14 @@ def _native_consumed(name, save):
         "HF Ocarina of Time Item": ("HavePlayedEvent.HyruleField_DoorOfTime_GetOcarinaOfTime", "HavePlayedEvent.Dm_MelodyGet_Time"),
         "Song from Ocarina of Time": ("HavePlayedEvent.HyruleField_DoorOfTime_GetOcarinaOfTime", "HavePlayedEvent.Dm_MelodyGet_Time"),
         "Song from Saria": ("HavePlayedEvent.Dm_MelodyGet_Saria", "HavePlayedEvent.SacredForestMeadow_Field_MelodyGet_Saria"),
+        "Song from Malon": ("HavePlayedEvent.Dm_MelodyGet_Epona",),
+        "Song from Royal Familys Tomb": ("HavePlayedEvent.Dm_MelodyGet_Sun_03",),
+        "Song from Windmill": ("HavePlayedEvent.Dm_MelodyGet_Storm",),
+        "Sheik in Crater": ("HavePlayedEvent.Dm_MelodyGet_Fire",),
+        "King Dodongo": ("HavePlayedEvent.Dm_DeathMtTrail_0025",),
+        "Morpha": ("HavePlayedEvent.Dm_Awake_Water_Get",),
+        "ToT Reward from Rauru": ("HavePlayedEvent.Dm_SageRoom_0005",),
+        "ToT Light Arrows Cutscene": ("HavePlayedEvent.Dm_TimeTemple_0130",),
     }.get(name)
     return bool(proof and all(save.val(flag) == 1 for flag in proof))
 
@@ -198,12 +207,106 @@ def _fixed_for_save(logic, save, items):
         if collected:
             continue
         name = logic.world.items[item]
+        # A reachable shelf is not proof of purchase. The inventory above
+        # already supplies owned gear. Preserve repeatable "Buy ..." supply
+        # rules and non-item events such as the pedestal's Time Travel.
+        if source in SHOP_CHECKS and ITEM_DATA.get(name, {}).get("mode") in {"actor", "tiers", "bottle", "bundle"}:
+            continue
         # When a native progressive source has no reliable per-source state,
         # an already owned tier may be its reward. Never invent another tier.
         if ITEM_DATA.get(name, {}).get("mode") == "tiers" and items.get(name, 0) and not (known and all(known)):
             continue
         fixed[loc] = item
     return fixed
+
+
+def _native_key_routes(world, save):
+    """The remake's hammer side door spends one currently held Fire key.
+
+    The donor graph reserves the eighth historical key for this optional loop.
+    That ordering rejects a valid choice when a player spends an earlier key
+    here. Room 15 is immediately beyond the permanent lock, so a saved visit
+    also preserves access after that key has been spent. Keep the entrance,
+    adult and hammer requirements and leave the separate upper route intact.
+    """
+    key = world.item_ix.get("Small Key (Fire Temple)")
+    hammer = world.item_ix.get("Megaton Hammer")
+    if key is None or hammer is None:
+        return
+    old = ["and", [["h", key, 8], ["h", hammer, 1], ["ageis", "adult"]]]
+    ready = (save.count("DungeonInfo.FireTemple.SmallKeyNum") > 0
+             or save.val("DungeonRoomStep.FireTemple.DungeonRoom015.BeenInTheRoom") == 1)
+    for index, rule in enumerate(world.exit_rule):
+        if (world.region_name[world.exit_from[index]] == "Fire Temple Lower"
+                and world.region_name[world.exit_to[index]] == "Fire Temple Lower Locked Door"
+                and rule == old):
+            world.exit_rule[index] = ["and", [ready, ["h", hammer, 1], ["ageis", "adult"]]]
+
+
+FIELD_SCRUB = "HF Deku Scrub Grotto"
+SCRUB_STEPS = ("Time Travel", FIELD_SCRUB + " Adult Visit")
+
+
+def _unarmed_adult_rules(world):
+    """The native melee rule assumes that drawing the sword puts it in the pouch."""
+    kokiri = world.item_ix.get("Kokiri Sword")
+    if kokiri is None:
+        return
+    melee = ["or", [["h", kokiri, 1], ["ageis", "adult"]]]
+
+    def restrict(rule):
+        if rule == melee:
+            return ["and", [["ageis", "child"], ["h", kokiri, 1]]]
+        if isinstance(rule, list) and rule[0] in ("and", "or"):
+            return [rule[0], [restrict(part) for part in rule[1]]]
+        return rule
+
+    # Keep ordinary age conditions intact. Replace only this known shortcut
+    # on the tracker's own World without mutating the room's serialized rules.
+    world.loc_rule = [restrict(rule) for rule in world.loc_rule]
+    world.exit_rule = [restrict(rule) for rule in world.exit_rule]
+
+
+def _adult_search(logic, save, child, counts, fixed):
+    """Track physical time travel independently of AP's conservative victory rules."""
+    world = logic.world
+    travel = world.item_ix.get("Time Travel")
+    used_pedestal = (save.val("HavePlayedEvent.Dm_TimeTemple_0040") == 1
+                     or save.val("Market_Child_Firsttime_GotoAdult") == 1
+                     or save.val("Sequence_IsChildhood", 1) == 0)
+    combined = Search(world, counts)
+    if travel is not None:
+        # A first trip must be possible from the child side. Starting the
+        # adult search first could let an adult-only event unlock itself.
+        combined.adult_allowed = used_pedestal or child.cnt[travel] > 0
+        if used_pedestal and not child.cnt[travel]:
+            # Previously visiting the pedestal remains valid after losing
+            # a prerequisite. Only supply the event, never a sword.
+            combined.cnt[travel] = 1
+    elif logic.master_sword:
+        # Older graphs may expose the pedestal route without a travel item.
+        combined.adult_allowed = used_pedestal or child.loc_access(logic.raw["master_sword"])
+    combined.settle(fixed)
+    return combined
+
+
+def _scrub_child_access(search, loc, save, can_visit):
+    """Allow the adult step if it is already done or can be done now."""
+    w = search.w
+    note = "HaveReadHrlField_Note07"
+    secret = "Enemy_Scrub_Business_Secret_Success"
+    if not (can_visit or save.val(note) == 1 or save.val(secret) == 1):
+        if not (save.has(note) or save.has(secret)):
+            return search._test(w.loc_rule[loc], 1, w.loc_region[loc])
+        return False
+    # Transfer just these two facts into the child rule. The child still
+    # needs a route to the grotto and a way to stun the scrub.
+    counts = list(search.cnt)
+    for name in SCRUB_STEPS:
+        i = w.item_ix.get(name)
+        if i is not None:
+            counts[i] = max(1, counts[i])
+    return ev(w.loc_rule[loc], Ctx(counts, 1, 0, w.loc_region[loc], search))
 
 
 def _access(manifest, save, items):
@@ -214,6 +317,12 @@ def _access(manifest, save, items):
     if set(logic.routes) != set(manifest["checks"]):
         raise ValueError("The access graph does not cover this room's selected sources.")
     world = logic.world
+    _native_key_routes(world, save)
+    if logic.master_sword and not any(items.get(name) for name in
+                                      ("Master Sword", "Biggoron Sword", "Giants Knife", "Megaton Hammer")):
+        _unarmed_adult_rules(world)
+    from .gtg_maze import apply as native_maze_routes
+    maze_routes = native_maze_routes(world, save)
     counts = [0] * len(world.items)
     for item, amount in world.start:
         counts[item] += amount
@@ -231,20 +340,70 @@ def _access(manifest, save, items):
     if bombchu is not None and save.stock("Item_Bombchu") > 0:
         counts[bombchu] = max(counts[bombchu], 1)
     fixed = _fixed_for_save(logic, save, items)
-    combined = Search(world, counts)
-    combined.adult_allowed = not logic.master_sword or items.get("Master Sword", 0) > 0
-    combined.settle(fixed)
     child = Search(world, counts)
     child.adult_allowed = False
     child.settle(fixed)
+    combined = _adult_search(logic, save, child, counts, fixed)
+    can_visit = combined.adult_allowed and all(
+        name in world.item_ix and combined.cnt[world.item_ix[name]] > 0 for name in SCRUB_STEPS)
+
     def reached(search, age):
-        return {name: any(search.reached[age][world.loc_region[loc]]
-                          and search._test(world.loc_rule[loc], age, world.loc_region[loc]) for loc in routes)
-                for name, routes in logic.routes.items()}
-    return reached(child, 1), reached(combined, 0), reached(combined, 1), True
+        def route(name, loc):
+            region = world.loc_region[loc]
+            if not search.reached[age][region] or age == 0 and not search.adult_allowed:
+                return False
+            if loc in maze_routes and maze_routes[loc]["reachable"] is None:
+                return None if age == 0 else False
+            if name == FIELD_SCRUB and age == 1:
+                return _scrub_child_access(search, loc, save, can_visit)
+            return search._test(world.loc_rule[loc], age, region)
+        result = {}
+        for name, routes in logic.routes.items():
+            values = [route(name, loc) for loc in routes]
+            result[name] = True if True in values else None if None in values else False
+        well_water.apply(result, search, age, save, items)
+        return result
+    as_child, as_adult = reached(child, 1), reached(combined, 0)
+    if FIELD_SCRUB in logic.routes:
+        # Both maps point to the same sale. An adult can start the quest
+        # only if the child can also finish it; never count a second check.
+        as_adult[FIELD_SCRUB] = can_visit and as_child[FIELD_SCRUB]
+    return as_child, as_adult, reached(combined, 1), True
 
 
-def state_from_bytes(data, manifest, session, journal=None, *, caption=None, profile_token=None):
+def _apply_review(locations, review, room_token, save):
+    """Apply local player annotations; never turn them into AP completion proof."""
+    if review is None or review == {}:
+        return
+    if (not isinstance(review, dict) or type(review.get("schema")) is not int or review.get("schema") != 1
+            or review.get("room_token") != room_token or not isinstance(review.get("locations"), dict)):
+        raise ValueError("Invalid tracker review identity.")
+    by_id = {str(row["id"]): row for row in locations.values()}
+    entries = review["locations"]
+    if any(ident not in by_id or not isinstance(entry, dict)
+           or entry.get("status") not in ("done", "blocked", "inspect") for ident, entry in entries.items()):
+        raise ValueError("Invalid tracker review entries.")
+    for ident, entry in entries.items():
+        guard = entry.get("while", {})
+        if (not isinstance(guard, dict) or len(guard) > 16
+                or any(not isinstance(flag, str) or not flag or len(flag) > 256
+                       or type(value) is not int or not 0 <= value < 2**32 for flag, value in guard.items())):
+            raise ValueError("Invalid tracker review condition.")
+        if any(not save.has(flag) or save.val(flag) != value for flag, value in guard.items()):
+            continue
+        row = by_id[ident]
+        if row["checked"]:
+            continue
+        status = entry["status"]
+        row["marked_done"] = status == "done"
+        row["review_status"] = status
+        row["reason"] = {"done": "player_confirmed_complete", "blocked": "player_confirmed_blocked",
+                         "inspect": "completion_needs_review"}[status]
+        for field in ("reachable_child", "reachable_adult", "reachable_child_combined"):
+            row[field] = None if status == "inspect" else False
+
+
+def state_from_bytes(data, manifest, session, journal=None, *, caption=None, profile_token=None, review=None):
     """Build a sanitized state without reading or mutating any external state."""
     identities, configured = _validate(manifest, session, profile_token)
     try:
@@ -270,20 +429,33 @@ def state_from_bytes(data, manifest, session, journal=None, *, caption=None, pro
             done = ident in checked
             visited = not done and _native_consumed(name, save)
             locations[name] = {"id": ident, "enabled": True, "checked": done,
-                "reachable_child": bool(child.get(name)) and not visited if has_logic else None,
-                "reachable_adult": bool(adult.get(name)) and not visited if has_logic else None,
-                "reachable_child_combined": bool(combined_child.get(name)) and not visited if has_logic else None,
+                "marked_done": False, "review_status": "",
+                "reachable_child": (False if visited else child.get(name, False)) if has_logic else None,
+                "reachable_adult": (False if visited else adult.get(name, False)) if has_logic else None,
+                "reachable_child_combined": (False if visited else combined_child.get(name, False)) if has_logic else None,
                 "visited_unconfirmed": visited,
-                "reason": "native_event_consumed_without_ap_confirmation" if visited else ("" if has_logic else "native_access_graph_unavailable")}
+                "reason": "native_event_consumed_without_ap_confirmation" if visited else
+                    ("native_door_state_unavailable" if has_logic and adult.get(name, False) is None else
+                     "" if has_logic else "native_access_graph_unavailable")}
+        _apply_review(locations, review, manifest["token"], save)
+        # Already-generated rooms cannot acquire another AP address. A
+        # separate map annotation reads the real chest bit in those rooms.
+        # Keep it outside every AP counter, review and network callback.
+        local_well = {}
+        if (well_water.FRONT in locations and well_water.LEFT not in locations
+                and save.has(well_water.LEFT_FLAG)):
+            local_well = {"checked": save.val(well_water.LEFT_FLAG) == 1,
+                          "reachable": child.get(well_water.LEFT) if has_logic else None}
         age = ("child" if save.val("Sequence_IsChildhood") else "adult") if save.has("Sequence_IsChildhood") else "unknown"
-        fingerprint = hashlib.sha256(data + json.dumps([manifest["token"], sorted(checked), caption],
+        fingerprint = hashlib.sha256(data + json.dumps([manifest["token"], sorted(checked), caption, review],
                                                        separators=(",", ":")).encode()).hexdigest()
         return {"schema": 1, "room_token": manifest["token"], "room": manifest["room"], "slot": manifest["slot"],
             "player": manifest["player"], "map_name": save.text("Sequence_CurrentBanc", fallback=0x4a6bdb7d),
             "age": age, "position": save.position(), "caption": caption, "fingerprint": fingerprint,
-            "items": items, "stats": stats, "locations": locations,
+            "items": items, "stats": stats, "locations": locations, "local_well": local_well,
             "entrances": dict(manifest["seed_file"].get("entrances", {})),
-            "checked_count": len(checked), "selected_count": len(identities), "logic_available": has_logic}
+            "checked_count": len(checked), "marked_done_count": sum(r["marked_done"] for r in locations.values()),
+            "selected_count": len(identities), "logic_available": has_logic}
     except (KeyError, TypeError, ValueError, struct.error, OverflowError):
         raise SnapshotError("The native save or room access data cannot be read safely.") from None
 
@@ -365,10 +537,11 @@ def read_snapshot(base=None, *, profile=None, manifest=None):
             stamps[selected] = _stamp(selected)
             data = selected.read_bytes()
             journal = context_json(root / "native-checks.json", missing={"Locations": []})
+            review = context_json(root / "poptracker-review.json", missing={})
             if not _stable(stamps) or save_path(root / "user", "auto") != selected:
                 continue
             result = state_from_bytes(data, player, session, journal, caption=caption.isoformat(sep=" "),
-                                      profile_token=root.name)
+                                      profile_token=root.name, review=review)
             # Access evaluation can take longer than the file reads. Recheck
             # the active-room markers too before publishing an older room.
             if _stable(stamps) and save_path(root / "user", "auto") == selected:

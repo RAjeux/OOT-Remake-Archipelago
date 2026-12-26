@@ -19,6 +19,8 @@ from .mod_codec import Codec
 from .story_fixes import REST
 
 DATA = "GameData/GameDataList.Product.110.byml.zs"
+LAKE_PICKUP = "LH Underwater Item"
+LAKE_LOGIC = "Logic/HyruleField_LakeHylia_Child_Prefab_9e98.logic.module.ainb"
 TABLE = "Bool64bitKey"
 # Native flying-pot/ordinary enemy rows use 0x118. Unlike permanent 0x18,
 # the 0x100 bit resets the actor on each Banc change (ainb/start.rs).
@@ -420,6 +422,43 @@ def patch_network_presence_gamedata(raw, records, expressions):
     return result
 
 
+def patch_lake_pickup_logic(raw):
+    """Keep the lake check collectible even when the real letter arrived elsewhere."""
+    from ainb import AINB
+    from .network_catalog import flag_name
+    original = AINB.from_binary(raw)
+    doc = original.as_dict()
+    nodes = doc.get("Nodes", ())
+    # One query counts the sixth underwater pickup for the nearby Zora.
+    # The other deletes the actor. Neither should read or write quest progress.
+    if (doc.get("Version") != 1032 or doc.get("Filename") != Path(LAKE_LOGIC).stem
+            or doc.get("Category") != "Logic" or len(nodes) != 10
+            or nodes[5].get("Name") != "OperateAND" or 7 not in nodes[5].get("Queries", ())
+            or nodes[9].get("Name") != "ActorLogicSimpleActor"
+            or nodes[9].get("Properties", {}).get("String") != [
+                {"Name": "InstanceName", "Default Value": "Obj_Bottle_Letter_e0d5", "Flags": []}]
+            or nodes[9].get("Plugs", {}).get("Generic") != [{"Node Index": 8, "Name": "Logic_Delete"}]):
+        raise _invalid(LAKE_LOGIC)
+    flag = flag_name(LAKE_PICKUP)
+    changed = False
+    for query in nodes[7:9]:
+        fields = query.get("Parameters", {}).get("Inputs", {}).get("String", ())
+        if (query.get("Name") != "HoldGameDataGetBoolSimple" or len(fields) != 1
+                or fields[0].get("Name") != "GameDataNameBool"
+                or fields[0].get("Default Value") not in ("Get_StoneOfWater_GetRutoLetter", flag)):
+            raise _invalid(LAKE_LOGIC)
+        changed |= fields[0]["Default Value"] != flag
+        fields[0]["Default Value"] = flag
+    if not changed:
+        return raw
+    updated = AINB.from_dict(doc)
+    updated.blackboard = original.blackboard
+    result = updated.to_binary()
+    if len(result) > len(raw) or AINB.from_binary(result).as_dict() != doc:
+        raise _invalid(LAKE_LOGIC)
+    return result
+
+
 def prepare_network_presence(romfs, mod, records):
     """Hide collected AP pickups/skulls without treating a kill as collection."""
     from oot_rando.game.resource_allocations import grow_resources
@@ -457,6 +496,12 @@ def prepare_network_presence(romfs, mod, records):
     table, allocations = grow_resources(raw(REST), growth)
     changed[REST] = table
     encoded = {path: codec.encode(content, frame(path)) for path, content in changed.items() if content != raw(path)}
+    if any(record["name"] == LAKE_PICKUP for record in records):
+        # AINB is uncompressed. The AP name is shorter than the original flag.
+        original = frame(LAKE_LOGIC)
+        updated = patch_lake_pickup_logic(original)
+        if updated != original:
+            encoded[LAKE_LOGIC] = updated
     for path, content in encoded.items():
         target = mod / path
         target.parent.mkdir(parents=True, exist_ok=True)

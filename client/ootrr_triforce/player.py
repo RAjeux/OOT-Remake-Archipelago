@@ -280,6 +280,12 @@ def build(root, settings, data):
     root.mkdir(parents=True,exist_ok=True)
     dest = root / "mods"
     if dest.is_dir() and (dest / "Archipelago" / "romfs").is_dir():
+        from .fire_goron_chest import prepare_fire_goron_chest
+        prepare_fire_goron_chest(settings.get("romfs", ""), dest / "Archipelago" / "romfs")
+        from .entrance_events import prepare_entrance_events
+        prepare_entrance_events(settings.get("romfs", ""), dest / "Archipelago" / "romfs", data)
+        from .fortress_fixes import prepare_rescue_fixes
+        prepare_rescue_fixes(settings.get("romfs", ""), dest / "Archipelago" / "romfs", data)
         return
     if dest.exists():
         raise ValueError(tr('Incomplete mod folder. Move it aside to retry: {value0}', value0=dest))
@@ -345,6 +351,12 @@ def build(root, settings, data):
         prepare_fortress_fixes(romfs, mod)
         from .feature_setup import prepare_features, prepare_cosmetics
         prepare_features(romfs, mod, data)
+        from .fire_goron_chest import prepare_fire_goron_chest
+        prepare_fire_goron_chest(romfs, mod)
+        from .entrance_events import prepare_entrance_events
+        prepare_entrance_events(romfs, mod, data)
+        from .fortress_fixes import prepare_rescue_fixes
+        prepare_rescue_fixes(romfs, mod, data)
         native_setup.prepare_chest_flags(romfs, mod, data)
         from .shop_hours import prepare_shop_hours
         prepare_shop_hours(romfs, mod, bool(data.get("shops_always_open", False)))

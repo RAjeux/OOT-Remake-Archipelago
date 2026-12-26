@@ -1,6 +1,6 @@
 # Archipelago native client
 
-The Go library connects to Archipelago through WebSocket. The Windows host bridge is compiled in Triforce and looks up the active RomFS marker through its mod loader. It checks the SHA-256 of the library beside that mod's RomFS before loading it. Game data access happens on Link's update thread.
+The Go library connects to Archipelago through WebSocket. The Windows host bridge is compiled in Triforce and looks up the active RomFS marker through its mod loader. It checks the SHA-256 of the library beside that mod's RomFS before loading it. Item delivery and saved flag updates run on Link's update thread.
 
 Victory also observes the game's `Sequence_ToTitleFromGameClear` Bool write,
 after the ending and credits. This passive observer only accepts the game-data
@@ -14,6 +14,19 @@ The compiled host must contain `OOTRR-AP native game-clear hook 1`. Updated
 launchers require this marker before allowing Play, including for previously
 prepared rooms with an unchanged DLL. Preparing the same player file installs
 the generic bridge and rebuilds an older host, preserving its room and saves.
+
+The experimental `on_respawn` mode uses Triforce's native actor creation
+request. The launcher checks for `OOTRR-AP native enemy respawn hook 1` when
+validating the executable. At startup the bridge reads `enemies-v1.txt`
+beside the active mod's `room-v1.txt`. A missing or malformed file leaves all
+placements unchanged. Each LF-terminated ASCII line contains a decimal
+placement hash, its seeded actor name and one to seven compatible alternatives.
+The generator checks the map, height and actor parameters. The bridge checks
+the current actor and the engine's registered names on the creation worker.
+It preserves explicit game overrides and advances the rotation only when
+the engine accepts a creation request. Restarting the process resets the
+rotation. Waking a sleeping actor can reuse an existing instance. Hookshot's
+retained build uses the seeded placements without the Triforce selector.
 
 For a Windows x64 build, use Go with cgo enabled and a compatible x64 C compiler. The vendored modules allow an offline build.
 

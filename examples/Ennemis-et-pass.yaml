@@ -1,0 +1,24 @@
+# Remplace Link par ton pseudo avant de générer la salle.
+name: Link
+game: "Ocarina of Time Remake"
+"Ocarina of Time Remake":
+  # Chaque emplacement reçoit un tirage propre à la seed.
+  # by_type donne le même remplaçant à tous les ennemis d'une espèce.
+  # on_respawn alterne les types compatibles à chaque réapparition sur Triforce.
+  enemy_randomizer: true
+  enemy_randomizer_mode: per_spawn
+
+  # Un seul ouvrier à sauver. Le pass peut être chez n'importe quel joueur.
+  gerudo_fortress: fast
+  shuffle_gerudo_card: true
+
+  # Le lac Hylia donne un check et une bouteille remplace la lettre de Ruto.
+  # La visite de Zelda est passée et sa lettre sort du mélange.
+  shuffle_rewards: supported
+  zora_fountain: open
+  open_forest: open
+  open_kakariko: open
+
+  shuffle_chests: all
+  shuffle_kokiri_sword: true
+  early_kokiri_sword: local

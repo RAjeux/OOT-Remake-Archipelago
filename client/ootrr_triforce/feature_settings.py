@@ -126,9 +126,12 @@ DIFFICULTY_SPECS = (
         ("volvagia_roams", "Add an optional Volvagia encounter to adult Hyrule Field, without progression rewards or replacing the Fire Temple boss. Known upstream limitation: its death sequence can freeze."),
         ("mega_like_likes", "Add three tougher Like Likes in the Deku Tree meadow, with three times the health and a longer grip. They can steal any shield, including the Mirror Shield; defeating one returns a missing shield."),
         ("random_fuses", "Give each bomb a fuse of 1-4 seconds, each Bombchu 3.5-5.25 seconds and each lit Deku Stick 10-24 seconds. Bomb flowers and enemy explosives are unchanged."),
-        ("enemy_randomizer", "Replace supported ordinary enemy spawns, in child and adult areas, with types that can be defeated using a sword. This adds no equipment requirement. AP check actors, Gold Skulltulas, bosses and merchants stay unchanged."),
+        ("enemy_randomizer", "Replace every compatible ordinary enemy in child and adult areas. Replacements can be defeated with a sword. Bosses, scripted fights, progression sources and Archipelago checks keep their original actors."),
         ("enemy_sizes_health", "Scale enemy health with its randomized size. Enemy health percentage still applies separately."),
     )),
+    dict(id="enemy_randomizer_mode", kind="choice", default="per_spawn", choices=("per_spawn", "by_type", "on_respawn"),
+         description="Use a seeded replacement per spawn point (per_spawn), one per original species worldwide (by_type), or change again on each compatible respawn (on_respawn). The last mode needs a rebuilt Triforce host and at least two compatible types loaded in that area.",
+         group="Difficulty", label="Enemy randomization mode"),
     dict(id="enemy_sizes", kind="choice", default="off", choices=("off", "mild", "wild"),
          description="Keep enemy sizes, use 0.75-1.5 times size, or 0.5-2.5 times size at supported ordinary spawns. Bosses and scripted enemies are excluded and cramped areas are capped. Known upstream limitation: the game can ignore placement-only size edits.",
          group="Difficulty", label="Random enemy sizes"),
@@ -196,6 +199,11 @@ def feature_config(options):
     selected = {name: copy.deepcopy(options.get(name, spec["default"]))
                 for name, spec in FEATURE_BY_ID.items()
                 if options.get(name, spec["default"]) != spec["default"]}
+    # Older player files with just the toggle keep their original 80% roll.
+    if selected.get("enemy_randomizer"):
+        selected.setdefault("enemy_randomizer_mode", FEATURE_BY_ID["enemy_randomizer_mode"]["default"])
+    else:
+        selected.pop("enemy_randomizer_mode", None)
     if options.get("bridge") == "medallions":
         selected.update(bridge="medallions", bridge_medallions=options.get("bridge_medallions", 6))
     if options.get("shuffle_ganon_bosskey") == "lacs_medallions":
@@ -242,4 +250,6 @@ def read_features(value):
         if not valid:
             raise ValueError("Unsupported Archipelago feature setting: " + str(name))
         result[name] = copy.deepcopy(setting)
+    if "enemy_randomizer_mode" in result and not result.get("enemy_randomizer"):
+        raise ValueError("enemy_randomizer_mode requires enemy_randomizer.")
     return dict(schema=SCHEMA, settings=result)

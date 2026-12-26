@@ -26,8 +26,9 @@ from .save_bridge import atomic, exclusive, history_cursor, write_json
 
 
 # Shop selection identities and presentation transforms must be regenerated
-# alongside the earlier NPC handover, menu and opening repairs.
-PREPARED_RESOURCE_REVISION = 15
+# alongside the NPC handover, menu, opening, fish entrance, Goron cell,
+# Lake Hylia pickup and one-time Gerudo rescue repairs.
+PREPARED_RESOURCE_REVISION = 18
 PREPARED_RESOURCE_MARKER = Path("Archipelago/prepared-v1.json")
 
 
@@ -686,6 +687,7 @@ def _install(request, progress, cancel, base, diagnostic):
 def launch(result):
     """Launch the selected host normally, preserving keyboard and controller input."""
     from .app_runtime import spawn_process
+    from .poptracker_launcher import resume_bridge
     game = _folder(result["game"])
     host = _host(result.get("host"))
     romfs = Path(result.get("romfs") or game / "romfs").resolve()
@@ -716,4 +718,5 @@ def launch(result):
             write_json(Path(result["app_base"]) / "desktop-host.json", dict(host=host))
         except OSError:
             pass
+    resume_bridge(profile.parent)
     return process

@@ -15,6 +15,7 @@ def tracker_files(root):
     files.update({'tools/' + name: root / 'tools' / name for name in TOOLS})
     # These are reviewed source identifiers and code, never extracted game data.
     for name in ('moteur/ootrr-ap/data/locations.json', 'moteur/ootrr-ap/data/tracker_targets.json',
-                 'client/ootrr_triforce/catalog.py', 'client/ootrr_triforce/network_sources.json'):
+                 'client/ootrr_triforce/catalog.py', 'client/ootrr_triforce/network_sources.json',
+                 'client/ootrr_triforce/additional_sources.json'):
         files[name] = root / name
     return files

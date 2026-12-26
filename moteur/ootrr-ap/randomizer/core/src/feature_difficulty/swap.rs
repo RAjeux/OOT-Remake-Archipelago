@@ -13,6 +13,9 @@ use crate::romfs::Romfs;
 use crate::staging::{Out, BANC_DICT};
 use crate::zs;
 
+mod seeded;
+pub use seeded::{Mode, RESPAWNS};
+
 pub const SALT: &str = "enemy-randomizer";
 pub const SCENES: &str = "Banc/";
 pub const CHILD_SUFFIX: &str = "_Child";
@@ -316,6 +319,11 @@ pub fn made_with(rf: &mut Romfs, have: Have, seed: &str, share: u64) -> Res<Vec<
 
 pub fn made_protected(rf: &mut Romfs, have: Have, seed: &str, share: u64,
                       protected: &BTreeMap<String, Set<u64>>) -> Res<Vec<(Out, Vec<Swap>)>> {
+    build(rf, have, seed, share, protected, Mode::Legacy)
+}
+
+fn build(rf: &mut Romfs, have: Have, seed: &str, share: u64,
+         protected: &BTreeMap<String, Set<u64>>, mode: Mode) -> Res<Vec<(Out, Vec<Swap>)>> {
     let mut seen: Map<u64, u32> = Map::new();
     let mut by: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut vans: BTreeMap<String, Vec<Node>> = BTreeMap::new();
@@ -330,12 +338,16 @@ pub fn made_protected(rf: &mut Romfs, have: Have, seed: &str, share: u64,
         };
         let v: Byml = rf.read_byml(&f)?;
         vans.entry(m.clone()).or_default().extend(v.root.get("Actors").and_then(|l| l.as_arr()).unwrap_or(&[]).iter().cloned());
-        if horde::wanted(&m) {
+        if mode != Mode::Legacy || horde::wanted(&m) {
             by.entry(m).or_default().push(f);
         }
     }
     let every: Vec<Node> = vans.values().flatten().cloned().collect();
     let all: BTreeMap<&'static str, Vec<(String, Node)>> = loose(donors(&every, &seen));
+    if mode != Mode::Legacy {
+        let planner = seeded::Planner::new(mode, seed, &seen, protected, all, &every);
+        return planner.make(rf, have, &by, &vans);
+    }
     let mut out: Vec<(Out, Vec<Swap>)> = Vec::new();
     for (map, fs) in &by {
         let van: &[Node] = vans.get(map).map(|v| v.as_slice()).unwrap_or(&[]);
@@ -386,8 +398,16 @@ pub fn stage(rf: &mut Romfs, have: Have, seed: &str, notes: &mut Vec<String>) ->
 
 pub fn stage_protected(rf: &mut Romfs, have: Have, seed: &str, notes: &mut Vec<String>,
                        protected: &BTreeMap<String, Set<u64>>) -> Res<Vec<Out>> {
-    let all = made_protected(rf, have, seed, SHARE, protected)?;
+    stage_mode(rf, have, seed, notes, protected, Mode::Legacy)
+}
+
+pub fn stage_mode(rf: &mut Romfs, have: Have, seed: &str, notes: &mut Vec<String>,
+                  protected: &BTreeMap<String, Set<u64>>, mode: Mode) -> Res<Vec<Out>> {
+    let all = build(rf, have, seed, SHARE, protected, mode)?;
     notes.push(summary(&all));
+    if let Some((file, _)) = all.iter().find(|(o, _)| o.path == RESPAWNS) {
+        notes.push(format!("Enemy respawn rotation: {} placements.", file.z.iter().filter(|&&b| b == b'\n').count()));
+    }
     Ok(all.into_iter().map(|x| x.0).collect())
 }
 
@@ -664,6 +684,81 @@ mod tests {
 
     fn none(_p: &str) -> Option<Vec<u8>> {
         None
+    }
+
+    #[test]
+    fn by_type_is_world_wide_and_protected_sources_never_participate() {
+        let mut field = many(14, "Enemy_ReDead", None, 0.0);
+        let mut dungeon = many(6, "Enemy_ReDead", Some(3), 0.0);
+        for (i, a) in dungeon.iter_mut().enumerate() {
+            *a = foe("Enemy_ReDead", 1000 + i as u64, P, Some(3), Vec::new());
+        }
+        field.extend(others());
+        let vans = BTreeMap::from([("Field".to_string(), field), ("Dungeon".to_string(), dungeon)]);
+        let by = BTreeMap::from([("Field".to_string(), vec!["a".to_string()]), ("Dungeon".to_string(), vec!["b".to_string()])]);
+        let all: Vec<_> = vans.values().flatten().cloned().collect();
+        let refs = seen(&all);
+        let protected = BTreeMap::from([("b".to_string(), Set::from([1000]))]);
+        let planner = seeded::Planner::new(Mode::ByType, "AP-A", &refs, &protected, loose(donors(&all, &refs)), &all);
+        let choices = planner.species(&by, &vans);
+        let replacement = choices["Enemy_ReDead"];
+        assert_ne!(replacement, "Enemy_ReDead");
+        for (map, list) in &vans {
+            let g = planner.map_guard(map, &by[map], list);
+            for a in list.iter().filter(|a| gyaml(a) == "Enemy_ReDead") {
+                if hash_of(a) == Some(1000) {
+                    assert!(planner.eligible(map, a, &g).is_none());
+                } else {
+                    let from = planner.eligible(map, a, &g).unwrap();
+                    assert!(planner.choices(map, from, &g).iter().any(|to| to.gyaml == replacement));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn game_seeded_modes_cover_compatible_spawns_and_rotate_loaded_variants() {
+        let Some(root) = dump() else { return; };
+        let mut rf = Romfs::open(&root).unwrap();
+        let mut run = |seed, mode| {
+            let all = build(&mut rf, &none, seed, SHARE, &BTreeMap::new(), mode).unwrap();
+            let swaps: BTreeMap<_, _> = all.iter().flat_map(|(_, ss)| ss.iter().cloned()).map(|s| (s.hash, s)).collect();
+            assert_eq!(swaps.len(), all.iter().map(|(_, ss)| ss.len()).sum::<usize>());
+            assert!(swaps.len() > 150);
+            assert!(swaps.values().all(|s| s.from != s.to && beat(&s.to) == Beat::Blade));
+            let lines = all.iter().find(|(file, _)| file.path == RESPAWNS)
+                .map(|(file, _)| std::str::from_utf8(&file.z).unwrap()).unwrap_or("");
+            assert_eq!(!lines.is_empty(), mode == Mode::OnRespawn);
+            for line in lines.lines() {
+                let mut fields = line.split(' ');
+                let id = fields.next().unwrap().parse::<u64>().unwrap();
+                let s = &swaps[&id];
+                let kinds: Vec<_> = fields.collect();
+                assert_eq!(kinds[0], s.to);
+                assert!((2..=8).contains(&kinds.len()));
+                assert_eq!(kinds.iter().collect::<Set<_>>().len(), kinds.len());
+                for kind in kinds {
+                    assert_ne!(kind, s.from);
+                    assert!(swaps.values().any(|v| v.map == s.map && v.to == kind));
+                }
+            }
+            eprintln!("{mode:?} {seed}: {} placements, {} maps, {} native rotations",
+                      swaps.len(), per_map(&all).len(), lines.lines().count());
+            swaps
+        };
+        let first = run("AP-A", Mode::PerSpawn);
+        assert_eq!(first, run("AP-A", Mode::OnRespawn));
+        let second = run("AP-B", Mode::PerSpawn);
+        let changed = first.iter().filter(|(h, s)| second[h].to != s.to).count();
+        eprintln!("Changed across seeds: {changed}/{}", first.len());
+        assert!(changed > first.len() / 2);
+        let types = run("AP-A", Mode::ByType);
+        let mut species = BTreeMap::new();
+        for s in types.values() {
+            assert_eq!(species.entry(&s.from).or_insert(&s.to), &&s.to);
+        }
+        assert!(first.values().filter(|s| s.from == "Enemy_ReDead").map(|s| &s.to).collect::<Set<_>>().len() > 1);
+        assert!(types.values().any(|s| s.from == "Enemy_ReDead"));
     }
 
     #[test]

@@ -20,11 +20,18 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 ASPECT = 2000 / 1440
 GRID_W, GRID_H = 100, 72
-VERSION = 1
+VERSION = 2
+# The scrub stands underground, offset from the hole on the surface map.
+# Each age has its own HidingHole_FieldEntranceGo for the same AP check.
+FIELD_SCRUB_ENTRANCES = {
+    ("HyruleField_Child", "10364468093017215295"): "7531871516513968842",
+    ("HyruleField_Adult", "1888007325063123154"): "14026572260168065670",
+}
 CAPTURE = "Game/MapCaptureInfo/MapCaptureInfo.game__MapCaptureInfo.bgyml"
 MENU = "Game/MapMenuInfo/MapMenuInfo.game__ui__MapMenuInfo.bgyml"
 PARAM = "Banc/BancBasedResource/MapParam.byml.zs"
 SOURCE = ROOT / "client/ootrr_triforce/network_sources.json"
+ADDITIONAL_SOURCE = ROOT / "client/ootrr_triforce/additional_sources.json"
 TARGETS = ROOT / "moteur/ootrr-ap/data/tracker_targets.json"
 ASTC_BLOCKS = [(4, 4), (5, 4), (5, 5), (6, 5), (6, 6), (8, 5),
                (8, 6), (8, 8), (10, 5), (10, 6), (10, 8), (10, 10),
@@ -250,8 +257,10 @@ def extract(game, cache, *, native_art=True, refresh=False):
     if not (game / MENU).is_file():
         raise ValueError(f"Extracted game has no {MENU}: {game}")
     bancs = sorted((game / "Banc").rglob("*.bcett.byml.zs"))
-    signature = hashlib.sha256()
-    for p in [Path(__file__), SOURCE, TARGETS, *(game / x for x in (CAPTURE, MENU, PARAM)), *bancs]:
+    signature = hashlib.sha256(f"map-data-v{VERSION}\n".encode())
+    for catalogue in (SOURCE, ADDITIONAL_SOURCE, TARGETS):
+        signature.update(hashlib.sha256(catalogue.read_bytes()).digest())
+    for p in [Path(__file__), *(game / x for x in (CAPTURE, MENU, PARAM)), *bancs]:
         st = p.stat()
         signature.update(f"{p}:{st.st_size}:{st.st_mtime_ns}\n".encode("utf-8"))
     digest = signature.hexdigest()
@@ -261,8 +270,8 @@ def extract(game, cache, *, native_art=True, refresh=False):
         art_ok = (not native_art or (not prior.get("art_errors") and
                   all(Path(p).is_file() for m in prior.get("maps", [])
                       for p in m.get("art", []) if p)))
-        if (prior.get("signature") == digest and prior.get("native_art") == native_art
-                and art_ok):
+        if (prior.get("format") == VERSION and prior.get("signature") == digest
+                and prior.get("native_art") == native_art and art_ok):
             return prior
     codec = _codec(game)
     captures = _read(game, codec, CAPTURE)["MapCaptureParamArray"]
@@ -289,6 +298,10 @@ def extract(game, cache, *, native_art=True, refresh=False):
                 texture=(row.get("TextureName", []) + [None] * 3)[j], art=[], shapes=[],
                 calibration="native")
     sources = json.loads(SOURCE.read_text(encoding="utf-8"))["sources"]
+    additions = json.loads(ADDITIONAL_SOURCE.read_text(encoding="utf-8"))["sources"]
+    if sources.keys() & additions.keys():
+        raise ValueError("Duplicate location in additional tracker sources")
+    sources.update(additions)
     from ootrr_triforce.catalog import LOCATION_IDS
     for name in LOCATION_IDS:
         sources.setdefault(name, {})
@@ -316,6 +329,8 @@ def extract(game, cache, *, native_art=True, refresh=False):
                 continue
             spot = {"map": map_id, "pos": pos, "file": relative,
                     "actor": str(actor.get("Hash", "")), "gyaml": actor.get("Gyaml", "")}
+            if spot["gyaml"] == "DestinationAnchor":
+                spot["name"] = actor.get("Name")
             every[map_id].append(spot)
             by_file_hash[relative, spot["actor"]] = spot
             by_scene_hash[scene, spot["actor"]].append(spot)
@@ -414,6 +429,11 @@ def extract(game, cache, *, native_art=True, refresh=False):
                 resolved.extend((spot, None, "flow_actor") for spot in by_actor.get(actor, []))
         pins, seen = [], set()
         for spot, room, provenance in resolved:
+            if name == "HF Deku Scrub Grotto" and spot["gyaml"] == "Enemy_Scrub_Business":
+                anchor = FIELD_SCRUB_ENTRANCES.get((spot["map"], spot["actor"]))
+                entrance = by_file_hash.get((spot["file"], anchor))
+                if entrance and entrance.get("name") == "HidingHole_FieldEntranceGo":
+                    spot, room, provenance = entrance, None, "grotto_entrance"
             p = pin(spot, room, provenance)
             key = p["map"], tuple(p["pos"])
             if key not in seen:

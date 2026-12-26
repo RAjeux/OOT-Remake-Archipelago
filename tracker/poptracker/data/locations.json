@@ -13853,6 +13853,28 @@
             "visibility_rules": [
               "$ootrr_visible|7311454"
             ]
+          },
+          {
+            "name": "Bottom of the Well Underwater Left Chest",
+            "item_count": 1,
+            "clear_as_group": false,
+            "access_rules": [
+              "^$ootrr_access|7312352"
+            ],
+            "visibility_rules": [
+              "$ootrr_visible|7312352"
+            ]
+          },
+          {
+            "name": "Coffre immergé près de la cage (local, hors AP)",
+            "item_count": 1,
+            "clear_as_group": false,
+            "access_rules": [
+              "^$ootrr_well_local_access"
+            ],
+            "visibility_rules": [
+              "$ootrr_well_local_visible"
+            ]
           }
         ]
       },
@@ -14359,6 +14381,9 @@
             "ref": "Fond du Puits/Coffres/Bottom of the Well Lens of Truth Chest"
           },
           {
+            "ref": "Fond du Puits/Coffres/Bottom of the Well Underwater Left Chest"
+          },
+          {
             "ref": "Fond du Puits/Contenants et décor/Bottom of the Well Basement Pot 10"
           },
           {
@@ -14523,6 +14548,12 @@
           },
           {
             "ref": "Fond du Puits/Coffres/Bottom of the Well Lens of Truth Chest"
+          },
+          {
+            "ref": "Fond du Puits/Coffres/Bottom of the Well Underwater Left Chest"
+          },
+          {
+            "ref": "Fond du Puits/Coffres/Coffre immergé près de la cage (local, hors AP)"
           }
         ]
       },

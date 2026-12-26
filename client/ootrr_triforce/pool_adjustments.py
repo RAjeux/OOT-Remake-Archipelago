@@ -13,6 +13,12 @@ def eligible_filler(item, progression):
 
 def starting_pool(moved, options):
     rewards = dict(moved)
+    if options.get("open_kakariko") == "open":
+        # The portable donor can put the letter anywhere. Keep its original
+        # source for construction and replace only the AP copy.
+        for name, item in moved.items():
+            if item == "Zeldas Letter":
+                rewards[name] = FILLER
     if options.get("starting_bunny_hood"):
         for name in sorted(rewards):
             if rewards[name] == "Bunny Hood":
@@ -55,10 +61,13 @@ def from_manifest(data):
            for name, value in replacements.items()):
         raise ValueError("Invalid AP pool replacement item.")
     actual = dict(moved, **replacements)
-    baseline = starting_pool(moved, options)
+    # Native opening settings live in the seed, outside the feature options.
+    # Old rooms have no skip marker and keep their original letter placements.
+    skipped = (data.get("access_logic") or {}).get("skipped_letters", [])
+    baseline = starting_pool(moved, dict(options, open_kakariko="open" if "Zeldas Letter" in skipped else "closed"))
     if not options.get("shuffle_ice_traps"):
         if actual != baseline:
-            raise ValueError("AP pool substitutions differ from the starting equipment.")
+            raise ValueError("AP pool substitutions differ from the starting equipment or open passages.")
         return actual
     from .access_logic import validate
     graph = validate(data.get("access_logic"))

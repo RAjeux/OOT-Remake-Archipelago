@@ -94,6 +94,29 @@ class SettingsWindowTests(unittest.TestCase):
     def set_choice(self, name, value):
         self.editor.variables[name].set(choice_label(name, value, self.editor.language))
 
+    def test_early_sword_follows_shuffle_and_exports_separate_item_choices(self):
+        result = []
+        editor = self.open(language="fr", on_apply=result.append)
+        sword = editor.controls["early_kokiri_sword"]
+        self.assertEqual(str(sword.cget("state")), "disabled")
+        self.assertEqual(str(editor.controls["early_bottle"].cget("state")), "disabled")
+        self.set_choice("shuffle_rewards", "supported")
+        self.assertEqual(str(editor.controls["early_bottle"].cget("state")), "readonly")
+        editor.variables["shuffle_kokiri_sword"].set(True)
+        self.assertEqual(str(sword.cget("state")), "readonly")
+        self.set_choice("early_kokiri_sword", "local")
+        self.set_choice("early_hookshot", "global")
+        editor.variables["hint_early_items"].set(True)
+        self.set_choice("shuffle_chests", "dungeons")
+        self.assertEqual(str(sword.cget("state")), "disabled")
+        self.set_choice("shuffle_chests", "all")
+        editor.apply()
+        exported = parsed_values(yaml_content("Link", result[0], "fr"))
+        self.assertTrue(exported["shuffle_kokiri_sword"])
+        self.assertEqual(exported["early_kokiri_sword"], "local")
+        self.assertEqual(exported["early_hookshot"], "global")
+        self.assertTrue(exported["hint_early_items"])
+
     def test_actual_controls_apply_typed_values_and_disable_dependent_fields(self):
         result = []
         editor = self.open(language="fr", on_apply=result.append)

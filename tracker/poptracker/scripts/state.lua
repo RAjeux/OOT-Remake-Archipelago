@@ -42,7 +42,8 @@ end
 
 function S.checked(id)
     if S.local_state then
-        return S.local_state.checked[id] == true or (S.ap_matches_local() and S.ap.checked[id] == true)
+        return S.local_state.checked[id] == true or (S.local_state.marked or {})[id] == true
+            or (S.ap_matches_local() and S.ap.checked[id] == true)
     end
     if S.ap.checked[id] then return true end
     return H.location_checked(id)
@@ -107,10 +108,37 @@ function ootrr_access(raw_id)
     return S.access_id(tonumber(raw_id))
 end
 
+-- Older rooms left this submerged chest vanilla. Its own section follows
+-- the save, without masquerading as an AP location or changing room totals.
+function ootrr_well_local_visible()
+    Tracker:ProviderCountForCode("ootrr_refresh")
+    local well = S.local_state and S.local_state.local_well
+    if not well or S.enabled(OOTRR_DATA.well_side_id) or S.age() == "adult" then return false end
+    if well.checked then return S.options.show_completed end
+    return not S.options.reachable_only or not S.healthy() or well.reachable == true
+end
+
+function ootrr_well_local_access()
+    if not ootrr_well_local_visible() then return AccessibilityLevel.None end
+    local well = S.local_state.local_well
+    if well.checked then return AccessibilityLevel.Cleared end
+    if not S.healthy() or well.reachable == nil then return AccessibilityLevel.Inspect end
+    return well.reachable and AccessibilityLevel.Normal or AccessibilityLevel.None
+end
+
+local function update_well_section(well)
+    if not OOTRR_DATA.local_well then return end
+    local section = H.object(OOTRR_DATA.local_well)
+    if not section then return end
+    local available = well and well.checked and 0 or section.ChestCount
+    if section.AvailableChestCount ~= available then section.AvailableChestCount = available end
+end
+
 function S.reset_objects()
     H.batch(function()
         for id in pairs(OOTRR_DATA.items) do H.set_item(id, 0) end
         for id in pairs(OOTRR_DATA.locations) do H.set_location(id, false) end
+        update_well_section(nil)
     end)
 end
 
@@ -147,7 +175,7 @@ function S.snapshot(store)
         caption = H.text(read("ootrr_saved_at"), H.text(read("ootrr_caption"))), hearts = tonumber(read("ootrr_hearts")),
         entrances = type(read("ootrr_entrances")) == "table" and read("ootrr_entrances") or {},
         rupees = H.number(read("ootrr_rupees")), items = {}, checked = {}, enabled = {},
-        child = {}, adult = {}, visited = {}
+        child = {}, adult = {}, visited = {}, marked = {}
     }
     -- Read into a draft first: a malformed update cannot leave half a new room.
     for id in pairs(OOTRR_DATA.items) do draft.items[id] = H.number(read("ootrr_item_" .. id)) end
@@ -155,10 +183,15 @@ function S.snapshot(store)
         draft.enabled[id] = H.boolean(read("ootrr_enabled_" .. id))
         if draft.enabled[id] then
             draft.checked[id] = H.boolean(read("ootrr_location_" .. id))
+            draft.marked[id] = H.boolean(read("ootrr_marked_" .. id))
             draft.child[id] = H.optional_boolean(read("ootrr_reach_child_" .. id))
             draft.adult[id] = H.optional_boolean(read("ootrr_reach_adult_" .. id))
             draft.visited[id] = H.boolean(read("ootrr_visited_" .. id))
         end
+    end
+    local well = read("ootrr_local_well")
+    if type(well) == "table" and well.checked ~= nil and not draft.enabled[OOTRR_DATA.well_side_id] then
+        draft.local_well = {checked = H.boolean(well.checked), reachable = H.optional_boolean(well.reachable)}
     end
     S.local_state = draft
     S.since_snapshot = 0
@@ -166,6 +199,7 @@ function S.snapshot(store)
     H.batch(function()
         for id, count in pairs(draft.items) do H.set_item(id, count) end
         for id in pairs(OOTRR_DATA.locations) do H.set_location(id, S.checked(id)) end
+        update_well_section(draft.local_well)
         S.bump()
     end)
     S.focus_region()
@@ -239,7 +273,8 @@ end
 function S.regional_counts()
     if S.cached_regions and not S.dirty then return S.cached_regions, S.cached_totals end
     local result = {}
-    local totals = {selected_room = 0, room_done = 0, visible = 0, done = 0, remaining = 0, reachable = 0}
+    local totals = {selected_room = 0, room_done = 0, visible = 0, done = 0, remaining = 0, reachable = 0,
+                    ap_done = 0, marked_done = 0}
     for _, region in ipairs(OOTRR_DATA.regions or {}) do
         result[region.id] = {selected_room = 0, visible = 0, done = 0, remaining = 0, hidden = 0,
                              room_done = 0, reachable = 0}
@@ -253,6 +288,10 @@ function S.regional_counts()
             -- canonical sector's reference list. Global totals count it once.
             totals.selected_room = totals.selected_room + 1
             if checked then totals.room_done = totals.room_done + 1 end
+            local confirmed = (S.local_state and S.local_state.checked[id] == true)
+                or ((not S.local_state or S.ap_matches_local()) and S.ap.checked[id] == true)
+            if confirmed then totals.ap_done = totals.ap_done + 1
+            elseif checked and S.local_state then totals.marked_done = totals.marked_done + 1 end
             if visible then
                 totals.visible = totals.visible + 1
                 if checked then totals.done = totals.done + 1
@@ -339,8 +378,15 @@ function S.refresh()
     end
     local room_total, room_done = totals.selected_room, totals.room_done
     local count_text = string.format("Partie : %d / %d · %d restants", room_done, room_total, room_total - room_done)
+    if totals.marked_done > 0 then
+        count_text = string.format("AP : %d / %d · %d faits déclarés", totals.ap_done, room_total, totals.marked_done)
+    end
     if not S.local_state and S.ap.enabled == nil then count_text = "Catalogue manuel : " .. room_total .. " checks" end
     H.overlay(S.labels.count, count_text, "#E8E8D6")
+    if S.labels.count then
+        S.labels.count.Name = string.format("Checks confirmés par AP ou la sauvegarde : %d / %d\nFaits déclarés : %d (suivi local, sans validation Archipelago)",
+                                           totals.ap_done, room_total, totals.marked_done)
+    end
     if S.healthy() then
         H.overlay(S.labels.logic, string.format("Vue : %d · %d accessibles · %d rubis", total, reachable, S.local_state.rupees), "#7BE3B0")
     else H.overlay(S.labels.logic, "Vue : " .. total .. " · accès à confirmer", "#95C6F0") end

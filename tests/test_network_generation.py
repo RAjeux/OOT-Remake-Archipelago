@@ -37,15 +37,21 @@ def digest(path):
 
 
 def read_multidata(archive):
-    """Read only the two data types allowed in our own AP-generated room."""
+    """Read only the slot and hint types allowed in our own AP-generated room."""
     slot = namedtuple("NetworkSlot", "name game type group_members")
     slot_type = IntEnum("SlotType", {"spectator": 0, "player": 1, "group": 2})
+    hint = namedtuple("Hint", "receiving_player finding_player location item found entrance item_flags status")
+    hint_status = IntEnum("HintStatus", {"unspecified": 0, "no_priority": 10, "avoid": 20, "priority": 30, "found": 40})
     class DataReader(pickle.Unpickler):
         def find_class(self, module, name):
             if module == "NetUtils" and name == "NetworkSlot":
                 return slot
             if module == "NetUtils" and name == "SlotType":
                 return slot_type
+            if module == "NetUtils" and name == "Hint":
+                return hint
+            if module == "NetUtils" and name == "HintStatus":
+                return hint_status
             raise ValueError("Unexpected AP room data type: " + module + "." + name)
     raw = archive.read(next(name for name in archive.namelist() if name.endswith(".archipelago")))
     assert raw[0] == 3, "Unexpected AP multidata version"
@@ -102,7 +108,7 @@ def broad_values():
     values.update(shuffle_chests="all", shuffle_shops="random", shuffle_skulltulas="matched",
                   shuffle_pots="all", shuffle_crates="all", shuffle_rocks="all", shuffle_grass="all",
                   shuffle_beehives=True, shuffle_freestanding_items="all", shuffle_rewards="supported",
-                  shuffle_rewards_extra=True, shuffle_boss_hearts=True, shuffle_songs="anywhere",
+                  shuffle_rewards_extra=True, shuffle_gerudo_card=True, shuffle_boss_hearts=True, shuffle_songs="anywhere",
                   shuffle_potion_shop=True, adult_trade_shuffle=True, shuffle_scrubs_a=True,
                   shuffle_scrubs_b=True, shuffle_cows=True, shuffle_treasure_reward=True,
                   shuffle_dungeon_rewards="anywhere", shuffle_frog_songs=True,
@@ -150,6 +156,48 @@ def probe_engine(engine, output, *, seed="AP-NETWORK-AUDIT", broad=True):
             "missing_proof": missing, "donor_wave_only_missing": sorted(sources.keys() - proven),
             "native_access_graph_victory": graph_won, "unsupported_items": unsupported,
             "unresolved_dungeon_items": no_dungeon, "optional": result.get("optional_sources", {})}
+
+
+def check_early_items(multidata, player, access_models, settings):
+    """Check final item ownership and reachability, including other games' first spheres."""
+    from ootrr_triforce.catalog import ITEM_IDS, LOCATION_IDS
+    from ootrr_triforce.settings import EARLY_ITEMS
+    requested = {name: settings[key] for key, name in EARLY_ITEMS.items()
+                 if settings.get(key) in {"local", "global"}}
+    if not requested:
+        return {}
+    assert player in access_models, "Early placement tests require the player's native access graph"
+    native = access_models[player].world
+    starting = {native.items[index] for index, count in native.start if count}
+    initial = {slot: {LOCATION_IDS[name] for name in access.sweep({}).reach}
+               for slot, access in access_models.items()}
+    early = defaultdict(set)
+    for source, addresses in multidata["spheres"][0].items():
+        for address in addresses:
+            code, recipient, _flags = multidata["locations"][source][address]
+            if recipient == player and (source not in initial or address in initial[source]):
+                early[code].add((source, address))
+    sources = {}
+    for item, mode in requested.items():
+        code = ITEM_IDS[item]
+        hints = [hint for hint in multidata["precollected_hints"][player]
+                 if hint.receiving_player == player and hint.item == code]
+        if item in starting:
+            assert not hints, (player, item, "starting equipment should not generate an early hint")
+            continue
+        matches = {(source, address) for source, address in early[code]
+                   if (mode != "local" or source == player)
+                   and (item not in settings.get("non_local_items", ()) or source != player)}
+        assert matches, (player, item, mode, "missing from the requested starting sphere")
+        if settings.get("hint_early_items"):
+            assert len(hints) == 1, (player, item, "expected exactly one early hint", hints)
+            hint = hints[0]
+            assert hint.status == 0, (item, hint, "expected a location hint")
+            assert (hint.finding_player, hint.location) in matches, (item, hint, "wrong copy hinted")
+            assert hint in multidata["precollected_hints"][hint.finding_player]
+            matches = {(hint.finding_player, hint.location)}
+        sources[item] = sorted({multidata["slot_info"][source].name for source, _ in matches})
+    return sources
 
 
 def check_room(archive_path, player_names, candidate=None, settings_by_slot=None):
@@ -210,6 +258,22 @@ def check_room(archive_path, player_names, candidate=None, settings_by_slot=None
             original["Master Sword"] += 1
         assert Counter(manifest["moved"].values()) == original
         pool = manifest_pool(manifest)
+        if settings_by_slot and manifest.get("features") is not None:
+            selected = settings_by_slot[slot]
+            card = (selected["shuffle_gerudo_card"] and selected["gerudo_fortress"] != "open"
+                    and "gerudo_card" not in selected["starting_items"])
+            assert ("Hideout Gerudo Membership Card" in descriptors) == card
+            assert list(pool.values()).count("Gerudo Membership Card") == int(card)
+            lake = (selected["shuffle_rewards"] == "supported" or selected["zora_fountain"] == "open"
+                    or selected["shuffle_freestanding_items"] in {"all", "overworld"})
+            assert ("LH Underwater Item" in descriptors) == lake
+            if lake:
+                bottle = "Bottle" if selected["zora_fountain"] == "open" else "Rutos Letter"
+                assert descriptors["LH Underwater Item"]["generated_item"] == bottle
+            if selected["open_kakariko"] == "open":
+                assert "Zeldas Letter" not in pool.values()
+            if selected["zora_fountain"] == "open":
+                assert "Rutos Letter" not in pool.values()
         expected_pools[manifest["player"]] = Counter(pool.values())
         if "access_logic" in manifest:
             access = AccessLogic(manifest["access_logic"], master_sword=manifest.get("shuffle_master_sword", False))
@@ -300,6 +364,10 @@ def check_room(archive_path, player_names, candidate=None, settings_by_slot=None
                         "pool_substitutions": len(manifest.get("pool_substitutions", {})),
                         "planned_local_placements": len((manifest.get("features") or {}).get("settings", {}).get("item_plando", {})),
                         "unsafe_sources_filler_only": protected_count[manifest["player"]]})
+        if settings_by_slot:
+            early = check_early_items(multidata, manifest["player"], access_models, settings_by_slot[slot])
+            if early:
+                results[-1]["early_item_sources"] = early
     assert "Playthrough:" in spoiler, "Official generation must calculate a playthrough."
     if len(player_names) > 1:
         for result in results:
@@ -316,13 +384,17 @@ def run_case(host, case, seed, broad=False, mixed=False, overrides=None, extra_p
     if overrides:
         from ootrr_triforce.settings import default_options
         values = dict(values or default_options(), **overrides)
+    def zelda_yaml(slot):
+        options = dict(values or {})
+        non_local = options.pop("non_local_items", ())
+        return yaml_content(slot, options) + ("  non_local_items: " + json.dumps(non_local) + "\n" if non_local else "")
     slots = ["AuditZelda"]
     zelda_slots = set(slots)
-    (case / "players/AuditZelda.yaml").write_text(yaml_content("AuditZelda", values), encoding="utf-8")
+    (case / "players/AuditZelda.yaml").write_text(zelda_yaml("AuditZelda"), encoding="utf-8")
     if mixed:
         slots += ["AuditZeldaTwo", "AuditFriend"]
         zelda_slots.add("AuditZeldaTwo")
-        (case / "players/AuditZeldaTwo.yaml").write_text(yaml_content("AuditZeldaTwo", values), encoding="utf-8")
+        (case / "players/AuditZeldaTwo.yaml").write_text(zelda_yaml("AuditZeldaTwo"), encoding="utf-8")
         (case / "players/AuditFriend.yaml").write_text(
             "name: AuditFriend\ngame: Dark Souls III\nDark Souls III:\n  accessibility: full\n", encoding="utf-8")
     for player in extra_players or ():
@@ -364,8 +436,10 @@ def main():
     parser.add_argument("--ap-root", required=True, type=Path, help="Your Windows Archipelago 0.6.8 installation (read-only).")
     parser.add_argument("--dependencies", required=True, type=Path, help="Private snapshot created by tools/prepare_ap_test_env.py.")
     parser.add_argument("--output-root", required=True, type=Path, help="Fresh result directory below build/.")
-    parser.add_argument("--quick", action="store_true", help="Only the baseline single-player room.")
+    parser.add_argument("--quick", action="store_true", help="Skip the usual extra rooms, keeping the baseline and any explicitly requested cases.")
     parser.add_argument("--restricted", action="store_true", help="Also test song-only, end-of-dungeon and LACS restrictions together in a three-player room.")
+    parser.add_argument("--early", action="store_true", help="Also test early local and global placements and their hints in solo and mixed rooms.")
+    parser.add_argument("--encounters", action="store_true", help="Also check enemy modes, skipped letters and the standalone card in solo and mixed rooms.")
     parser.add_argument("--engine", type=Path, help="Stage this built engine only inside the private APWorld.")
     args = parser.parse_args()
     protected = [*args.ap_root.joinpath("custom_worlds").rglob("*"),
@@ -381,6 +455,30 @@ def main():
         cases.append(("restricted-mixed", 202611250105, True, True,
                       {"shuffle_songs": "own", "shuffle_dungeon_rewards": "dungeons",
                        "shuffle_ganon_bosskey": "lacs_dungeons", "lacs_rewards": 6}))
+    if args.early:
+        from ootrr_triforce.settings import EARLY_ITEMS
+        early = dict(shuffle_kokiri_sword=True, early_kokiri_sword="local", early_hookshot="local",
+                     early_bomb_bag="global", hint_early_items=True)
+        cases += [("early-solo", 202611250106, False, False, early),
+                  ("early-mixed", 202611250107, False, True,
+                   dict(early, early_kokiri_sword="global", non_local_items=["Kokiri Sword"])),
+                  ("early-starting", 202611250108, False, False,
+                   dict(early, starting_items=["kokiri_sword"], item_plando={"KF Midos Top Left Chest": "Bomb Bag"})),
+                  ("early-all", 202611250109, False, False,
+                   dict(early, **dict.fromkeys(EARLY_ITEMS, "local"), open_forest="open", shuffle_shops="shuffle",
+                        shuffle_rewards="supported", shuffle_ocarinas=True, shuffle_master_sword=True))]
+    if args.encounters:
+        opened = dict(open_forest="open", open_kakariko="open", zora_fountain="open")
+        cases += [("card-only", 202612260101, False, False, dict(shuffle_gerudo_card=True)),
+                  ("skipped-letters", 202612260102, False, False, dict(opened, gerudo_fortress="open",
+                   early_bottle="local")),
+                  ("letters-by-type", 202612260103, False, False, dict(shuffle_rewards="supported",
+                   enemy_randomizer=True, enemy_randomizer_mode="by_type")),
+                  ("fast-card", 202612260104, False, False, dict(opened, shuffle_rewards="supported",
+                   enemy_randomizer=True, gerudo_fortress="fast", shuffle_gerudo_card=True,
+                   shuffle_kokiri_sword=True, early_kokiri_sword="local")),
+                  ("respawn-mixed", 202612260105, False, True, dict(opened, shuffle_rewards="supported",
+                   enemy_randomizer=True, enemy_randomizer_mode="on_respawn", shuffle_gerudo_card=True))]
     for name, seed, broad, mixed, overrides in cases:
         result = run_case(host, args.output_root.resolve() / name, seed, broad, mixed, overrides)
         report["cases"].append(result)

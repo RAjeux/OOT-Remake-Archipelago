@@ -11,8 +11,10 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "client"))
 from ootrr_triforce.native_setup import BUILD_MARK, GOAL_BUILD_MARK, MENU_BUILD_MARK, MENU_FILES, compiled_game, runtime_cache_name
-from ootrr_triforce.native_lifecycle import BUILD_MARK as LIFECYCLE_BUILD_MARK, LIFT_FILES
+from ootrr_triforce.native_lifecycle import BUILD_MARK as LIFECYCLE_BUILD_MARK, ENEMY_BUILD_MARK, LIFT_FILES
 from ootrr_triforce import native_setup
+
+CURRENT_HOOKS = BUILD_MARK + LIFECYCLE_BUILD_MARK + GOAL_BUILD_MARK + ENEMY_BUILD_MARK
 
 
 class CompiledGameTests(unittest.TestCase):
@@ -35,7 +37,7 @@ class CompiledGameTests(unittest.TestCase):
                 path.write_bytes(b"unchanged AP adapter")
                 os.utime(path, ns=(1_000_000_000, 1_000_000_000))
             executable, renderer = romfs.parent / "Triforce.exe", romfs.parent / "triforce_vk.dll"
-            executable.write_bytes(BUILD_MARK + LIFECYCLE_BUILD_MARK + GOAL_BUILD_MARK + hashlib.sha256(module).digest())
+            executable.write_bytes(CURRENT_HOOKS + hashlib.sha256(module).digest())
             renderer.write_bytes(MENU_BUILD_MARK)
             for path in (executable, renderer):
                 os.utime(path, ns=(2_000_000_000, 2_000_000_000))
@@ -71,23 +73,22 @@ class CompiledGameTests(unittest.TestCase):
             expected = hashlib.sha256(b"current DLL").digest()
             old = hashlib.sha256(b"previous DLL").digest()
             with patch.object(sys, "argv", [str(root / "release/Client-OOT-Remake.pyz")]):
-                executable.write_bytes(BUILD_MARK + LIFECYCLE_BUILD_MARK + GOAL_BUILD_MARK + expected)
+                executable.write_bytes(CURRENT_HOOKS + expected)
                 self.assertFalse(compiled_game(romfs), "A missing bundle cannot certify a build.")
                 dll.write_bytes(b"current DLL")
-                for binary in (b"", BUILD_MARK + LIFECYCLE_BUILD_MARK + GOAL_BUILD_MARK,
-                               BUILD_MARK + LIFECYCLE_BUILD_MARK + GOAL_BUILD_MARK + old,
-                               LIFECYCLE_BUILD_MARK + GOAL_BUILD_MARK + expected):
+                for binary in (b"", CURRENT_HOOKS, CURRENT_HOOKS + old,
+                               LIFECYCLE_BUILD_MARK + GOAL_BUILD_MARK + ENEMY_BUILD_MARK + expected):
                     executable.write_bytes(binary)
                     self.assertFalse(compiled_game(romfs))
-                executable.write_bytes(BUILD_MARK + LIFECYCLE_BUILD_MARK + GOAL_BUILD_MARK + b"\0" * 32 + expected)
+                executable.write_bytes(CURRENT_HOOKS + b"\0" * 32 + expected)
                 self.assertFalse(compiled_game(romfs), "The Options menu renderer must be rebuilt too.")
                 renderer.write_bytes(b"old renderer")
                 self.assertFalse(compiled_game(romfs))
                 renderer.write_bytes(MENU_BUILD_MARK)
                 self.assertTrue(compiled_game(romfs))
-                executable.write_bytes(BUILD_MARK + GOAL_BUILD_MARK + expected)
+                executable.write_bytes(BUILD_MARK + GOAL_BUILD_MARK + ENEMY_BUILD_MARK + expected)
                 self.assertFalse(compiled_game(romfs), "The player callback alone does not observe suspended inventory pauses.")
-                executable.write_bytes(BUILD_MARK + LIFECYCLE_BUILD_MARK + GOAL_BUILD_MARK + expected)
+                executable.write_bytes(CURRENT_HOOKS + expected)
                 tools = root / "tools"
                 host = tools / "host"
                 host.mkdir(parents=True)
@@ -118,7 +119,7 @@ class CompiledGameTests(unittest.TestCase):
                 dll.write_bytes(b"another release")
                 self.assertFalse(compiled_game(romfs), "A replacement DLL requires recompilation.")
 
-    def test_existing_host_needs_game_clear_hook_even_with_same_dll_and_current_timestamps(self):
+    def test_existing_host_needs_game_clear_and_enemy_hooks_even_with_current_dll_and_timestamps(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             native = root / "release/native"
@@ -142,7 +143,7 @@ class CompiledGameTests(unittest.TestCase):
                         executable = game / layout / "Triforce.exe"
                         executable.parent.mkdir(exist_ok=True)
                         renderer = executable.parent / "triforce_vk.dll"
-                        executable.write_bytes(old_host)
+                        executable.write_bytes(old_host + ENEMY_BUILD_MARK)
                         renderer.write_bytes(MENU_BUILD_MARK)
                         for path in (executable, renderer):
                             os.utime(path, ns=(2_000_000_000, 2_000_000_000))
@@ -151,6 +152,10 @@ class CompiledGameTests(unittest.TestCase):
                         self.assertFalse(compiled_game(romfs),
                                          "Omitting the tools path must not bypass the required game-clear hook.")
                         executable.write_bytes(old_host + GOAL_BUILD_MARK)
+                        os.utime(executable, ns=(2_000_000_000, 2_000_000_000))
+                        self.assertFalse(compiled_game(romfs, tools), "Old builds lack the native enemy selector.")
+                        self.assertFalse(compiled_game(romfs))
+                        executable.write_bytes(old_host + GOAL_BUILD_MARK + ENEMY_BUILD_MARK)
                         os.utime(executable, ns=(2_000_000_000, 2_000_000_000))
                         self.assertTrue(compiled_game(romfs, tools),
                                         "The corrected host is accepted with the same DLL, renderer and timestamps.")

@@ -14,6 +14,39 @@ from ootrr_triforce.settings_labels import active_reason, normalize_inactive
 
 
 class FeatureSettingsTests(unittest.TestCase):
+    def test_open_zora_passage_can_supply_an_early_bottle_without_other_npc_gifts(self):
+        draft = dict(default_options(), zora_fountain="open", early_bottle="local")
+        self.assertEqual(normalize_inactive(draft)["early_bottle"], "local")
+        self.assertEqual(normalize_inactive(dict(draft, zora_fountain="closed"))["early_bottle"], "off")
+
+    def test_seeded_enemy_modes_and_legacy_toggle_are_distinct(self):
+        legacy = {"schema": 1, "settings": {"enemy_randomizer": True}}
+        self.assertEqual(read_features(legacy), legacy)
+        enabled = {"enemy_randomizer": True}
+        self.assertEqual(feature_config(enabled)["settings"]["enemy_randomizer_mode"], "per_spawn")
+        for mode in ("per_spawn", "by_type", "on_respawn"):
+            draft = dict(enabled, enemy_randomizer_mode=mode)
+            self.assertEqual(read_features(feature_config(validate_options(draft)))["settings"], draft)
+            self.assertEqual(engine_settings(draft), engine_settings({}))
+        draft = dict(default_options(), enemy_randomizer_mode="on_respawn")
+        self.assertTrue(active_reason("enemy_randomizer_mode", draft, "fr"))
+        self.assertEqual(feature_config(draft)["settings"], {})
+        self.assertEqual(normalize_inactive(draft), default_options())
+        with self.assertRaises(ValueError):
+            read_features({"schema": 1, "settings": {"enemy_randomizer_mode": "by_type"}})
+
+    def test_card_shuffle_is_independent_and_disables_when_already_owned(self):
+        for fortress in ("normal", "fast"):
+            for rewards in ("off", "supported"):
+                draft = dict(default_options(), shuffle_gerudo_card=True, gerudo_fortress=fortress,
+                             shuffle_rewards=rewards)
+                self.assertTrue(engine_settings(normalize_inactive(draft))["shuffle_gerudo_card"])
+        for opts in (dict(gerudo_fortress="open"), dict(starting_items=["gerudo_card"])):
+            draft = dict(default_options(), shuffle_gerudo_card=True, **opts)
+            self.assertTrue(active_reason("shuffle_gerudo_card", draft, "fr"))
+            self.assertFalse(normalize_inactive(draft)["shuffle_gerudo_card"])
+            self.assertFalse(engine_settings(draft)["shuffle_gerudo_card"])
+
     def test_absent_features_remain_distinct_from_new_room_with_default_features(self):
         self.assertIsNone(read_features(None))
         self.assertEqual(feature_config(default_options()), {"schema": 1, "settings": {}})

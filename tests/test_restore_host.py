@@ -25,6 +25,12 @@ static int ap_flag_count16=3,ap_event_mode16=1;
 static uint64_t ap_delivery_actor16=77,ap_delivery_epoch16,manager=1;
 static int ap_delivery_ready16=1;
 static int ap_shop_tracking_pending16;
+static int ap_quick_limit16=-1;
+static int quick_commits,summaries;
+static void hos_log(const char *format,...){
+    if(!strcmp(format,"OOTRR-AP quick receipt committed: %d"))quick_commits++;
+}
+const char *hos_desired_language(void){return NULL;}
 static int lifecycle_blocked;
 static int ap_lifecycle_blocked16(void){return lifecycle_blocked;}
 static int active,save_exists,loading,event_exists,event_busy,ready,whitelist;
@@ -45,7 +51,11 @@ static uint64_t recomp_load64(Ctx*c,uint64_t ptr){(void)c;assert(ptr==500+104);r
 static uint32_t oot_murmur3(const char*s){if(!strcmp(s,"Archipelago.ShopTrackingResult"))return 55;if(!strcmp(s,"Archipelago.OpeningReconciliationMask"))return 66;if(!strcmp(s,"Archipelago.Source.7311765"))return 77;if(!strcmp(s,"Archipelago.Source.7312175"))return 88;assert(!strcmp(s,"Archipelago.RestoreResult"));return 44;}
 static int oot_gd_set(Ctx*c,uint64_t mgr,uint32_t key,uint32_t value,int boolean){(void)c;assert(mgr==manager&&(key==44||key==55)&&value==0&&!boolean);if(key==55){shop_clear_calls++;if(!clear_ok)return 0;shop_queued_clear=0;return 1;}clear_calls++;if(!clear_ok)return 0;queued_clear=0;return 1;}
 static int ap_note16(char*s,int n){(void)s;(void)n;return 0;}
-static void hos_save_share_say(int row,const char*s){(void)row;(void)s;assert(0);}
+static void hos_save_share_say(int row,const char*s){
+    assert(row==HOS_SHARE_NOTICE&&!strcmp(s,"Pending items received."));
+    assert(quick_commits==1&&cursor==1&&!summaries);
+    summaries++;
+}
 static void ap_opened16(uint32_t*flags,int count,int won){assert(!won);for(int i=0;i<count;i++)assert(flag_states[flags[i]-101]=='1');}
 static int ap_next16(int index){assert(index==cursor);next_calls++;return network_item&&index==0?1000:0;}
 static void ap_applied16(int index){assert(index==0&&cursor==1);acks++;}
@@ -86,6 +96,8 @@ static void reset(void){
     manager++;ap_delivery_epoch16++;ap_delivery_actor16=77;ap_cursor16=33;ap_event_mode16=1;
     ap_delivery_ready16=1;
     ap_shop_tracking_pending16=0;
+    ap_quick_limit16=-1;
+    quick_commits=summaries=0;
     lifecycle_blocked=0;
     active=save_exists=event_exists=ready=whitelist=status_exists=clear_ok=request_ok=1;
     loading=event_busy=cursor=status=0;queued_clear=INT_MIN;deferred_until=0;
@@ -176,6 +188,14 @@ int main(void){
     now+=61000000000LL;tick(&c);assert(quiet_requests==1&&replay_calls==1&&!restore_requests);
     cursor=1;tick(&c);assert(acks==1&&restore_requests==1&&cursor==1);
     assert(!memcmp(flag_states,"000",3)); /* Quiet receipt leaves missing check/reward recoverable. */
+    /* Receive all must not give a spent trade item back, even as the last
+       receipt in the batch. Recovery still waits for the real cursor ACK. */
+    reset();network_item=1;ap_receipt_replay16=replay_api;replay_allowed=1;ap_quick_limit16=1;
+    tick(&c);assert(quiet_requests==1&&!remote_requests&&!restore_requests&&replay_calls==1);
+    now+=61000000000LL;tick(&c);assert(!acks&&quiet_requests==1&&!restore_requests);
+    assert(!summaries&&!quick_commits);
+    cursor=1;tick(&c);assert(!acks&&restore_requests==1&&ap_quick_limit16==0);
+    tick(&c);assert(!acks&&quick_commits==1&&summaries==1);
     reset();network_item=1;ap_receipt_replay16=replay_api;
     tick(&c);assert(quiet_requests==0&&remote_requests==1&&replay_calls==1);
     reset();network_item=1;ap_receipt_replay16=replay_api;replay_allowed=1;flag_states[2]='?';

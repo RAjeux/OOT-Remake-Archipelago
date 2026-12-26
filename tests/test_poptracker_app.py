@@ -17,6 +17,34 @@ from ootrr_triforce import app_runtime, poptracker_bridge, poptracker_launcher
 
 
 class PopTrackerApplicationTests(unittest.TestCase):
+    def test_game_launch_only_resumes_previous_uat_users_and_never_opens_the_pack(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.object(poptracker_launcher, '_tools') as tools:
+            base = Path(temporary)/'host'
+            poptracker_launcher.resume_bridge(base)
+            tools.assert_not_called()
+            self.assertFalse(base.exists())
+            (base/'poptracker').mkdir(parents=True)
+            (base/'poptracker/bridge.log').touch()
+            poptracker_launcher.resume_bridge(base)
+            tools.return_value.start_bridge.assert_called_once_with(base=base)
+            tools.return_value.main.assert_not_called()
+            tools.return_value.install_pack.assert_not_called()
+
+    def test_game_launch_reuses_existing_uat_or_leaves_another_host_intact(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)/'host'
+            (base/'poptracker').mkdir(parents=True)
+            (base/'poptracker/bridge.log').touch()
+            ready = {'app':poptracker.APP, 'base_key':poptracker_bridge.base_key(base)}
+            with patch.object(poptracker, 'health', return_value=ready), \
+                    patch.object(poptracker, 'spawn_process') as spawn:
+                poptracker_launcher.resume_bridge(base)
+                ready['base_key'] = poptracker_bridge.base_key(base/'other')
+                with self.assertLogs(poptracker_launcher.__name__, 'WARNING') as logs:
+                    poptracker_launcher.resume_bridge(base)
+                self.assertNotIn(str(base), str(logs.output))
+                spawn.assert_not_called()
+
     def test_public_payload_contains_the_tools_and_all_portable_pack_files(self):
         files = poptracker_payload.tracker_files(ROOT)
         for name in poptracker_payload.TOOLS:

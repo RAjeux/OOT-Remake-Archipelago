@@ -70,6 +70,10 @@ class PopTrackerPackTests(unittest.TestCase):
                     self.assertEqual(section["item_count"], 1)
                     rules = section.get("access_rules", [])
                     self.assertEqual(len(rules), 1)
+                    if rules == ["^$ootrr_well_local_access"]:
+                        self.assertEqual(full, "Fond du Puits/Coffres/Coffre immergé près de la cage (local, hors AP)")
+                        self.assertEqual(section.get("visibility_rules"), ["$ootrr_well_local_visible"])
+                        continue
                     match = re.fullmatch(r"\^\$ootrr_access\|([0-9]+)", rules[0])
                     self.assertIsNotNone(match, full)
                     code = int(match.group(1))
@@ -90,6 +94,16 @@ class PopTrackerPackTests(unittest.TestCase):
         self.assertFalse(missing_pins,
                          f"{len(missing_pins)} checks lack a detailed geographic or explicit unsituated pin: "
                          + "; ".join(sorted(missing_pins)[:5]))
+
+    def test_field_scrub_is_a_single_purchase_for_both_ages(self):
+        name = "HF Deku Scrub Grotto"
+        script = (PACK / "scripts/generated.lua").read_text(encoding="utf-8")
+        # Match the generated location table, including its nested lists.
+        rows = re.findall(r"\[%d\]=\{((?:[^{}]|\{[^{}]*\})*)\}" % LOCATION_IDS[name], script)
+        self.assertEqual(len(rows), 1)
+        self.assertIn(f'/Achats/{name}"', rows[0])
+        self.assertIn('["purchase"]=true', rows[0])
+        self.assertIn('["ages"]={"child","adult"}', rows[0])
 
     def test_map_pins_and_every_referenced_image_are_valid(self):
         documents = [load(path) for path in PACK.rglob("*.json")]

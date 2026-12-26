@@ -588,6 +588,14 @@ def validate(raw):
         selected.update(values)
     if raw.get("master_sword") is not None:
         ix(raw["master_sword"], locs)
+    skipped = raw.get("skipped_letters", [])
+    if (not isinstance(skipped, list) or len(skipped) > 2
+            or any(item not in ("Zeldas Letter", "Rutos Letter") for item in skipped)
+            or len(set(skipped)) != len(skipped)
+            or "Rutos Letter" in skipped and "LH Underwater Item" not in sources
+            or any(items[item]["name"] in skipped for _, item in fixed)
+            or any(count and items[item]["name"] in skipped for item, count in start)):
+        fail()
     optional = raw.get("optional", [])
     if (not isinstance(optional, list) or not all(isinstance(n, str) and n in sources for n in optional)
             or len(set(optional)) != len(optional)):

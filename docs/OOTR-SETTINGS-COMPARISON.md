@@ -9,7 +9,7 @@ not be compared directly with the remake's 118 native setting keys.
 
 The [native compatibility table](SETTINGS-COMPATIBILITY.md) accounts for all 118
 keys: 94 are exposed, and each omitted key has a specific implementation or
-compatibility reason. The 36 integration controls include adult trades, the
+compatibility reason. The 54 integration controls include early items, adult trades, the
 Master Sword, DeathLink, shop hours and the [selective upstream additions](UPSTREAM-INTEGRATION.md).
 Some concepts have different names or narrower scopes:
 
@@ -20,6 +20,8 @@ Some concepts have different names or narrower scopes:
 | Dungeon entrances | `shuffle_entrances: dungeons`; no boss or mixed entrance shuffle |
 | Maps and Compasses | One combined `shuffle_mapcompass` control |
 | Starting equipment | `starting_items`, `starting_songs` and AP `start_inventory` |
+| Gerudo Membership Card | `shuffle_gerudo_card` is independent of NPC rewards. Available with one or four rescues and no starting card. |
+| Enemy randomization | `enemy_randomizer` and `enemy_randomizer_mode` select per-spawn or per-species replacements, or experimental rotation on Triforce. |
 | Faster chests, Epona and masks | `faster_chests`, `skip_epona_race`, `skip_mask_quest` |
 | Cuccos and Big Poes | `anju_one_cucco` and `big_poe_one`; fixed shortcuts, not arbitrary counts |
 | Damage and health drops | `enemy_damage` affects enemy attacks; `no_heart_drops` affects random drops |
@@ -41,6 +43,39 @@ The world inherits AP's common options, including `accessibility`,
 These operate on this integration's AP items and locations; they do not add
 uncatalogued native checks. The preset YAML writer lists game-specific controls;
 the AP generator also accepts its common options.
+
+## Early items
+
+Choose **Early items** in the editor or set the following keys in the game section of the YAML.
+Every item defaults to `"off"` for ordinary placement. With `local`, at least one copy is
+reachable in your own world before collecting any AP checks. With `global`, the reachable
+check can be in any world, including yours. The item still belongs to you. You or the other
+player must collect the check to receive it.
+
+| YAML options | How to put those items in the pool |
+| --- | --- |
+| `early_kokiri_sword` | Enable `shuffle_kokiri_sword` with `shuffle_chests: all` or `overworld`. |
+| `early_deku_shield`, `early_boomerang`, `early_lens_of_truth` | Shuffle dungeon chests. |
+| `early_hookshot` | Shuffle overworld or dungeon chests. |
+| `early_slingshot`, `early_bomb_bag`, `early_bow`, `early_strength` | Shuffle dungeon chests or enable NPC rewards. |
+| `early_bottle` | An empty bottle enters the pool with `shuffle_rewards: supported` or `zora_fountain: open`. |
+| `early_magic_meter`, `early_wallet`, `early_scale` | Use `shuffle_rewards: supported` for NPC rewards. |
+| `early_ocarina` | Enable `shuffle_ocarinas` and `shuffle_rewards: supported`. |
+| `early_master_sword` | Enable `shuffle_master_sword`. |
+
+Only one copy per item is requested, even for progressive upgrades. The sword and ocarina
+settings require their respective shuffles. Once enabled, starting equipment and AP starting
+inventory already satisfy a request. To receive equipment immediately, use
+`starting_items`. An accessible planned placement also counts. The optional
+`hint_early_items: true` adds one Archipelago location hint per early placement for the
+recipient and the player who can find it. Other copies keep their normal placement and hints.
+
+With the default closed forest and the Kokiri Sword shuffled, the first five checks are
+the four chests in Mido's house and the sword chest. Plans, exclusions and other placement
+rules can leave fewer slots. Leave an individual copy available if using AP item links.
+If a requested item is missing from the pool or the generator
+cannot place it early, generation reports the item. Reduce requests, switch some to
+`global` in a multiworld, or open more checks. See [the starter example](../examples/Depart-facile.yaml).
 
 ## Open Rainbow Bridge
 

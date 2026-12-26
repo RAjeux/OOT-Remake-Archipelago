@@ -304,8 +304,8 @@ pub fn build() -> Schema {
         Setting::choice(7, "gerudo_fortress", "world", "Gerudo Fortress", "normal")
             .tip("How many carpenters must be rescued to open the Fortress.")
             .opt("normal", "Rescue all four", "Free all four carpenters.")
-            .opt("fast", "Rescue one", "Tested in game. Three carpenters start free. The Membership Card is vanilla and is granted when the last carpenter is rescued.")
-            .opt("open", "Open", "Tested in game. Start with the Gerudo Membership Card and the bridge built. The Membership Card check is still in the game and randomized. It triggers when you interact with your first jail cell."),
+            .opt("fast", "Rescue one", "Three carpenters start free. Rescue the last carpenter for the fortress reward.")
+            .opt("open", "Open", "Start with the Gerudo Membership Card, all four carpenters free and the bridge built."),
     );
     s.push(
         where_checks(
@@ -336,6 +336,10 @@ pub fn build() -> Schema {
         Setting::toggle(crate::slice::pick::SWORD_NUM, crate::slice::pick::SWORD, "shuffle", "Kokiri Sword Shuffle", false)
             .wire_as(Value::Bool(true))
             .tip("Whether the Kokiri Sword joins the item pool. Off keeps it in its chest in the Kokiri Forest training area. The chest is only shuffled while overworld chests are."),
+    );
+    s.push(
+        Setting::toggle(200, crate::slice::pick::GERUDO_CARD, "shuffle", "Gerudo Membership Card Shuffle", false)
+            .tip("Shuffle the Membership Card and the final rescue reward independently of NPC gifts. Starting with the card or opening the fortress disables this shuffle."),
     );
     s.push(
         Setting::toggle(67, crate::pot_slice::plan::HIVES, "shuffle", "Beehives", false)

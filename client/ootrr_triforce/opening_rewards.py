@@ -303,6 +303,30 @@ def _native_get_flags(raw,records):
     return result
 
 
+def suppress_fixed_zelda_letter(romfs, mod):
+    """Skip the unshuffled letter from the castle visit, preserving Impa and story state."""
+    from oot_rando.game.resource_allocations import grow_resources
+    from .mod_codec import Codec
+    romfs, mod = Path(romfs), Path(mod)
+    if mod.name != "romfs" or mod.parent.name != "Archipelago" or mod.resolve() == romfs.resolve():
+        raise _invalid("Invalid staged mod.")
+    codec = Codec((romfs / "Pack/ZsDic.pack.zs").read_bytes())
+    frame = (mod / PATH).read_bytes()
+    before = codec.decode(frame)
+    records = [dict(name=LOCATIONS[0], generated_item=VANILLA[0])]
+    flags = _native_get_flags(codec.decode((romfs / "GameData/GameDataList.Product.110.byml.zs").read_bytes()), records)
+    after = build_opening_flow(before, None, records, get_flags=flags)
+    if before == after:
+        return False
+    encoded = codec.encode(after, frame)
+    if len(after) > len(before):
+        table_frame = (mod / REST).read_bytes()
+        table, _ = grow_resources(codec.decode(table_frame), {PATH: len(after) - len(before)})
+        (mod / REST).write_bytes(codec.encode(table, table_frame))
+    (mod / PATH).write_bytes(encoded)
+    return True
+
+
 def prepared_reconciliation(mod, roster, settings, read):
     marker=Path(mod)/MARKER
     if not marker.is_file():return None

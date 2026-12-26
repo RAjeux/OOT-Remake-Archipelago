@@ -4,7 +4,7 @@ from importlib import resources
 import json
 import re
 
-from .settings import OPTION_SPECS, SPEC_BY_ID
+from .settings import EARLY_ITEMS, EARLY_NPC_ITEMS, EARLY_SHUFFLES, OPTION_SPECS, SPEC_BY_ID
 from .feature_settings import QUARANTINED_DEFAULTS
 
 
@@ -36,6 +36,22 @@ LABELS = {
     "starting_items": ("Starting equipment", "Équipement initial"),
     "starting_songs": ("Starting songs", "Chants connus au départ"),
     "start_reward": ("Extra starting dungeon reward", "Récompense de donjon supplémentaire au départ"),
+    "early_kokiri_sword": ("Early Kokiri Sword", "Épée Kokiri accessible dès le départ"),
+    "early_deku_shield": ("Early Deku Shield", "Bouclier Mojo accessible dès le départ"),
+    "early_slingshot": ("Early Slingshot", "Lance-pierre accessible dès le départ"),
+    "early_bomb_bag": ("Early Bomb Bag", "Sac de bombes accessible dès le départ"),
+    "early_boomerang": ("Early Boomerang", "Boomerang accessible dès le départ"),
+    "early_hookshot": ("Early Hookshot", "Grappin accessible dès le départ"),
+    "early_bow": ("Early Bow", "Arc accessible dès le départ"),
+    "early_lens_of_truth": ("Early Lens of Truth", "Monocle de Vérité accessible dès le départ"),
+    "early_ocarina": ("Early Ocarina", "Ocarina accessible dès le départ"),
+    "early_bottle": ("Early Bottle", "Bouteille accessible dès le départ"),
+    "early_magic_meter": ("Early Magic Meter", "Jauge de magie accessible dès le départ"),
+    "early_wallet": ("Early Wallet", "Bourse accessible dès le départ"),
+    "early_strength": ("Early Strength Upgrade", "Amélioration de force accessible dès le départ"),
+    "early_scale": ("Early Scale", "Écaille accessible dès le départ"),
+    "early_master_sword": ("Early Master Sword", "Épée de Légende accessible dès le départ"),
+    "hint_early_items": ("Hints for early items", "Indices sur les objets accessibles dès le départ"),
     "faster_chests": ("Faster chest and item scenes", "Animations de coffre et d'objet plus rapides"),
     "faster_blocks": ("Faster block pushing", "Déplacer les blocs plus vite"),
     "skip_intro": ("Skip introduction automatically", "Passer automatiquement l'introduction"),
@@ -61,6 +77,7 @@ LABELS = {
     "shuffle_beehives": ("Beehives", "Ruches"),
     "shuffle_freestanding_items": ("Ground pickups and heart pieces", "Objets au sol et quarts de cœur"),
     "shuffle_rewards": ("NPC, fairy and minigame rewards", "Récompenses des PNJ, fées et mini-jeux"),
+    "shuffle_gerudo_card": ("Shuffle Gerudo Membership Card", "Mélanger le pass Gerudo"),
     "shuffle_rewards_extra": ("Extra NPC rewards", "Récompenses supplémentaires des PNJ"),
     "shuffle_boss_hearts": ("Boss heart containers", "Réceptacles de cœur des boss"),
     "shuffle_songs": ("Song lessons", "Apprentissage des chants"),
@@ -144,12 +161,14 @@ LABELS.update({
     "volvagia_roams": ("Volvagia in adult Hyrule Field", "Volcania dans la plaine d'Hyrule adulte"),
     "mega_like_likes": ("Giant Like Likes", "Like Likes géants"),
     "random_fuses": ("Random explosive fuses", "Mèches d'explosifs aléatoires"),
-    "enemy_randomizer": ("Shuffle supported enemy types", "Mélanger les types d'ennemis pris en charge"),
+    "enemy_randomizer": ("Randomize enemies", "Mélanger les ennemis"),
+    "enemy_randomizer_mode": ("Enemy randomization mode", "Mode de mélange des ennemis"),
 })
 
 GROUPS = {
     "Archipelago": "Archipelago", "Shuffle": "Mélange", "Dungeon items": "Objets de donjon",
     "World": "Monde", "Goal": "Objectif", "Starting inventory": "Inventaire initial",
+    "Early items": "Début de partie",
     "Quality of life": "Confort", "Difficulty": "Difficulté", "Economy": "Économie",
     "Cosmetics": "Apparence et sons", "Planned placements": "Placements choisis",
 }
@@ -157,11 +176,14 @@ GROUPS = {
 # Display order and visibility only: the single public schema still owns every
 # value, default and validation rule used by the editor and APWorld.
 GROUP_ORDER = ("Archipelago", "Shuffle", "Dungeon items", "World", "Goal", "Economy",
-               "Starting inventory", "Quality of life", "Cosmetics", "Planned placements", "Difficulty")
+               "Starting inventory", "Early items", "Quality of life", "Cosmetics", "Planned placements", "Difficulty")
 ESSENTIAL_SETTINGS = frozenset({
     "death_link", "shops_always_open", "shuffle_chests", "shuffle_shops", "shuffle_skulltulas",
     "shuffle_freestanding_items", "shuffle_rewards", "shuffle_songs", "shuffle_dungeon_rewards",
-    "adult_trade_shuffle", "shuffle_master_sword", "shuffle_smallkeys", "shuffle_bosskeys",
+    "gerudo_fortress", "shuffle_gerudo_card", "enemy_randomizer", "enemy_randomizer_mode",
+    "adult_trade_shuffle", *EARLY_SHUFFLES.values(), "shuffle_smallkeys", "shuffle_bosskeys",
+    "early_kokiri_sword", "early_deku_shield", "early_slingshot", "early_bomb_bag", "early_boomerang",
+    "early_hookshot", "early_bow", "early_ocarina", "early_master_sword", "hint_early_items",
     "shuffle_ganon_bosskey", "shuffle_mapcompass", "open_forest", "open_kakariko",
     "door_of_time_condition", "shuffle_entrances", "bridge", "bridge_rewards",
     "skip_ganon_trials", "trials", "starting_hearts", "starting_items", "skip_intro", "navi_return",
@@ -176,6 +198,8 @@ def is_advanced(name):
 
 CHOICES = {
     "off": ("Off", "Désactivé"), "all": ("All", "Tout"),
+    "local": ("Local (your world)", "Local (ton monde)"),
+    "global": ("Global (any world)", "Global (tous les mondes)"),
     "overworld": ("Overworld", "Monde extérieur"), "dungeons": ("Dungeons", "Donjons"),
     "dungeon": ("Own dungeon", "Donjon d'origine"), "any_dungeon": ("Any dungeon", "Tous les donjons"),
     "keysanity": ("Anywhere", "Partout"), "vanilla": ("Original game", "Jeu d'origine"),
@@ -204,6 +228,9 @@ for _count in range(1, 5):
     CHOICES["deals_" + str(_count)] = (f"{_count} special deals per shop", f"{_count} offres spéciales par boutique")
 
 CHOICE_OVERRIDES = {
+    ("enemy_randomizer_mode", "per_spawn"): ("Per spawn point", "Par emplacement"),
+    ("enemy_randomizer_mode", "by_type"): ("By species", "Par espèce"),
+    ("enemy_randomizer_mode", "on_respawn"): ("On respawn (experimental)", "À la réapparition (expérimental)"),
     ("damage_taken", "normal"): ("Normal damage", "Dégâts normaux"),
     ("damage_taken", "double"): ("Double damage", "Dégâts doublés"),
     ("damage_taken", "quadruple"): ("Quadruple damage", "Dégâts quadruplés"),
@@ -306,11 +333,11 @@ CHOICE_HELP = {
     ("open_forest", "closed"): ("Mido still asks for the Kokiri Sword and Deku Shield; the forest's opening quest stays in place.", "Mido demande toujours l'Épée Kokiri et le Bouclier Mojo ; le début de la quête de la forêt est conservé."),
     ("open_forest", "open"): ("Reach the Deku Tree and leave Kokiri Forest from the start, without Mido's equipment requirement.", "Accéder à l'Arbre Mojo et quitter la forêt dès le départ, sans fournir l'équipement demandé par Mido."),
     ("open_kakariko", "closed"): ("Keep the Death Mountain gate's normal quest requirement.", "Conserver la condition de quête habituelle de la grille du mont du Péril."),
-    ("open_kakariko", "open"): ("Open the gate, skip the Zelda visit, and start with Zelda's Letter and Impa's song. Requires an open forest.", "Ouvrir la grille, passer la visite à Zelda et commencer avec sa lettre et le chant d'Impa. Exige la forêt ouverte."),
+    ("open_kakariko", "open"): ("Open the gate and skip the Zelda visit. Claim the skipped checks at the start without adding Zelda's Letter to the pool. Requires an open forest.", "Ouvrir la grille et passer la visite à Zelda. Les checks de la visite sont validés au départ et la lettre de Zelda sort du mélange. Exige la forêt ouverte."),
     ("zora_fountain", "closed"): ("Move King Zora through his normal quest before passing behind him.", "Accomplir la quête habituelle du roi Zora pour passer derrière lui."),
-    ("zora_fountain", "open"): ("King Zora no longer blocks the route to Zora's Fountain.", "Le roi Zora ne bloque plus le passage vers la fontaine Zora."),
+    ("zora_fountain", "open"): ("Move King Zora aside. The underwater pickup at Lake Hylia becomes an AP check and an empty bottle replaces Ruto's Letter in the pool.", "Écarter le roi Zora. L'objet sous l'eau au lac Hylia devient un check AP et une bouteille vide remplace la lettre de Ruto dans le mélange."),
     ("gerudo_fortress", "normal"): ("Rescue all four carpenters to clear the fortress.", "Secourir les quatre ouvriers pour libérer la forteresse."),
-    ("gerudo_fortress", "fast"): ("Three carpenters start free; rescue the remaining one to clear the fortress and obtain the native Membership Card reward.", "Trois ouvriers sont déjà libres ; secourir le dernier pour libérer la forteresse et obtenir la récompense de la Carte Gerudo."),
+    ("gerudo_fortress", "fast"): ("Three carpenters start free. Rescue the last one for the card or its shuffled reward.", "Trois ouvriers sont déjà libres. Secourir le dernier pour obtenir le pass Gerudo ou sa récompense mélangée."),
     ("gerudo_fortress", "open"): ("Start with all carpenters rescued and the Membership Card; the fortress is friendly.", "Commencer avec tous les ouvriers sauvés et la Carte Gerudo ; les Gerudos sont pacifiques."),
     ("door_of_time_condition", "vanilla"): ("Clear Dodongo's Cavern and Jabu-Jabu's Belly. Play the Song of Time too if Also require the Song of Time is enabled.", "Terminer la caverne Dodongo et Jabu-Jabu. Jouer aussi le Chant du Temps si le réglage correspondant est activé."),
     ("door_of_time_condition", "stones"): ("Hold all three Spiritual Stones. The additional Song of Time requirement is controlled separately.", "Posséder les trois pierres ancestrales. L'exigence du Chant du Temps se règle séparément."),
@@ -380,6 +407,16 @@ CHOICE_HELP[("shuffle_mapcompass", "startwith")] = (
 CHOICE_HELP[("shuffle_ganon_bosskey", "lacs_dungeons")] = (
     "Zelda gives your Ganon Boss Key at the Light Arrows scene after the chosen combined Stone/Medallion count. Light Arrows enter the AP pool instead; requires NPC rewards and dungeon chests.",
     "Zelda donne votre clé de Ganon dans la scène des Flèches de Lumière après le total de pierres et médaillons choisi. Les Flèches de Lumière rejoignent le pool AP ; exige les récompenses PNJ et coffres de donjon.")
+for _name in EARLY_ITEMS:
+    CHOICE_HELP[(_name, "off")] = (
+        "Keep normal placement rules. The item may still appear early.",
+        "Conserver les règles de placement habituelles. L'objet peut tout de même apparaître dès le départ.")
+    CHOICE_HELP[(_name, "local")] = (
+        "Place one existing copy at a check reachable from the start in your world. Generation fails if this is impossible, unless you already start with the item.",
+        "Placer un exemplaire du mélange à un emplacement accessible dès le départ dans ton monde. Un placement impossible bloque la génération, sauf si tu as déjà cet objet au départ.")
+    CHOICE_HELP[(_name, "global")] = (
+        "Place one existing copy at a check reachable from the start in any world, including yours. Generation fails if this is impossible, unless you already start with the item.",
+        "Placer un exemplaire du mélange à un emplacement accessible dès le départ dans n'importe quel monde, y compris le tien. Un placement impossible bloque la génération, sauf si tu as déjà cet objet au départ.")
 for _name in ("shuffle_chests", "shuffle_pots", "shuffle_crates", "shuffle_rocks", "shuffle_grass"):
     for _value, _help in {
         "off": ("Do not shuffle this source family. Other source selectors remain active.", "Ne pas mélanger cette famille de sources. Les autres réglages de sources restent actifs."),
@@ -416,6 +453,9 @@ CHOICE_HELP.update({
     ("shuffle_sfx", "grouped"): ("Shuffle similar compatible sound effects within their groups.", "Mélanger les effets sonores compatibles similaires à l'intérieur de leurs groupes."),
     ("shuffle_sfx", "anywhere"): ("Mix compatible sound effects between groups, while retaining the adapter's native safety exclusions.", "Mélanger les effets sonores compatibles entre groupes, en conservant les exclusions natives de l'adaptateur."),
     ("damage_taken", "normal"): ("Keep the normal global damage multiplier. A separate Enemy attack damage setting can still change enemy hits.", "Garder le multiplicateur global normal. Le réglage séparé des dégâts d'attaque ennemis peut toujours modifier leurs coups."),
+    ("enemy_randomizer_mode", "per_spawn"): ("Each compatible spawn point gets its own seeded roll. Two ReDeads can become different enemies. Respawning keeps the result.", "Chaque emplacement compatible a son propre tirage. Deux Effrois peuvent devenir des ennemis différents. Le résultat reste identique à la réapparition."),
+    ("enemy_randomizer_mode", "by_type"): ("One seeded replacement per species across all maps. All compatible ReDeads become the same enemy.", "Un tirage par espèce pour l'ensemble des zones. Tous les Effrois compatibles deviennent le même ennemi."),
+    ("enemy_randomizer_mode", "on_respawn"): ("After the initial roll, a rebuilt Triforce host cycles through compatible enemies loaded in the area on each new spawn. Other hosts and points with no alternative keep the first result.", "Avec Triforce recompilé, chaque nouvelle apparition alterne entre les ennemis compatibles chargés dans la zone. Les autres hôtes et les emplacements sans alternative gardent le premier tirage."),
     ("damage_taken", "double"): ("Take twice the normal damage from enemies, traps and falls; enemy attack scaling also applies.", "Subir deux fois les dégâts habituels des ennemis, pièges et chutes ; le multiplicateur d'attaque ennemi s'applique aussi."),
     ("damage_taken", "quadruple"): ("Take four times the normal damage from enemies, traps and falls; enemy attack scaling also applies.", "Subir quatre fois les dégâts habituels des ennemis, pièges et chutes ; le multiplicateur d'attaque ennemi s'applique aussi."),
     ("damage_taken", "one_hit"): ("A damaging hit can knock Link out regardless of his current hearts. This is separate from DeathLink.", "Un coup causant des dégâts peut tuer Link quel que soit son nombre de cœurs. Ce réglage est distinct de DeathLink."),
@@ -429,6 +469,7 @@ CHOICE_HELP.update({
 
 TOGGLE_OFF_HELP = {
     "death_link": ("Do not send or receive DeathLink deaths.", "Ne pas envoyer ni recevoir de morts DeathLink."),
+    "hint_early_items": ("Do not add hints for early items.", "Ne pas ajouter d'indice automatique sur les objets accessibles dès le départ."),
     "shops_always_open": ("Use the shops' native opening hours; quest locks still apply.", "Utiliser les horaires d'origine des boutiques ; leurs conditions de quête restent nécessaires."),
     "jabu_open": ("A fish is still needed to enter Jabu-Jabu.", "Un poisson reste nécessaire pour entrer dans Jabu-Jabu."),
     "time_always_passes": ("Keep the early story's normal restrictions on the day/night cycle.", "Conserver les restrictions du début de l'histoire sur le cycle jour/nuit."),
@@ -458,7 +499,8 @@ TOGGLE_OFF_HELP = {
     "shuffle_frog_songs": ("Keep the five first-time frog-song rewards unchanged.", "Conserver les cinq premières récompenses des chants des grenouilles."),
     "shuffle_frog_bug_heart": ("Keep the frog bug game's heart piece unchanged.", "Conserver le quart de cœur habituel du jeu des insectes des grenouilles."),
     "shuffle_ocarinas": ("Saria and the castle moat keep their original instruments.", "Saria et les douves du château gardent leurs instruments d'origine."),
-    "shuffle_kokiri_sword": ("Keep the Kokiri Sword in its original chest.", "Conserver l'Épée Kokiri dans son coffre d'origine."),
+    "shuffle_kokiri_sword": ("Keep the Kokiri Sword in its original chest. Enable the shuffle to choose Local or Global under Early items.",
+                             "Conserver l'Épée Kokiri dans son coffre d'origine. Active son mélange pour choisir Local ou Global dans « Début de partie »."),
     "shuffle_master_sword": ("Receive the Master Sword normally at the pedestal. Rauru's separately selected reward can still be an AP check.", "Recevoir l'Épée de Légende normalement au piédestal. La récompense distincte de Rauru peut rester un check AP si activée séparément."),
     "scrub_hint_text": ("Describe enabled Scrub offers as mystery items without revealing the reward or owner.", "Présenter les offres de pestes activées comme des objets mystères, sans révéler le gain ni son propriétaire."),
     "song_harp_colors": ("Keep the ordinary harp colors for shuffled song pickups.", "Conserver les couleurs habituelles des harpes des chants mélangés."),
@@ -509,6 +551,7 @@ TOGGLE_OFF_HELP.update({
     "mega_like_likes": ("Keep the normal Like Like sizes.", "Conserver les tailles habituelles des Like Likes."),
     "random_fuses": ("Keep supported explosives' native fuse durations.", "Conserver les durées de mèches natives des explosifs pris en charge."),
     "enemy_randomizer": ("Keep ordinary enemy types at their original spawns.", "Conserver les types d'ennemis ordinaires à leurs emplacements d'origine."),
+    "shuffle_gerudo_card": ("Keep the card as the one-time rescue reward unless it is already owned.", "Conserver le pass comme récompense unique du sauvetage s'il manque au départ."),
     "enemy_sizes_health": ("Random enemy size does not add another health multiplier.", "La taille aléatoire des ennemis n'ajoute pas de multiplicateur de vie supplémentaire."),
 })
 
@@ -602,6 +645,10 @@ def active_reason(name, values, language="en"):
         return ("Nécessite : " if fr else "Requires: ") + label
     if name == "bridge_rewards" and values["bridge"] != "dungeons":
         return requires("bridge", "dungeons")
+    if name == "enemy_randomizer_mode" and not values["enemy_randomizer"]:
+        return requires("enemy_randomizer")
+    if name == "shuffle_gerudo_card" and (values["gerudo_fortress"] == "open" or "gerudo_card" in values["starting_items"]):
+        return "Le pass Gerudo est déjà acquis au départ." if fr else "The Gerudo Membership Card is already owned at the start."
     if name == "bridge_medallions" and values["bridge"] != "medallions":
         return requires("bridge", "medallions")
     if name == "lacs_medallions" and values["shuffle_ganon_bosskey"] != "lacs_medallions":
@@ -635,6 +682,13 @@ def active_reason(name, values, language="en"):
         return requires("shuffle_songs", "anywhere")
     if name == "early_beds" and not values["time_always_passes"]:
         return requires("time_always_passes")
+    if name in EARLY_SHUFFLES:
+        parent = EARLY_SHUFFLES[name]
+        reason = active_reason(parent, values, language)
+        if reason or values[parent]:
+            return reason
+        label = setting_label(parent, language)
+        return f"Active « {label} » dans Mélange." if fr else f"Enable {label} under Shuffle."
     if name == "open_kakariko" and values["open_forest"] != "open":
         return requires("open_forest", "open")
     if name == "enemy_gates" and (values["open_forest"] != "closed" or values["shuffle_entrances"] != "off"):
@@ -644,7 +698,12 @@ def active_reason(name, values, language="en"):
     npc_children = {"shuffle_rewards_extra", "shuffle_potion_shop", "adult_trade_shuffle", "shuffle_scrubs_a",
                     "shuffle_scrubs_b", "shuffle_cows", "shuffle_frog_songs", "shuffle_frog_bug_heart",
                     "shuffle_ocarinas", "shuffle_dungeon_rewards", "shuffle_merchants"}
-    if name in npc_children and values["shuffle_rewards"] != "supported":
+    if name == "early_bottle" and values["shuffle_rewards"] != "supported":
+        if values["zora_fountain"] == "open":
+            return ""
+        return ("Ouvrir le passage du roi Zora ou mélanger les récompenses PNJ." if fr else
+                "Open King Zora's passage or shuffle NPC rewards.")
+    if (name in npc_children or name in EARLY_NPC_ITEMS) and values["shuffle_rewards"] != "supported":
         return requires("shuffle_rewards", "supported")
     return ""
 
@@ -675,6 +734,9 @@ def validation_message(error, language="en"):
         if text.startswith("Unavailable setting: " + name + ". "):
             return "Réglage indisponible : " + name + ". " + explanation
     messages = {
+        "early_kokiri_sword requires shuffle_kokiri_sword: true.": "Active le mélange de l'Épée Kokiri pour la rendre accessible dès le départ.",
+        "early_ocarina requires shuffle_ocarinas: true.": "Active le mélange des ocarinas pour en rendre un accessible dès le départ.",
+        "early_master_sword requires shuffle_master_sword: true.": "Active le mélange de l'Épée de Légende pour la rendre accessible dès le départ.",
         "Starting Bombchus also require a bomb bag in starting_items.": "Sélectionne aussi un sac de bombes dans l'équipement initial pour commencer avec des Bombchus.",
         "open_kakariko: open already grants Impa's song; remove zeldas_lullaby from starting_songs.": "L'ouverture de la grille accorde déjà le chant d'Impa : retire la Berceuse de Zelda des chants initiaux.",
         "Shuffling the Bean Merchant requires plant_beans: true.": "Active Haricots déjà plantés pour mélanger les achats du marchand de haricots.",

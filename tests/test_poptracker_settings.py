@@ -24,7 +24,7 @@ from ootrr_triforce.native_setup import save_session
 from ootrr_triforce.network_catalog import validate_sources
 from ootrr_triforce.player import read_manifest
 from ootrr_triforce.poptracker_bridge import variables_for_state
-from ootrr_triforce.poptracker_state import BOTTLE_HASHES, DUNGEONS, OWNERS, state_from_bytes
+from ootrr_triforce.poptracker_state import BOTTLE_HASHES, DUNGEONS, FIELD_SCRUB, OWNERS, state_from_bytes
 from ootrr_triforce.room_identity import token
 from ootrr_triforce.settings import ap_choice_key, engine_settings, validate_options
 from ootrr_triforce.yaml_import import parse_yaml
@@ -274,7 +274,17 @@ class GeneratedSettingsTests(unittest.TestCase):
         state = snapshot("trade-master", flags)
         self.assertEqual(state["age"], "adult")
         self.assertEqual(state["items"]["Master Sword"], 0)
-        self.assertTrue(all(not row["reachable_adult"] for row in state["locations"].values()))
+        self.assertTrue(state["locations"]["Kak Anju as Adult"]["reachable_adult"])
+        self.assertTrue(state["locations"][FIELD_SCRUB]["reachable_adult"])
+        self.assertTrue(state["locations"][FIELD_SCRUB]["reachable_child"])
+        self.assertFalse(state["locations"][FIELD_SCRUB]["checked"])
+        self.assertEqual(variables_for_state(state)["ootrr_item_" + str(ITEM_IDS["Master Sword"])], 0)
+        flags["Sequence_IsChildhood"] = 1
+        child = snapshot("trade-master", flags)
+        self.assertTrue(child["locations"]["ToT Master Sword"]["reachable_child"])
+        self.assertTrue(child["locations"]["Kak Anju as Adult"]["reachable_adult"])
+        self.assertEqual(child["items"]["Master Sword"], 0)
+        self.assertEqual(child["checked_count"], 0)
         self.assertTrue(set(TRADE_CHECKS) <= state["locations"].keys())
         flags["IsGet." + sword] = flags["PouchData." + sword + ".StockNum"] = 1
         flags["PouchData.Item_PocketCucco.StockNum"] = 0

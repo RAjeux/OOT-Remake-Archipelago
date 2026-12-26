@@ -106,6 +106,8 @@ def check_flags(name, *, network=False):
 
 def _additional_reward(name, data):
     reward = ADDITIONAL_REWARDS[name]
+    if name == "LH Underwater Item" and "Rutos Letter" in data.get("access_logic", {}).get("skipped_letters", []):
+        return "Bottle"
     if not reward.startswith(("Map (", "Compass (")):
         return reward
     world = data.get("access_logic", {}).get("world", {})

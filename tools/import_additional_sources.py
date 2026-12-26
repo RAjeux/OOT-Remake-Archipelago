@@ -19,10 +19,16 @@ def main(source):
     known = {v["actor"] for row in LEGACY_SOURCES.values() for v in row.get("variants", [])}
     known.update(ref["actor"] for name, refs in CHESTS.items() if name not in ADDITIONAL_SOURCES for ref in refs)
     source_rows = json.loads((source / "data/locations.json").read_text(encoding="utf-8"))["locations"]
+    # Verified in the remake's room 1, east channel near the Like Like cage.
+    # The upstream revision leaves this physical identity ambiguous.
+    source_rows.append(dict(name="Bottom of the Well Underwater Left Chest", kind="chest",
+                            area="Bottom of the Well", item="TBox_Rupee_Blue", vanilla="Rupees (5)",
+                            via="drop", refs=[dict(hash="12988877782812797760",
+                                files=["Banc/BottomOfTheWell/BottomOfTheWell_Dynamic.bcett.byml.zs"])]))
     sources, rewards = {}, {}
     groups = {"Fire Temple": "fire", "Water Temple": "water", "Forest Temple": "forest",
               "Spirit Temple": "spirit", "Gerudo Training Ground": "gerudo", "Ganon's Castle": "castle",
-              "Lake Hylia": "lake"}
+              "Lake Hylia": "lake", "Bottom of the Well": "kakariko"}
     # Real-resource audit verified these chests' effective native grants. Their
     # historical N64 labels describe a different item, so do not copy that pool.
     effective = {"Fire Temple Boulder Maze Side Room Chest": "Compass (Fire Temple)",
@@ -52,8 +58,8 @@ def main(source):
                           native_route="frozen_chest" if frozen else "additional_native_source")
         sources[name] = descriptor
         rewards[name] = reward
-    if len(sources) != 17:
-        raise ValueError(f"Reviewed source set changed ({len(sources)} instead of 17).")
+    if len(sources) != 18:
+        raise ValueError(f"Reviewed source set changed ({len(sources)} instead of 18).")
     document = dict(schema=2, revision=revision, sources=dict(sorted(sources.items())), rewards=dict(sorted(rewards.items())))
     path = ROOT / "client/ootrr_triforce/additional_sources.json"
     path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")

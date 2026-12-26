@@ -97,6 +97,7 @@ pub struct Plan {
     pub ocarinas: bool,
     /// The Kokiri Sword chest joins the pool (crate::slice::pick::SWORD).
     pub kokiri_sword: bool,
+    pub gerudo_card: bool,
     pub short: bool,
     pub first_pickups: bool,
 }
@@ -301,6 +302,9 @@ pub fn plan(s: &Settings) -> Res<Plan> {
     }
     let ocarinas: bool = toggle(s, crate::slice::pick::OCARINAS, &mut bad);
     let kokiri_sword: bool = toggle(s, crate::slice::pick::SWORD, &mut bad);
+    let gerudo_card = toggle(s, crate::slice::pick::GERUDO_CARD, &mut bad)
+        && open.fortress != crate::open_world::Fortress::Open
+        && !chosen.iter().any(|id| id == "gerudo_card");
     let excluded: Vec<String> = s.items("disabled_locations").map(|v| v.to_vec()).unwrap_or_default();
     if !bad.is_empty() {
         let lines: Vec<String> = bad.iter().map(|b| format!("  {b}")).collect();
@@ -408,7 +412,7 @@ pub fn plan(s: &Settings) -> Res<Plan> {
         notes.push(crate::lacs_key::NOTE.to_string());
         notes.push(crate::medal_gate::LACS_NOTE.to_string());
     }
-    Ok(Plan { chests, keys, rewards, adult_trade, hearts, world, songs, harp_colors, hints, fast, chest_sizes, intro, start, gates, excluded, notes, drops, skulls, remake, chus, qol, treasure, kit, open, npc, shops, bridge, silver, lacs, rainbow, trials, door, short, first_pickups, story, endings, ocarinas, kokiri_sword, difficulty })
+    Ok(Plan { chests, keys, rewards, adult_trade, hearts, world, songs, harp_colors, hints, fast, chest_sizes, intro, start, gates, excluded, notes, drops, skulls, remake, chus, qol, treasure, kit, open, npc, shops, bridge, silver, lacs, rainbow, trials, door, short, first_pickups, story, endings, ocarinas, kokiri_sword, gerudo_card, difficulty })
 }
 
 #[cfg(test)]

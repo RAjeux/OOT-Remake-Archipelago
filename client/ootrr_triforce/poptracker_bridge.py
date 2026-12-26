@@ -6,6 +6,7 @@ from http import HTTPStatus
 import json
 import os
 from pathlib import Path
+import re
 import time
 
 from websockets.legacy.server import serve
@@ -32,11 +33,37 @@ REGION_MAPS = {
 }
 
 
+def _base_path(base):
+    return (Path(base) if base is not None else
+            Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local/share")) / "OOTRR-Archipelago")
+
+
 def base_key(base=None):
     """Identify a local profile namespace without exporting its private path."""
-    selected = (Path(base) if base is not None else
-                Path(os.environ.get("LOCALAPPDATA", Path.home() / ".local/share")) / "OOTRR-Archipelago")
-    return hashlib.sha256(os.path.normcase(str(selected.resolve())).encode("utf-8")).hexdigest()
+    return hashlib.sha256(os.path.normcase(str(_base_path(base).resolve())).encode("utf-8")).hexdigest()
+
+
+def native_game_active(base):
+    """Only the running Windows mod holds this profile's presence file exclusively."""
+    if os.name != "nt":
+        return False
+    import _winapi
+    try:
+        parent = _base_path(base).resolve()
+        marker = json.loads((parent / "last-profile.json").read_bytes())
+        root = Path(marker["root"])
+        if root.parent != parent or not re.fullmatch(r"[a-f0-9]{64}", root.name) or root.resolve() != root:
+            return False
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError):
+        return False
+    # OPEN_EXISTING and full sharing (read, write, delete) never create or retain a lock.
+    try:
+        handle = _winapi.CreateFile(str(root / "native-active.lock"), _winapi.GENERIC_READ,
+                                    7, 0, _winapi.OPEN_EXISTING, 0, 0)
+    except OSError as error:
+        return error.winerror in (32, 33)
+    _winapi.CloseHandle(handle)
+    return False
 
 
 def variables_for_state(state):
@@ -44,11 +71,12 @@ def variables_for_state(state):
     result = {"ootrr_ready": state is not None, "ootrr_profile_id": "", "ootrr_room": "", "ootrr_slot": "",
               "ootrr_player": 0, "ootrr_map": "", "ootrr_region": "", "ootrr_age": "unknown",
               "ootrr_rupees": 0, "ootrr_hearts": 0, "ootrr_caption": "", "ootrr_saved_at": "",
-              "ootrr_entrances": {}, "ootrr_status": "ready" if state is not None else "unavailable", "ootrr_error": ""}
+              "ootrr_entrances": {}, "ootrr_local_well": {},
+              "ootrr_status": "ready" if state is not None else "unavailable", "ootrr_error": ""}
     for ident in ITEM_IDS.values():
         result["ootrr_item_" + str(ident)] = 0
     for ident in LOCATION_IDS.values():
-        for prefix in ("enabled", "location", "visited", "reach_child", "reach_adult"):
+        for prefix in ("enabled", "location", "marked", "visited", "reach_child", "reach_adult"):
             result["ootrr_" + prefix + "_" + str(ident)] = False
     if state is None:
         return result
@@ -61,9 +89,11 @@ def variables_for_state(state):
     result["ootrr_item_" + str(ITEM_IDS["Bottle"])] = sum(1 for b in bottles if b.get("stock", 1))
     for location in state["locations"].values():
         suffix = str(location["id"])
-        for prefix, field in (("enabled", "enabled"), ("location", "checked"), ("visited", "visited_unconfirmed"),
+        for prefix, field in (("enabled", "enabled"), ("location", "checked"), ("marked", "marked_done"), ("visited", "visited_unconfirmed"),
                               ("reach_child", "reachable_child"), ("reach_adult", "reachable_adult")):
             value = location.get(field)
+            if prefix == "marked":
+                value = value is True
             # Missing logic remains unknown (nil), never a fabricated green.
             result["ootrr_" + prefix + "_" + suffix] = value
     map_name = state.get("map_name") or ""
@@ -77,7 +107,7 @@ def variables_for_state(state):
                   ootrr_map=map_name, ootrr_region=region, ootrr_age=state["age"],
                   ootrr_rupees=stats.get("rupees", 0), ootrr_hearts=stats.get("max_hearts", 0),
                   ootrr_caption=state.get("caption") or "", ootrr_saved_at=state.get("caption") or "",
-                  ootrr_entrances=state.get("entrances", {}))
+                  ootrr_entrances=state.get("entrances", {}), ootrr_local_well=state.get("local_well", {}))
     return result
 
 
@@ -90,6 +120,8 @@ class SaveBridge:
         self.variables = variables_for_state(None)
         self.sequence = int(time.time() * 1000)
         self.last_client = time.monotonic()
+        self.refresh_pending = False
+        self.refresh_lock = asyncio.Lock()
         self.error_type = None
         self.stop = asyncio.Event()
 
@@ -111,9 +143,17 @@ class SaveBridge:
                 pass
             return False
 
+    async def refresh_if_idle(self):
+        # A first connection and a launcher health probe may arrive together.
+        async with self.refresh_lock:
+            if self.refresh_pending:
+                await self.update()
+                self.refresh_pending = False
+
     async def health(self, path, headers):
         if path != "/health":
             return None
+        await self.refresh_if_idle()
         body = json.dumps({"app": APP, "version": 1, "pid": os.getpid(),
                            "base_key": self.base_key,
                            "ready": bool(self.variables.get("ootrr_ready")), "clients": len(self.clients),
@@ -122,8 +162,9 @@ class SaveBridge:
                                ("Cache-Control", "no-store")], body
 
     async def handler(self, websocket):
-        self.clients.add(websocket)
         self.last_client = time.monotonic()
+        await self.refresh_if_idle()
+        self.clients.add(websocket)
         try:
             if not await self.send(websocket, json.dumps([{"cmd": "Info", "protocol": 0, "name": "OoT Remake sauvegarde",
                                                            "version": "0.1.0", "features": []}])):
@@ -176,12 +217,16 @@ class SaveBridge:
         async with serve(self.handler, "127.0.0.1", port, origins=[None], process_request=self.health,
                          max_size=65536, max_queue=8, ping_interval=20, close_timeout=2):
             while not self.stop.is_set():
-                if self.idle_timeout and not self.clients and time.monotonic() - self.last_client > self.idle_timeout:
+                if (self.idle_timeout and not self.clients and time.monotonic() - self.last_client > self.idle_timeout
+                        and not native_game_active(self.base)):
                     return
                 try:
                     await asyncio.wait_for(self.stop.wait(), timeout=self.interval)
                 except asyncio.TimeoutError:
-                    await self.update()
+                    if self.clients:
+                        await self.update()
+                    else:
+                        self.refresh_pending = True
 
 
 def main(argv=None):

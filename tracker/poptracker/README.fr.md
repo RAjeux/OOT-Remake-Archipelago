@@ -1,7 +1,7 @@
 # OoT Remake — PopTracker Archipelago
 
 Pack français pour **Ocarina of Time Remake**, avec suivi des objets et des
-checks de l’intégration Archipelago native. Pack **0.3.0**, PopTracker **0.36.0** minimum.
+checks de l’intégration Archipelago native. Pack **0.4.0**, PopTracker **0.36.0** minimum.
 
 ## Depuis le launcher
 
@@ -11,6 +11,12 @@ pack, construit les plans et icônes depuis tes fichiers du jeu et démarre la
 liaison avec la sauvegarde de ta salle. PopTracker doit déjà être installé ;
 sélectionne son exécutable s'il n'est pas détecté. Le raccourci du dépôt reste
 utilisable sur une installation de développement.
+
+À partir de l’alpha.20 sous Windows, ouvre **Accueil → PopTracker**
+une première fois pour chaque port de jeu. Ensuite, **Jouer** démarre aussi la
+liaison UAT en arrière-plan. Tu peux ouvrir directement PopTracker plus tard
+ou le rouvrir pendant ta partie. Si tu démarres Zelda en dehors du launcher
+ou si tu utilises l’alpha.19, passe par **Accueil → PopTracker** à chaque session.
 
 Le suivi lit les fichiers de sauvegarde et le journal AP. Il ne modifie ni la
 sauvegarde, ni l’inventaire, ni la salle. Les changements apparaissent après la
@@ -23,13 +29,35 @@ sauvegarde automatique ou manuelle du jeu ; ce n’est pas une lecture de mémoi
 - **Bleu** : accès à confirmer, ou événement déjà visité sans validation AP.
 - **Gris** : check terminé. PopTracker peut masquer ces points.
 
+Les corrections confirmées par le joueur sont conservées pour sa salle dans
+`poptracker-review.json`, à côté du journal de la partie. Elles peuvent cocher
+un point localement, signaler un accès bloqué ou demander une vérification.
+Le compteur distingue les **faits déclarés** des checks confirmés par AP ; une
+coche locale ne valide aucun check Archipelago. Les blocages liés aux clés
+peuvent expirer quand le nombre de clés enregistré change.
+
 Les boutons **ENFANT**, **ADULTE** et **2 ÂGES** choisissent les checks à consulter.
 **AUTO** suit uniquement l’âge enregistré ; **SUIVI ZONE** suit le lieu. Ces deux
 réglages sont indépendants : tu peux consulter les checks enfant pendant que
 Link adulte change de zone.
 
-**ACHATS** affiche boutiques, marchands et Pestes Mojo ; ils sont masqués au
-premier lancement. **TERMINÉS** montre ou cache les checks faits. **ACCÈS** filtre
+Si l’Épée de légende est mélangée, tu peux changer d’âge dès que tu peux
+atteindre le piédestal. Le tracker tient aussi compte d’un passage à l’âge
+adulte déjà enregistré. Les checks adultes gardent leurs propres conditions
+d’accès et l’épée reste absente de l’inventaire jusqu’à sa réception.
+
+**ACHATS** affiche les boutiques, les marchands et les ventes des Pestes Mojo.
+Active **ACHATS** pour voir **HF Deku Scrub Grotto** aux deux âges. Le repère
+est vert dès que tu peux réaliser toutes les étapes avec ton équipement actuel.
+Si tu n’as pas encore lu la note près de la grotte, lis-la avec Link adulte,
+puis reviens enfant pour acheter l’objet.
+
+Au fond du puits, les deux coffres immergés nécessitent un ocarina et la
+Berceuse de Zelda, sauf si l'eau intérieure est déjà baissée. Dans les salles
+qui ne placent aucun objet AP près de la cage, le repère **local, hors AP**
+suit l'ouverture du coffre sans changer les totaux de la salle.
+
+**TERMINÉS** montre ou cache les checks faits. **ACCÈS** filtre
 les checks à faire selon la logique connue ; sans liaison, les points à vérifier
 restent visibles. **TOUT** affiche les deux âges, achats et terminés de ta salle.
 **HYRULE** ouvre la vue d’ensemble ; **RECENTRER** revient au lieu enregistré et
@@ -63,7 +91,7 @@ le secteur d’origine. Ces deux références partagent la même coche.
 La vue d’ensemble d’Hyrule représente les liaisons entre lieux. Ses repères
 référencent les mêmes checks que les plans détaillés.
 
-Le catalogue comprend 206 identifiants d’objets et 1 239 identifiants de checks.
+Le catalogue comprend 206 identifiants d’objets et 1 240 identifiants de checks.
 La liaison masque les sources désactivées dans ta salle : une salle à 460
 checks reste une salle à 460 checks. Le filtre enfant ne suppose pas que les
 actions réservées à l’adulte ont déjà été réalisées.
@@ -99,8 +127,9 @@ Pour sélectionner une autre installation :
 ```
 
 La liaison écoute uniquement sur `127.0.0.1:65399` avec le protocole UAT.
-Elle s’arrête après 90 secondes sans PopTracker connecté. Le raccourci la
-redémarre. Le pack n’envoie jamais de checks, d’indices ou de commandes au jeu.
+La liaison reste disponible tant que le mod de ce profil est actif sous Windows.
+Elle s’arrête quand le jeu est fermé et que PopTracker est déconnecté depuis
+au moins 90 secondes. Le pack n’envoie jamais de checks, d’indices ou de commandes au jeu.
 Le ZIP ne contient aucune donnée de partie, adresse de salle ou mot de passe.
 
 ## Développement et références
@@ -108,7 +137,7 @@ Le ZIP ne contient aucune donnée de partie, adresse de salle ou mot de passe.
 Les données sont générées depuis les identifiants stables de ce dépôt :
 
 ```powershell
-.\.venv\Scripts\python.exe tools/build_poptracker.py --zip build/ootrr_remake_ap-0.3.0.zip
+.\.venv\Scripts\python.exe tools/build_poptracker.py --zip build/ootrr_remake_ap-0.4.0.zip
 .\.venv\Scripts\python.exe tests/test_poptracker_state.py
 .\.venv\Scripts\python.exe tests/test_poptracker_pack.py
 .\.venv\Scripts\python.exe tests/test_poptracker_bridge.py

@@ -30,6 +30,21 @@ class FeaturePreparationTests(unittest.TestCase):
                 prepare_features("unused", "unused", dict(additional_sources=["A native extra"]))
             run.assert_not_called()
 
+    def test_fixed_castle_gift_suppression_requires_new_room_skip_and_no_castle_check(self):
+        data = self.room()
+        with patch("ootrr_triforce.feature_setup.run_engine", return_value="prepared"), \
+                patch("ootrr_triforce.opening_rewards.suppress_fixed_zelda_letter") as suppress:
+            prepare_features("game", "stage", data)
+            data["access_logic"] = {"skipped_letters": ["Rutos Letter"]}
+            prepare_features("game", "stage", data)
+            data["access_logic"]["skipped_letters"].append("Zeldas Letter")
+            data["network_sources"]["HC Zeldas Letter"] = {}
+            prepare_features("game", "stage", data)
+            suppress.assert_not_called()
+            del data["network_sources"]["HC Zeldas Letter"]
+            prepare_features("game", "stage", data)
+            suppress.assert_called_once_with("game", "stage")
+
     def test_protected_physical_sources_and_recipient_key_totals_reach_the_native_pass(self):
         data = self.room(dungeon_key_tracker=True)
         data["key_caps"] = [5, 8, 4, 5, 5, 2, 9, 1]

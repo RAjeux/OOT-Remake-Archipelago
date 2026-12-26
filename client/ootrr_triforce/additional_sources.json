@@ -2,6 +2,28 @@
   "schema": 2,
   "revision": "4fa6e5a6da839b4766bcedafb718c241a25bdd77",
   "sources": {
+    "Bottom of the Well Underwater Left Chest": {
+      "name": "Bottom of the Well Underwater Left Chest",
+      "kind": "chest",
+      "native_kind": "chest",
+      "area": "Bottom of the Well",
+      "variants": [
+        {
+          "file": "Banc/BottomOfTheWell/BottomOfTheWell_Dynamic.bcett.byml.zs",
+          "actor": "12988877782812797760",
+          "via": "drop",
+          "expected_actor": "TBox_Rupee_Blue"
+        }
+      ],
+      "flow_edits": [],
+      "collection": "chest_reward",
+      "placement": {
+        "dungeon": "Bottom of the Well",
+        "region_group": "kakariko",
+        "junk_only": false
+      },
+      "native_route": "additional_native_source"
+    },
     "Fire Temple Big Lava Room Lower Open Door Chest": {
       "name": "Fire Temple Big Lava Room Lower Open Door Chest",
       "kind": "chest",
@@ -378,6 +400,7 @@
     }
   },
   "rewards": {
+    "Bottom of the Well Underwater Left Chest": "Rupees (5)",
     "Fire Temple Big Lava Room Lower Open Door Chest": "Small Key (Fire Temple)",
     "Fire Temple Boulder Maze Lower Chest": "Small Key (Fire Temple)",
     "Fire Temple Boulder Maze Side Room Chest": "Compass (Fire Temple)",

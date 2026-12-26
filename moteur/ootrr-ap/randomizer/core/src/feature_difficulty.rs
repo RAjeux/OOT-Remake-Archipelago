@@ -83,6 +83,7 @@ pub const VOLVAGIA: &str = "volvagia_roams";
 pub const MEGA_LIKE: &str = "mega_like_likes";
 pub const FUSES: &str = "random_fuses";
 pub const RANDOMIZER: &str = "enemy_randomizer";
+pub const RANDOMIZER_MODE: &str = "enemy_randomizer_mode";
 pub const SIZES: &str = "enemy_sizes";
 pub const SIZES_HEALTH: &str = "enemy_sizes_health";
 
@@ -160,6 +161,7 @@ pub struct Opts {
     pub volvagia: bool,
     pub mega_like: bool,
     pub randomizer: bool,
+    pub randomizer_mode: swap::Mode,
     pub sizes: sizes::Range,
     pub sized_health: bool,
     pub forest_open: bool,
@@ -171,7 +173,7 @@ pub struct Opts {
 
 impl Default for Opts {
     fn default() -> Opts {
-        Opts { health: NORMAL, damage: NORMAL, hurt: hurt::Hurt::Normal, speed: NORMAL, no_hearts: false, no_fairies: false, no_ammo: false, lose_heart: false, no_bottles: false, no_target: false, no_dupes: false, extra: 0, respawn: false, minibosses: false, regen: false, minions: false, fairy_helps: false, backup: false, gates: false, encounters: false, cucco: false, bowling: false, talon: false, fireballs: false, spawn_combo: false, randomizer: false, sizes: sizes::Range::Off, sized_health: false, fuses: false, mega_like: false, volvagia: false, forest_open: false, shops: false, mido_gone: false, entrances: gates::Shuffle::Off, timers: NORMAL }
+        Opts { health: NORMAL, damage: NORMAL, hurt: hurt::Hurt::Normal, speed: NORMAL, no_hearts: false, no_fairies: false, no_ammo: false, lose_heart: false, no_bottles: false, no_target: false, no_dupes: false, extra: 0, respawn: false, minibosses: false, regen: false, minions: false, fairy_helps: false, backup: false, gates: false, encounters: false, cucco: false, bowling: false, talon: false, fireballs: false, spawn_combo: false, randomizer: false, randomizer_mode: swap::Mode::Legacy, sizes: sizes::Range::Off, sized_health: false, fuses: false, mega_like: false, volvagia: false, forest_open: false, shops: false, mido_gone: false, entrances: gates::Shuffle::Off, timers: NORMAL }
     }
 }
 
@@ -297,7 +299,7 @@ impl Opts {
             out.push(mega_like::NOTE.to_string());
         }
         if self.randomizer {
-            out.push(swap::NOTE.to_string());
+            out.push(self.randomizer_mode.note().to_string());
         }
         if self.sizes.on() {
             out.push(sizes::NOTE.to_string());
@@ -547,7 +549,7 @@ pub fn stage_noted_protected(rf: &mut Romfs, o: &Opts, have: Have, seed: &str,
         step(rf, &mut outs, have, |rf, have| gates::stage(rf, have, &gl))?;
     }
     if o.randomizer {
-        step(rf, &mut outs, have, |rf, have| swap::stage_protected(rf, have, seed, notes, protected))?;
+        step(rf, &mut outs, have, |rf, have| swap::stage_mode(rf, have, seed, notes, protected, o.randomizer_mode))?;
     }
     if o.extra > horde::FROM {
         step(rf, &mut outs, have, |rf, have| horde::stage(rf, have, seed, o.extra, o.encounters))?;
@@ -604,6 +606,16 @@ pub fn read_features(features: &crate::json::Json) -> Res<Opts> {
         Ok(value.to_string())
     };
     let hurt = choice(HURT, "normal", &["normal", "double", "quadruple", "one_hit"])?;
+    let randomizer_mode = match settings.get(RANDOMIZER_MODE) {
+        None => swap::Mode::Legacy,
+        Some(_) if !flag(RANDOMIZER)? => return Err(Error::Format("enemy_randomizer_mode requires enemy_randomizer")),
+        Some(value) => match value.as_str() {
+            Some("per_spawn") => swap::Mode::PerSpawn,
+            Some("by_type") => swap::Mode::ByType,
+            Some("on_respawn") => swap::Mode::OnRespawn,
+            _ => return Err(Error::Format("difficulty features: invalid enemy_randomizer_mode")),
+        },
+    };
     let sizes = choice(SIZES, "off", &["off", "mild", "wild"])?;
     let timers = choice(timers::SETTING, "off", &["off", "three_quarters", "half"])?;
     // Keep the source for continued research, but do not offer upstream's
@@ -631,7 +643,7 @@ pub fn read_features(features: &crate::json::Json) -> Res<Opts> {
         regen: flag(REGEN)?, minions: flag(MINIONS)?, fairy_helps: flag(FAIRY_HELPS)?,
         backup: flag(BACKUP)?, gates: flag(GATES)?, cucco: flag(CUCCO)?, bowling: flag(BOWLING)?,
         talon: flag(TALON)?, fireballs: flag(FIREBALLS)?, fuses: flag(FUSES)?,
-        spawn_combo: flag(SPAWN_COMBO)?, randomizer: flag(RANDOMIZER)?,
+        spawn_combo: flag(SPAWN_COMBO)?, randomizer: flag(RANDOMIZER)?, randomizer_mode,
         sized_health: flag(SIZES_HEALTH)?, mega_like: flag(MEGA_LIKE)?, volvagia: flag(VOLVAGIA)?,
         forest_open, mido_gone: forest_open && native_choice(KAKARIKO) == Some("open"),
         entrances: gates::Shuffle::from_setting(native_choice(ENTRANCES).unwrap_or("off")),

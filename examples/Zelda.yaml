@@ -45,11 +45,11 @@ game: "Ocarina of Time Remake"
   # the Deku Tree and the forest exit from the start.
   # Values: closed, open
   open_forest: "closed"
-  # open unlocks the Death Mountain gate and skips the Zelda visit. Requires open_forest: open;
-  # Zelda's Letter and Impa's song are granted at the start.
+  # With open_forest set to open, open skips the visit, claims its checks at
+  # the start and removes Zelda's Letter from the pool.
   # Values: closed, open
   open_kakariko: "closed"
-  # King Zora blocks the passage normally, or never blocks it.
+  # Open moves King Zora aside and replaces Ruto's Letter with a bottle.
   # Values: closed, open
   zora_fountain: "closed"
   # Enter Jabu-Jabu without a fish once King Zora no longer blocks the passage.
@@ -61,6 +61,9 @@ game: "Ocarina of Time Remake"
   # Rescue four carpenters, rescue one, or start with the fortress open.
   # Values: normal, fast, open
   gerudo_fortress: "normal"
+  # Shuffle the card even when other NPC rewards are disabled. The last
+  # required rescue gives one check. Inactive if you start with the card.
+  shuffle_gerudo_card: false
   # Door of Time: complete Dodongo and Jabu-Jabu, collect all three stones, play only the Song of
   # Time, or start with the door open.
   # Values: vanilla, stones, song, open
@@ -110,6 +113,31 @@ game: "Ocarina of Time Remake"
   # Start with a random native stone or medallion. The regular reward still exists.
   # Values: off, stone, medal, any
   start_reward: "off"
+
+  # Early items
+  # "off" keeps normal placement. "local" puts one copy within reach from the start in your
+  # world. "global" allows any player's starting checks, including yours.
+  # Enable shuffle_kokiri_sword or shuffle_master_sword below for the corresponding sword.
+  # Ocarinas need shuffle_ocarinas and shuffle_rewards: supported. NPC rewards also add
+  # empty bottles, magic, wallets and scales. Request only items available in your pool.
+  early_kokiri_sword: "off"
+  early_deku_shield: "off"
+  early_slingshot: "off"
+  early_bomb_bag: "off"
+  early_boomerang: "off"
+  early_hookshot: "off"
+  early_bow: "off"
+  early_lens_of_truth: "off"
+  early_ocarina: "off"
+  # Opening King Zora's passage also adds an empty bottle to the pool.
+  early_bottle: "off"
+  early_magic_meter: "off"
+  early_wallet: "off"
+  early_strength: "off"
+  early_scale: "off"
+  early_master_sword: "off"
+  # Reveal one accessible location per requested item in Archipelago's starting hints.
+  hint_early_items: false
 
   # Quality of life
   # Shorten native chest-opening and item-receive scenes.
@@ -196,8 +224,8 @@ game: "Ocarina of Time Remake"
   # rules.
   # Values: off, pieces, all, dungeons, overworld
   shuffle_freestanding_items: "off"
-  # Turn supported NPC, minigame, Great Fairy and story rewards into AP checks. Songs and dungeon
-  # rewards have separate controls.
+  # Shuffle supported NPC, minigame, Great Fairy and story rewards and
+  # Lake Hylia's underwater pickup. Songs and dungeon rewards are separate.
   # Values: off, supported
   shuffle_rewards: "off"
   # Also turn the supported 20-token reward, Biggoron and Medigoron rewards into AP checks.
@@ -242,6 +270,8 @@ game: "Ocarina of Time Remake"
   # Shuffle the Kokiri Sword when overworld chests are shuffled. Its catalogued chest participates
   # in AP.
   shuffle_kokiri_sword: false
+  # Mix the Master Sword into Archipelago and require it for victory.
+  shuffle_master_sword: false
 
   # World
   # Shuffle the dungeon entrances supported by OOTRR. The native logic and mod use the same rolled
@@ -333,6 +363,11 @@ game: "Ocarina of Time Remake"
   cucco_revenge: false
   # Enable the native two-stick/D-pad shortcut to spawn practice enemies. Experimental.
   enemy_spawn_combo: false
+  # Change every compatible ordinary enemy. Keep scripted fights and AP checks.
+  enemy_randomizer: false
+  # per_spawn rolls separately for each point. by_type uses one replacement
+  # per species. on_respawn also rotates compatible loaded types on Triforce.
+  enemy_randomizer_mode: "per_spawn"
   # A fairy released from a bottle also heals awake enemies and bosses. Experimental.
   fairy_helps_enemies: false
 

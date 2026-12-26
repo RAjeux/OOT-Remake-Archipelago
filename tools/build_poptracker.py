@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "client"))
 from ootrr_triforce.catalog import ITEM_DATA, ITEM_IDS, LOCATION_IDS
 from ootrr_triforce.network_catalog import SOURCES
+from ootrr_triforce.well_water import LEFT as WELL_SIDE
 from ootrr_triforce.item_names import item_name
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from poptracker_maps import render_maps
@@ -320,6 +321,7 @@ def build(pack, native_maps=None, native_icons=None):
         for reference in details.get('map_refs', []):
             reference_regions[reference].append(rid)
     regions=[];location_definitions=[]
+    local_well = None
     for rid,label,english,group in REGIONS:
         regions.append({'id':rid,'name':label,'tab':SHORT_TABS.get(rid,label),'english':english,'map':map_info[rid]['map'],'group':group,
                         'age_tabs':map_info[rid]['age_tabs'], 'surface_tabs':map_info[rid].get('surface_tabs', []),
@@ -340,12 +342,26 @@ def build(pack, native_maps=None, native_icons=None):
                 if name in {'HC Malon Egg','HC Zeldas Letter','LW Gift from Saria','HF Ocarina of Time Item',
                             'Song from Impa','Song from Malon','Song from Ocarina of Time','Song from Saria'}:age='child'
                 if name == 'Song from Windmill':age='adult'
+                # The adult reads the note and the child makes the purchase.
+                if name == 'HF Deku Scrub Grotto':age='both'
+                if name == WELL_SIDE:age='child'
                 code=f'@{label}/{category}/{name}';purchase=category=='Achats'
                 locations_meta[number]={'code':code,'name':name,'region':rid,
                     'regions':reference_regions.get(code[1:]) or [rid],'shop':kind in {'shelf','shop','potion_shop'},
                     'purchase':purchase,'kind':kind,'ages':['child','adult'] if age=='both' else [age]}
                 child['sections'].append({'name':name,'item_count':1,'clear_as_group':False,
                     'access_rules':[f'^$ootrr_access|{number}'],'visibility_rules':[f'$ootrr_visible|{number}']})
+                if name == WELL_SIDE:
+                    # The mutually exclusive old-room section shares the
+                    # measured pin, never a network ID or an AP total.
+                    title = 'Coffre immergé près de la cage (local, hors AP)'
+                    local_well = f'@{label}/{category}/{title}'
+                    child['sections'].append({'name':title,'item_count':1,'clear_as_group':False,
+                        'access_rules':['^$ootrr_well_local_access'],
+                        'visibility_rules':['$ootrr_well_local_visible']})
+                    for marker in markers[rid]:
+                        if {'ref':code[1:]} in marker['sections']:
+                            marker['sections'].append({'ref':local_well[1:]})
                 overview_refs.append({'ref':f'{label}/{category}/{name}'})
             root['children'].append(child)
         root['children'].append({'name':'Vue d’ensemble',
@@ -374,6 +390,9 @@ def build(pack, native_maps=None, native_icons=None):
         with Image.open(pack/surface['img']) as bitmap:
             map_sizes[surface['name']] = list(bitmap.size)
     generated={'items':items_meta,'locations':locations_meta,'regions':regions,'item_rows':item_rows,'map_sizes':map_sizes}
+    if local_well:
+        generated['local_well'] = local_well
+        generated['well_side_id'] = LOCATION_IDS[WELL_SIDE]
     def lua(value):
         if isinstance(value,dict):return '{'+','.join('['+lua(k)+']='+lua(v) for k,v in value.items())+'}'
         if isinstance(value,list):return '{'+','.join(lua(v) for v in value)+'}'

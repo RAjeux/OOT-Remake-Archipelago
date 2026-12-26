@@ -124,6 +124,36 @@ class LocalizationPipelineTests(unittest.TestCase):
             self.assertEqual(selected, cached)
             self.assertEqual(shops.call_count, 2)
 
+    def test_old_shuffled_lake_overlay_is_rebuilt_once_without_changing_the_save_or_base(self):
+        from ootrr_triforce.network_catalog import SOURCES
+        with tempfile.TemporaryDirectory() as directory:
+            root, _, cache, base, settings = self.fixture(directory)
+            name = "LH Underwater Item"
+            roster = {name: dict(item="Bow", player="Ami", local=False)}
+            sources = {name: dict(SOURCES[name], generated_item="Rutos Letter")}
+            settings.update(network_sources_schema=2, network_sources=sources)
+            effective = sorted((p.relative_to(cache / "mods").as_posix(), p.stat().st_size, p.stat().st_mtime_ns)
+                               for p in (cache / "mods").rglob("*") if p.is_file())
+            previous = json.dumps([medallions.REVISION, True, True, True, None, [], {}, "off", False, False,
+                                   2, sources, False, settings["_seed_settings"], roster, effective],
+                                  ensure_ascii=False, sort_keys=True)
+            old = cache / "v14" / hashlib.sha256(previous.encode()).hexdigest()[:16] / "mods"
+            put(old / "Archipelago/romfs/old-marker", b"old")
+            save = root / "save/room"
+            put(save, b"saved location and inventory state")
+            with patch.object(medallions, "patch_mod"), patch.object(ap_shops, "prepare_shops"), \
+                    patch.object(restoration, "prepare_restoration"), patch.object(shop_tracking, "prepare_shop_tracking"), \
+                    patch("ootrr_triforce.network_rewards.prepare_network_rewards") as prepare, \
+                    patch("ootrr_triforce.network_offer_texts.prepare_offer_texts"), \
+                    patch.object(medallions, "run_engine", return_value=""), contextlib.redirect_stdout(io.StringIO()):
+                rebuilt = medallions.prepare(cache, settings, roster, {name: "Rutos Letter"})
+                self.assertNotEqual(rebuilt, old)
+                self.assertEqual(medallions.prepare(cache, settings, roster, {name: "Rutos Letter"}), rebuilt)
+                prepare.assert_called_once()
+            self.assertEqual((old / "Archipelago/romfs/old-marker").read_bytes(), b"old")
+            self.assertEqual((base / "Event/reward-flow").read_bytes(), b"native inventory recipe")
+            self.assertEqual(save.read_bytes(), b"saved location and inventory state")
+
     def test_failed_localization_never_publishes_or_changes_the_base(self):
         with tempfile.TemporaryDirectory() as directory:
             _, _, cache, base, settings = self.fixture(directory)

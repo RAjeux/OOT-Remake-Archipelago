@@ -1,5 +1,6 @@
 """Launch the bundled read-only tracker tools from source or the frozen app."""
 import importlib
+import logging
 from pathlib import Path
 import sys
 
@@ -31,6 +32,19 @@ def find_executable():
         return None
 
 
+def resume_bridge(base):
+    """Reconnect an existing tracker setup without opening or updating the pack."""
+    try:
+        # Older launchers already left this file on the first UAT launch.
+        # Leave port 65399 free for users who never used this host's tracker.
+        if (Path(base) / 'poptracker' / 'bridge.log').is_file():
+            _tools().start_bridge(base=base)
+    except Exception as error:
+        # Zelda has already launched. An occupied UAT port must not turn a
+        # successful game launch into a failure or expose private profile data.
+        logging.getLogger(__name__).warning("Could not resume PopTracker UAT (%s).", type(error).__name__)
+
+
 def launch(base=None, executable=None, variant='auto'):
     try:
         args = ['--launch', '--variant', variant]
@@ -59,8 +73,8 @@ def verify_resources():
     assert metadata['package_uid'] == 'ootrr_remake_ap'
     assert (pack / 'data/locations.json').is_file()
     assert (pack / 'scripts/init.lua').is_file() or (pack / 'scripts/helpers.lua').is_file()
-    from poptracker_map_data import SOURCE, TARGETS
+    from poptracker_map_data import ADDITIONAL_SOURCE, SOURCE, TARGETS
     from build_poptracker import ROOT
-    assert SOURCE.is_file() and TARGETS.is_file()
+    assert SOURCE.is_file() and ADDITIONAL_SOURCE.is_file() and TARGETS.is_file()
     assert (ROOT / 'moteur/ootrr-ap/data/locations.json').is_file()
     return True

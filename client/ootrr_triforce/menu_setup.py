@@ -93,12 +93,40 @@ def _edits_080():
     return edits
 
 
+def _edits_100():
+    """Keep the v1.0 strip, subpages and native control names in sync."""
+    edits = _edits_080()
+    edits[1] = ("    TAB_DEBUG = 7,", "    TAB_ARCHIPELAGO = 7,\n    TAB_DEBUG = 8,")
+    edits[2] = ("    TAB_COUNT = 8,", "    TAB_COUNT = 9,")
+    # kTabSlots now follows TAB_HIDDEN. The native range loop initializes
+    # all entries, including the additional slot.
+    edits[3] = ("static_assert(kTabSlots == 18,", "static_assert(kTabSlots == 19,")
+    strip = ('static const char* const strip[TAB_COUNT] = {"Display", "Graphics", "Performance", '
+             '"Audio", "Controls", "Gameplay", "System", "Debug"};')
+    edits[6] = (strip, strip.replace('"Debug"', '"Archipelago", "Debug"'))
+    tabs = ('static const char* const tabs[] = {"display", "graphics", "performance", "audio", "controls", "gameplay", "system", "debug",\n'
+            '                                       "motion", "controls", "graphics", "graphics", "display", "display", "audio", "controls", "graphics", "graphics",\n'
+            '                                       "hidden"};')
+    edits[19] = (tabs, tabs.replace('"debug"', '"archipelago", "debug"'))
+    # The game page jumps directly to the last tab when stepping left.
+    # Skip AP here as well if neither AP nor Debug is offered.
+    enter = "            cur_tab = clicked_tab >= 0 ? clicked_tab : go[1] ? TAB_DISPLAY : tabs_shown() - 1;"
+    edits[4] = (enter, enter + "\n            if (cur_tab == TAB_ARCHIPELAGO && !ap_menu_available()) cur_tab = TAB_SYSTEM;")
+    del edits[18]  # tab_title() now serves both views from the same strip.
+    return edits
+
+
 def patch_renderer(original):
     """Return a complete idempotent patch; reject drift before changing anything."""
     text = original.decode("utf-8")
     newline = "\r\n" if "\r\n" in text else "\n"
     normalized = text.replace("\r\n", "\n")
-    edits = _edits_080() if "int scrolled_to[TAB_SIM_TURF + 1]" in normalized else _edits()
+    if "constexpr int kTabSlots = TAB_HIDDEN;" in normalized:
+        edits = _edits_100()
+    elif "int scrolled_to[TAB_SIM_TURF + 1]" in normalized:
+        edits = _edits_080()
+    else:
+        edits = _edits()
     if MARK in normalized:
         if normalized.count(MARK) != 1 or any(normalized.count(after) != 1 for before, after in edits):
             raise ValueError(tr('Triforce tools are incompatible with the native client.'))

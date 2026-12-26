@@ -8,6 +8,7 @@ use ootrr_core::{byml::{Byml, Node}, json::{self, Json}, modpack, placement,
 use super::Result;
 
 const DATA: &str = include_str!("../../../../../../../client/ootrr_triforce/additional_sources.json");
+const LAKE_BOTTLE: &str = "LH Underwater Item";
 
 pub fn document() -> Result<Json> { Ok(json::parse(DATA)?) }
 
@@ -20,6 +21,11 @@ pub fn selected(settings: &Settings) -> Result<Vec<String>> {
     let rewards = doc.get("rewards").ok_or("missing additional rewards")?;
     let chest_mode = settings.text("shuffle_chests")?;
     let pickups = settings.text("shuffle_freestanding_items")?;
+    // The lake bottle is a physical quest reward. Keep the historical
+    // ground-pickup selection too, and replace the vanilla letter whenever
+    // King Zora starts out of the way, even with both shuffles disabled.
+    let lake_reward = settings.text("shuffle_rewards")? == "supported"
+        || settings.text("zora_fountain")? == "open";
     let mut names = Vec::new();
     for (name, source) in catalog()? {
         let reward = rewards.get(&name).and_then(Json::as_str).ok_or("unknown additional reward")?;
@@ -29,7 +35,7 @@ pub fn selected(settings: &Settings) -> Result<Vec<String>> {
             if reward.starts_with("Small Key (") && settings.text("shuffle_smallkeys")? == "vanilla" { continue; }
             if (reward.starts_with("Map (") || reward.starts_with("Compass ("))
                 && settings.text("shuffle_mapcompass")? == "vanilla" { continue; }
-        } else if !matches!(pickups, "all" | "overworld") {
+        } else if !matches!(pickups, "all" | "overworld") && !(name == LAKE_BOTTLE && lake_reward) {
             continue;
         }
         names.push(name);
@@ -51,7 +57,9 @@ pub fn merge(sources: Json, selected: &[String], settings: &Settings) -> Result<
         if rows.iter().any(|(key, _)| key == name) { return Err("duplicate native AP source".into()); }
         let row = descriptors.get(name).ok_or("unknown additional source")?.clone();
         let reward = rewards.get(name).and_then(Json::as_str).ok_or("missing extra reward")?;
-        let reward = if maps_start(settings)? && (reward.starts_with("Map (") || reward.starts_with("Compass (")) {
+        let reward = if name == LAKE_BOTTLE && settings.text("zora_fountain")? == "open" {
+            "Bottle"
+        } else if maps_start(settings)? && (reward.starts_with("Map (") || reward.starts_with("Compass (")) {
             "Rupee (1)"
         } else { reward };
         rows.push((name.clone(), row.with("generated_item", reward.into())));
@@ -152,6 +160,27 @@ pub fn prepare(game: &Path, work: &Path, names: &[String], settings: &Settings) 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn lake_bottle_is_a_single_quest_or_ground_reward_and_open_zora_keeps_an_empty_bottle() {
+        use ootrr_core::settings::Value;
+        for rewards in ["off", "supported"] {
+            for pickups in ["off", "pieces", "dungeons", "overworld", "all"] {
+                for fountain in ["closed", "open"] {
+                    let mut settings = Settings::default();
+                    settings.set("shuffle_rewards", Value::s(rewards)).unwrap();
+                    settings.set("shuffle_freestanding_items", Value::s(pickups)).unwrap();
+                    settings.set("zora_fountain", Value::s(fountain)).unwrap();
+                    let names = selected(&settings).unwrap();
+                    let expected = rewards == "supported" || matches!(pickups, "overworld" | "all") || fountain == "open";
+                    assert_eq!(names.iter().filter(|n| n.as_str() == LAKE_BOTTLE).count(), usize::from(expected));
+                    let rows = merge(Json::obj(), &names, &settings).unwrap();
+                    let reward = rows.get(LAKE_BOTTLE).and_then(|row| row.get("generated_item")).and_then(Json::as_str);
+                    assert_eq!(reward, expected.then_some(if fountain == "open" { "Bottle" } else { "Rutos Letter" }));
+                }
+            }
+        }
+    }
+
     #[test]
     fn native_starting_maps_do_not_reenter_the_extra_ap_pool() {
         let name = "Fire Temple Boulder Maze Side Room Chest".to_string();

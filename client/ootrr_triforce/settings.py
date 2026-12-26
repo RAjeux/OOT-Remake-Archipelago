@@ -52,6 +52,45 @@ SMALL_KEYS = ("vanilla", "dungeon", "any_dungeon", "keysanity")
 BOSS_KEYS = ("remove", "vanilla", "dungeon", "regional", "overworld", "any_dungeon", "keysanity")
 MAP_COMPASS = ("remove", "startwith", "vanilla", "dungeon", "regional", "any_dungeon", "keysanity")
 
+# AP uses the pool name, including for upgrades that share a single item ID.
+EARLY_ITEMS = {
+    "early_kokiri_sword": "Kokiri Sword",
+    "early_deku_shield": "Deku Shield",
+    "early_slingshot": "Slingshot",
+    "early_bomb_bag": "Bomb Bag",
+    "early_boomerang": "Boomerang",
+    "early_hookshot": "Progressive Hookshot",
+    "early_bow": "Bow",
+    "early_lens_of_truth": "Lens of Truth",
+    "early_ocarina": "Ocarina",
+    "early_bottle": "Bottle",
+    "early_magic_meter": "Magic Meter",
+    "early_wallet": "Progressive Wallet",
+    "early_strength": "Progressive Strength Upgrade",
+    "early_scale": "Progressive Scale",
+    "early_master_sword": "Master Sword",
+}
+EARLY_SHUFFLES = {
+    "early_kokiri_sword": "shuffle_kokiri_sword",
+    "early_master_sword": "shuffle_master_sword",
+    "early_ocarina": "shuffle_ocarinas",
+}
+EARLY_NPC_ITEMS = frozenset({"early_bottle", "early_magic_meter", "early_wallet", "early_scale"})
+
+
+def _early_item(name, item):
+    requirement = f" Requires {EARLY_SHUFFLES[name]}: true." if name in EARLY_SHUFFLES else ""
+    if name == "early_bottle":
+        requirement = " Shuffle NPC rewards or open King Zora's passage to add an empty bottle to the pool."
+    elif name in EARLY_NPC_ITEMS:
+        requirement = " Enable shuffle_rewards: supported to add it to the pool."
+    return _choice(name, "off", ("off", "local", "global"),
+                   f"Place one {item} at a check reachable from the start. Local limits it to your world. "
+                   "Global allows any world, including yours. Starting with the item already satisfies this "
+                   "request. Otherwise generation needs a pool copy and an eligible check." + requirement,
+                   "Early items")
+
+
 _BASE_SPECS = (
     _toggle("death_link", False, "Share deaths with other DeathLink players.", "Archipelago"),
     _toggle("shops_always_open", False,
@@ -74,9 +113,9 @@ _BASE_SPECS = (
     _choice("open_forest", "closed", ("closed", "open"),
             "Closed keeps Mido's sword-and-shield requirement and the opening quest. Open allows access to the Deku Tree and the forest exit from the start."),
     _choice("open_kakariko", "closed", ("closed", "open"),
-            "Open unlocks the Death Mountain gate and skips the Zelda visit. Requires open_forest: open. The two skipped rewards are claimed at the start; shuffled checks follow their Archipelago placements."),
+            "Open unlocks the Death Mountain gate and skips the Zelda visit. Requires open_forest: open. The skipped checks are claimed at the start and Zelda's Letter is removed from the item pool."),
     _choice("zora_fountain", "closed", ("closed", "open"),
-            "King Zora blocks the passage normally, or never blocks it."),
+            "Open moves King Zora aside and replaces Ruto's Letter with an empty bottle in the Archipelago pool. The underwater pickup at Lake Hylia becomes a check even if ordinary pickups are off."),
     _toggle("jabu_open", False, "Enter Jabu-Jabu without a fish once King Zora no longer blocks the passage.", "World"),
     _toggle("time_always_passes", True, "Enable the day/night cycle from the start of the game.", "World"),
     _toggle("early_beds", False, "Sleep until morning or night before meeting Zelda; requires time_always_passes.", "World"),
@@ -103,6 +142,10 @@ _BASE_SPECS = (
     _choice("start_reward", "off", ("off", "stone", "medal", "any"),
             "Start with a random native stone or medallion. The regular reward still exists.",
             "Starting inventory"),
+    *(_early_item(name, item) for name, item in EARLY_ITEMS.items()),
+    _toggle("hint_early_items", False,
+            "Give an Archipelago hint at the start for one early location per requested item. "
+            "The recipient and the player who can collect it both see the hint.", "Early items"),
     _toggle("faster_chests", False, "Shorten native chest-opening and item-receive scenes."),
     _toggle("faster_blocks", False, "Push and pull blocks twice as fast."),
     _toggle("skip_intro", True, "Skip the opening movie and Link's wake-up scene."),
@@ -140,7 +183,9 @@ _ADDITIONAL_SPECS = (
     _choice("shuffle_freestanding_items", "off", ("off", "pieces", "all", "dungeons", "overworld"),
             "Shuffle supported ground pickups as AP checks. Off and Pieces both shuffle heart pieces in this engine, including three dedicated heart-piece chests. All also adds ordinary rupees and recovery hearts; Dungeons or Overworld adds those ordinary pickups only in that area, while heart pieces stay enabled everywhere.", "Shuffle"),
     _choice("shuffle_rewards", "off", ("off", "supported"),
-            "Turn supported NPC, minigame, Great Fairy and story rewards into AP checks. Songs and dungeon rewards have separate controls.", "Shuffle"),
+            "Turn supported NPC, minigame, Great Fairy and story rewards into AP checks, including the underwater pickup at Lake Hylia. Songs, the Gerudo Membership Card and dungeon rewards have separate controls.", "Shuffle"),
+    _toggle("shuffle_gerudo_card", False,
+            "Shuffle the Gerudo Membership Card into Archipelago. The last required rescue awards one check, even when other NPC rewards are off. Inactive with an open fortress or a starting card.", "Shuffle"),
     _toggle("shuffle_rewards_extra", False,
             "Also turn the supported 20-token reward, Biggoron and Medigoron rewards into AP checks. Requires NPC rewards to be enabled.", "Shuffle"),
     _toggle("shuffle_boss_hearts", False,
@@ -169,7 +214,7 @@ _ADDITIONAL_SPECS = (
     _toggle("shuffle_ocarinas", False,
             "Turn Saria's Fairy Ocarina and Zelda's moat Ocarina of Time into AP checks and mix the instruments into the pool. Requires NPC rewards.", "Shuffle"),
     _toggle("shuffle_kokiri_sword", False,
-            "Shuffle the Kokiri Sword when overworld chests are shuffled. Its catalogued chest participates in AP.", "Shuffle"),
+            "Shuffle the Kokiri Sword and its chest when overworld chests are shuffled. Set early_kokiri_sword to local or global to find it early.", "Shuffle"),
     _toggle("shuffle_master_sword", False,
             "Mix the Master Sword into the multiworld and replace its first pedestal gift with one AP reward. Rauru's reward stays separate. You can travel in time before finding the sword, but must find it to finish the game. Requires a new room and a new save.", "Shuffle"),
     _choice("shuffle_entrances", "off", ("off", "dungeons"),
@@ -199,10 +244,11 @@ _ADDITIONAL_SPECS = (
 )
 OPTION_SPECS = _BASE_SPECS + _ADDITIONAL_SPECS + FEATURE_SPECS
 SPEC_BY_ID = {spec["id"]: spec for spec in OPTION_SPECS}
-AP_ONLY = (frozenset({"death_link", "shuffle_master_sword", "shops_always_open"})
+AP_ONLY = (frozenset({"death_link", "shuffle_master_sword", "shops_always_open", *EARLY_ITEMS, "hint_early_items"})
            | (FEATURE_KEYS - LEGACY_DIFFICULTY_KEYS))
 # Additions implemented by this integration's engine, not portable OOTRR 0.8.1.
-ENGINE_EXTENSIONS = {"adult_trade_shuffle": {"kind": "toggle", "default": False}}
+ENGINE_EXTENSIONS = {key: {"kind": "toggle", "default": False}
+                     for key in ("adult_trade_shuffle", "shuffle_gerudo_card")}
 # The portable engine rejects its own schema's open value. Its existing native
 # reward gate at zero gives the same unrestricted access on approaching it.
 BRIDGE_OPEN_ALIAS = {"bridge": "dungeons", "bridge_rewards": 0}
@@ -290,6 +336,10 @@ def validate_options(values):
         elif kind == "dict":
             value = validate_mapping(name, value)
         result[name] = value
+    if result["gerudo_fortress"] == "open" or "gerudo_card" in result["starting_items"]:
+        result["shuffle_gerudo_card"] = False
+    if not result["enemy_randomizer"]:
+        result["enemy_randomizer_mode"] = SPEC_BY_ID["enemy_randomizer_mode"]["default"]
     if result["open_kakariko"] == "open":
         if result["open_forest"] != "open":
             raise ValueError("open_kakariko: open requires open_forest: open.")
@@ -338,6 +388,9 @@ def validate_options(values):
         raise ValueError("shuffle_dungeon_rewards requires shuffle_rewards: supported.")
     if result["shuffle_kokiri_sword"] and result["shuffle_chests"] not in {"all", "overworld"}:
         raise ValueError("shuffle_kokiri_sword requires shuffle_chests: all or overworld.")
+    for name, shuffle in EARLY_SHUFFLES.items():
+        if result[name] != "off" and not result[shuffle]:
+            raise ValueError(f"{name} requires {shuffle}: true.")
     if result["enemy_gates"] and result["shuffle_entrances"]!="off":
         raise ValueError("enemy_gates requires shuffle_entrances: off.")
     if result["shuffle_ganon_bosskey"] in {"lacs_dungeons", "lacs_medallions"}:
@@ -393,13 +446,31 @@ def engine_settings(values):
     return result
 
 
+def _early_yaml_help(french):
+    if french:
+        return ("Choisis un placement par objet. off garde le placement normal, local garantit un emplacement "
+                "accessible dès le départ dans ton monde et global autorise aussi les autres mondes. Un objet déjà "
+                "possédé au départ satisfait la demande. Sinon, il faut un exemplaire dans le mélange et un "
+                "emplacement libre. Active shuffle_kokiri_sword ou shuffle_master_sword pour l'épée correspondante. "
+                "L'ocarina exige shuffle_ocarinas et shuffle_rewards: supported. Les récompenses des PNJ ajoutent "
+                "aussi les bouteilles, la magie, les bourses et les écailles. Le passage du roi Zora ouvert "
+                "ajoute une bouteille vide même sans mélanger les récompenses PNJ.")
+    return ("Choose each item's placement. off keeps normal placement, local guarantees a check reachable "
+            "from the start in your world and global also allows other worlds. Starting with an item satisfies "
+            "the request. Otherwise it needs a pool copy and a free starting check. Enable shuffle_kokiri_sword "
+            "or shuffle_master_sword for the corresponding sword. Ocarinas need shuffle_ocarinas and "
+            "shuffle_rewards: supported. NPC rewards also add bottles, magic, wallets and scales. Opening "
+            "King Zora's passage adds an empty bottle even with NPC rewards off.")
+
+
 def yaml_options(indent="  ", language="en", values=None):
     """OOTRR-only YAML block; the caller writes DeathLink separately."""
     selected = validate_options({} if values is None else values)
     french = str(language).lower().replace("_", "-").startswith("fr")
     descriptions = json.loads(resources.files(__package__).joinpath("settings_fr.json").read_text(encoding="utf-8")) if french else {}
     groups = {"Shuffle": "Mélange", "Dungeon items": "Objets de donjon", "World": "Monde", "Goal": "Objectif",
-              "Starting inventory": "Inventaire initial", "Quality of life": "Confort", "Difficulty": "Difficulté",
+              "Starting inventory": "Inventaire initial", "Early items": "Début de partie",
+              "Quality of life": "Confort", "Difficulty": "Difficulté",
               "Economy": "Économie", "Cosmetics": "Apparence et sons", "Planned placements": "Placements choisis"} if french else {}
     heading = "Objectif fixe : vaincre Ganon. Réglages compatibles AP uniquement." if french else "Fixed goal: defeat Ganon. AP-compatible settings only."
     lines = [indent + "# " + heading]
@@ -410,8 +481,12 @@ def yaml_options(indent="  ", language="en", values=None):
         if spec["group"] != previous:
             lines += ["", indent + "# " + groups.get(spec["group"], spec["group"])]
             previous = spec["group"]
-        lines += [indent + "# " + line for line in textwrap.wrap(descriptions.get(spec["id"], spec["description"]), width=94)]
-        if spec["kind"] in ("choice", "set"):
+            if previous == "Early items":
+                lines += [indent + "# " + line for line in textwrap.wrap(_early_yaml_help(french), width=94)]
+        if spec["id"] not in EARLY_ITEMS:
+            help_text = descriptions.get(spec["id"], spec["description"])
+            lines += [indent + "# " + line for line in textwrap.wrap(help_text, width=94)]
+        if spec["kind"] in ("choice", "set") and spec["id"] not in EARLY_ITEMS:
             choices = [ap_choice_key(spec["id"], value) for value in spec["choices"]]
             lines += [indent + "# " + line for line in textwrap.wrap(("Valeurs : " if french else "Values: ") + ", ".join(choices), width=94)]
         elif spec["kind"] == "range":

@@ -76,6 +76,39 @@ def run(raw, *, inventory=None, values=None, piece_count=0, old_save=False):
 
 
 class OpeningRewardsTests(unittest.TestCase):
+    def test_open_gate_without_reward_shuffle_only_suppresses_fixed_letter(self):
+        from ootrr_triforce.network_catalog import murmur3
+        from oot_rando.formats import byml_codec as by
+        from test_shop_tracking import game_data, resource_table
+        from test_receipt_registration import IdentityCodec
+        gd = by.load(game_data([]))
+        gd["root"]["Data"]["Bool"] = [dict(Hash=by.U32(murmur3("IsGet.Item_ZeldaLetter")))]
+        native = native_opening(explicit=True)
+        with tempfile.TemporaryDirectory() as tmp, patch("ootrr_triforce.mod_codec.Codec", IdentityCodec):
+            romfs, mod = Path(tmp) / "game", Path(tmp) / "mods/Archipelago/romfs"
+            for path, raw in ((romfs / "Pack/ZsDic.pack.zs", b"dict"), (romfs / tracking.GAME_DATA, by.dump(gd)),
+                              (mod / opening.PATH, native), (mod / opening.REST, resource_table({opening.PATH: native}))):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(raw)
+            self.assertTrue(opening.suppress_fixed_zelda_letter(romfs, mod))
+            self.assertFalse(opening.suppress_fixed_zelda_letter(romfs, mod))
+            after = (mod / opening.PATH).read_bytes()
+        result = HeartRun({opening.FLOW: after})
+        result.call(opening.FLOW, "Opening_Introduction")
+        result.flush()
+        self.assertEqual(result.inventory["Item_ZeldaLetter"], 0)
+        self.assertNotIn("IsGet.Item_ZeldaLetter", result.values)
+        self.assertTrue(result.values["Fixture.CastleStoryComplete"])
+        for actor in ("Item_Melody_ZeldaLullaby", "Pouch_Amiibo", "Item_DekuNut"):
+            self.assertEqual(result.inventory[actor], 1)
+        # Song shuffle can still replace Impa's gift after the base pass.
+        shuffled = run(build(after, records((None, "Bow"), selected=(1,))))
+        self.assertEqual(shuffled.inventory["Item_ZeldaLetter"], 0)
+        self.assertEqual(shuffled.inventory["Item_Melody_ZeldaLullaby"], 0)
+        self.assertEqual(shuffled.inventory[ITEM_DATA["Bow"]["actor"]], 1)
+        self.assertTrue(shuffled.values[flag_name(opening.LOCATIONS[1])])
+        self.assertNotIn(flag_name(opening.LOCATIONS[0]), shuffled.values)
+
     def test_foreign_sources_replace_both_donors_and_retain_story(self):
         before = native_opening(('Zeldas Letter', 'Piece of Heart'))
         after = build(before, records(donors=('Zeldas Letter', 'Piece of Heart')))

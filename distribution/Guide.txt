@@ -188,9 +188,25 @@ rewards follow the selected save. Older rooms retain any native-local rewards
 which were outside their own generated AP catalogue.
 
 Supported settings
-The shared schema exposes 94 native OOTRR settings and 36 integration
-controls: 130 controls in total. New options require a newly generated room.
+The shared schema exposes 94 native OOTRR settings and 54 integration
+controls. New options require a newly generated room.
 In particular:
+- Early items lets you choose which equipment is reachable from the start.
+  Enable shuffle_kokiri_sword with all or overworld chests and set
+  early_kokiri_sword to local for your world or global for any world,
+  including yours. The default "off" keeps ordinary placement.
+  hint_early_items adds one AP hint per requested placement. Import
+  examples/Depart-facile.yaml for a French starter configuration.
+- Enable enemy_randomizer and set enemy_randomizer_mode to per_spawn for
+  independent spawn points or by_type to replace each species consistently.
+  The experimental on_respawn mode also cycles compatible loaded enemies
+  on a rebuilt Triforce host. Scripted fights and AP checks stay protected.
+- Set shuffle_gerudo_card to true for a single AP check on the last required
+  rescue. It works with gerudo_fortress set to normal or fast and no starting
+  card. Open starts with the card and skips the rescue fights.
+- Opening the Death Mountain gate removes Zelda's Letter. Opening the King
+  Zora passage adds Lake Hylia's underwater check and replaces Ruto's Letter
+  with an empty bottle. NPC rewards also enable the lake check.
 - Optional 0.10.4 controls add medallion goals, Skulltula timing, key tracking,
   travel/minigame shortcuts, native Ice Traps, colours, music/SFX and personal
   item plando. New difficulty settings are experimental; known broken enemy

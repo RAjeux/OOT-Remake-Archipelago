@@ -28,6 +28,27 @@ static int ap_delivery_ready16;
 static int ap_shop_tracking_pending16;
 static char ap_profile16[4096];
 
+/* Quick receipt queue. -1 = no compatible room, 0 = idle. The UI can only
+   publish an exclusive history boundary. It never reads or writes a save.
+   AP_Next is synchronized, non-consuming and zero outside synced history. */
+static int ap_quick_limit16=-1;
+
+static int ap_receive_all16(void) {
+    if (__atomic_load_n(&ap_quick_limit16,__ATOMIC_ACQUIRE)!=0 ||
+        !ap_next16 || !ap_next16(0)) return 0;
+    int lo=1,hi=0x7fffffff;
+    while (lo<hi) {
+        int mid=lo+(hi-lo)/2;
+        if (ap_next16(mid)) lo=mid+1;
+        else hi=mid;
+    }
+    int idle=0;
+    if (!ap_next16(lo-1) ||
+        !__atomic_compare_exchange_n(&ap_quick_limit16,&idle,lo,0,__ATOMIC_RELEASE,__ATOMIC_RELAXED)) return 0;
+    hos_log("OOTRR-AP receive all requested");
+    return 1;
+}
+
 /* The renderer's Options tab discovers this narrow host entry point without
    changing Triforce's rendering ABI. Connection work stays in the verified
    network DLL; no menu call touches guest state or restarts the save worker. */
@@ -36,6 +57,11 @@ __declspec(dllexport) int ootrr_ap_menu16(int action,const char *server,const ch
     if (out && cap>0) out[0]=0;
     if (!ap_connection_info16 || !ap_connect16 || !ap_disconnect16) return 0;
     if (action==0) return ap_connection_info16(out,cap);
+    if (action==3) return ap_receive_all16();
+    if (action==4) {
+        int limit=__atomic_load_n(&ap_quick_limit16,__ATOMIC_ACQUIRE);
+        return limit<0 ? 0 : limit ? 2 : 1;
+    }
     int result;
     if (action==1) {
         if (!server || !password) return -2;
@@ -70,6 +96,159 @@ static HANDLE ap_verify16(const wchar_t *path) {
     if(prov) CryptReleaseContext(prov,0);
     if(!ok){CloseHandle(file);return INVALID_HANDLE_VALUE;}
     return file;
+}
+
+/* The generator emits only placements whose alternatives are already in the
+   map and differ solely in Gyaml. Reject an entire malformed file, including
+   a valid prefix followed by an invalid or truncated line. Nothing here is
+   published until the verified room has started and all rows are valid. */
+enum { AP_ENEMY_LIMIT=512, AP_ENEMY_NAMES=8 };
+typedef struct {
+    uint64_t hash;
+    const char *names[AP_ENEMY_NAMES];
+    unsigned count, next;
+} ApEnemy16;
+static ApEnemy16 ap_enemies16[AP_ENEMY_LIMIT];
+static unsigned ap_enemy_count16;
+
+static int ap_enemy_order16(const void *a,const void *b) {
+    uint64_t l=((const ApEnemy16 *)a)->hash, r=((const ApEnemy16 *)b)->hash;
+    return (l>r)-(l<r);
+}
+
+static int ap_enemy_line16(char *line,ApEnemy16 *row) {
+    /* No arbitrary actor paths. Restrict changes to ordinary enemies with
+       compatible movement. The generator also checks room-specific limits. */
+    static const struct { const char *name; int group; } allowed[]={
+        {"Enemy_Wolfos",1},{"Enemy_Floormaster",1},{"Enemy_Dodongo",1},
+        {"Enemy_LikeLike",1},{"Enemy_ReDead",1},{"Enemy_BabyDodongo",1},
+        {"Enemy_TorchSlug",1},{"Enemy_Dekubaba",1},{"Enemy_Gibdo",1},{"Enemy_Stalfos_Weak",1},
+        {"Enemy_Keese",2},{"Enemy_Keese_Ice",2},{"Enemy_Keese_Fire",2},
+        {"Enemy_Bubble_Green",3},{"Enemy_Bubble_Red",3},
+        {"Enemy_Shabom_AlwaysRespawn",4},{"Enemy_Biri",4},
+    };
+    if (*line<'1' || *line>'9') return 0;
+    uint64_t hash=0;
+    while (*line>='0' && *line<='9') {
+        unsigned digit=(unsigned)(*line++-'0');
+        if (hash>(UINT64_MAX-digit)/10) return 0;
+        hash=hash*10+digit;
+    }
+    if (*line++!=' ') return 0;
+    *row=(ApEnemy16){.hash=hash};
+    int group=0;
+    for (;;) {
+        if (row->count==AP_ENEMY_NAMES) return 0;
+        char *end=strchr(line,' ');
+        if (end) *end=0;
+        unsigned i=0;
+        for (;i<sizeof allowed/sizeof allowed[0];i++) if (!strcmp(line,allowed[i].name)) break;
+        if (i==sizeof allowed/sizeof allowed[0] || (group && group!=allowed[i].group)) return 0;
+        group=allowed[i].group;
+        for (unsigned j=0;j<row->count;j++) if (row->names[j]==allowed[i].name) return 0;
+        row->names[row->count++]=allowed[i].name;
+        if (!end) break;
+        line=end+1;
+    }
+    return row->count>=2;
+}
+
+static unsigned ap_enemy_read16(FILE *f) {
+    char line[288];
+    unsigned size=0,count=0;
+    for (int ch;(ch=fgetc(f))!=EOF;) {
+        if (ch=='\n') {
+            line[size]=0;
+            if (count==AP_ENEMY_LIMIT || !ap_enemy_line16(line,&ap_enemies16[count])) return 0;
+            ++count;
+            size=0;
+        } else {
+            if (ch<32 || ch>126 || size==sizeof line-1) return 0;
+            line[size++]=(char)ch;
+        }
+    }
+    if (ferror(f) || size || !count) return 0;
+    qsort(ap_enemies16,count,sizeof *ap_enemies16,ap_enemy_order16);
+    for (unsigned i=1;i<count;i++) if (ap_enemies16[i-1].hash==ap_enemies16[i].hash) return 0;
+    return count;
+}
+
+static void ap_enemy_load16(const char *marker) {
+    const char file[]="enemies-v1.txt";
+    char path[1024];
+    size_t n=strlen(marker),tail=sizeof "room-v1.txt"-1;
+    if (n<tail || n-tail>sizeof path-sizeof file) return;
+    size_t dir=n-tail;
+    memcpy(path,marker,dir);
+    memcpy(path+dir,file,sizeof file);
+    FILE *f=fopen(path,"rb");
+    if (!f) return;
+    unsigned count=ap_enemy_read16(f);
+    fclose(f);
+    if (count) {
+        __atomic_store_n(&ap_enemy_count16,count,__ATOMIC_RELEASE);
+        hos_log("OOTRR-AP enabled enemy rotation for %u placements",count);
+    } else hos_log("OOTRR-AP rejected invalid enemies-v1.txt");
+}
+
+/* OOT 1.1.1 TurnToActor resolves an optional replacement name before either
+   synchronous or queued creation. Return only an existing guest ActorInfo
+   name. Neither the PreActor nor the shared request or BYML is edited.
+   The engine owns this request on the current worker. No guest calls here. */
+uint64_t ootrr_ap_enemy_name16(Ctx *c,uint64_t pre,uint64_t manager,uint64_t original,
+                               unsigned *ticket,const char *build_mark) {
+    (void)build_mark;
+    *ticket=0;
+    unsigned count=__atomic_load_n(&ap_enemy_count16,__ATOMIC_ACQUIRE);
+    if (!count || !pre || !manager || !original) return 0;
+    ApEnemy16 key={.hash=recomp_load64(c,pre+0x88)};
+    ApEnemy16 *row=bsearch(&key,ap_enemies16,count,sizeof *ap_enemies16,ap_enemy_order16);
+    if (!row) return 0;
+    enum { stride=0xd8, name=0x14 };
+    unsigned kinds=(unsigned)recomp_load32(c,manager+0xa0);
+    uint64_t base=recomp_load64(c,manager+0xa8);
+    if (!base || !kinds || kinds>32767 || base>UINT64_MAX-kinds*stride ||
+        original<base || original-base>=kinds*stride || (original-base)%stride ||
+        memcmp(A64_PTR(original+name),row->names[0],strlen(row->names[0])+1)) return 0;
+    unsigned choice=__atomic_load_n(&row->next,__ATOMIC_RELAXED);
+    unsigned index=(unsigned)(row-ap_enemies16);
+    if (!choice) {
+        *ticket=index+1;
+        return 0; /* The first appearance keeps the seeded placement. */
+    }
+    /* Mirror the read-only fast path in f_802dbd90. The ActorInfo array
+       includes unused capacity. Only consult published indices and require
+       an exact match, so an unavailable type cannot trigger registration. */
+    uint64_t keys=recomp_load64(c,manager+0x68),indices=recomp_load64(c,manager+0x70);
+    uint32_t slots=(uint32_t)recomp_load32(c,manager+0x7c);
+    uint32_t hash=oot_murmur3(row->names[choice]);
+    if (!hash || !keys || !indices || !slots || slots>(1u<<20)) return 0;
+    for (uint32_t i=0,slot=hash%slots;i<slots;i++,slot=slot+1==slots?0:slot+1) {
+        uint32_t current=(uint32_t)recomp_load32(c,keys+slot*4ULL);
+        if (!current) return 0;
+        if (current!=hash) continue;
+        uint16_t id;
+        memcpy(&id,A64_PTR(indices+slot*2ULL),sizeof id);
+        if (id>=kinds) return 0;
+        uint64_t actor=base+id*stride;
+        if (!*(const uint8_t *)A64_PTR(actor+0x54) ||
+            memcmp(A64_PTR(actor+name),row->names[choice],strlen(row->names[choice])+1)) return 0;
+        *ticket=choice*AP_ENEMY_LIMIT+index+1;
+        return actor+name;
+    }
+    return 0;
+}
+
+/* Only successfully accepted requests advance a placement. A failed
+   allocation retries the same target. Other placements never consume it. */
+void ootrr_ap_enemy_created16(unsigned ticket) {
+    if (!ticket) return;
+    unsigned index=(ticket-1)%AP_ENEMY_LIMIT,choice=(ticket-1)/AP_ENEMY_LIMIT;
+    if (index>=__atomic_load_n(&ap_enemy_count16,__ATOMIC_ACQUIRE)) return;
+    ApEnemy16 *row=&ap_enemies16[index];
+    if (choice>=row->count) return;
+    unsigned next=(choice+1)%row->count;
+    __atomic_compare_exchange_n(&row->next,&choice,next,0,__ATOMIC_RELAXED,__ATOMIC_RELAXED);
 }
 
 static void ap_boot_error16(void) {
@@ -149,6 +328,24 @@ static int ap_boot16(void) {
     hos_user_dir=ap_profile16;
     ap_flag_count16=flags(ap_flags16,4096);ap_cursor16=cursor();
     ap_event_mode16=event_delivery();
+    ap_enemy_load16(marker);
+    /* Only dispatch new entries if the exact mod that started the client
+       installed them. Older rooms and other enabled mods cannot opt in. */
+    const char quick_file[]="quick-receipts-v1.txt";
+    size_t dir=strlen(marker)-strlen("room-v1.txt");
+    if (ap_event_mode16 && dir+sizeof quick_file<=sizeof marker) {
+        memcpy(marker+dir,quick_file,sizeof quick_file);
+        f=fopen(marker,"rb");
+        if (f) {
+            char bound[65];
+            size_t bytes=fread(bound,1,sizeof bound,f);
+            fclose(f);
+            if (bytes==64 && !memcmp(bound,token,64)) {
+                __atomic_store_n(&ap_quick_limit16,0,__ATOMIC_RELEASE);
+                hos_log("OOTRR-AP quick receipts v1");
+            }
+        }
+    }
     hos_log("OOTRR-AP native ABI 1: mod active, Archipelago profile loaded");
     return 1;
 }
@@ -451,6 +648,15 @@ static void ap_tick16(Ctx *c,int64_t now) {
     if(count || won) ap_opened16(opened,count,won);
     int index=(int)recomp_load32(c,entry+0x1c);
     if (index<0) return;
+    int quick_end=__atomic_load_n(&ap_quick_limit16,__ATOMIC_ACQUIRE);
+    if (quick_end>0 && index>=quick_end) {
+        __atomic_store_n(&ap_quick_limit16,0,__ATOMIC_RELEASE);
+        hos_log("OOTRR-AP receive all finished");
+    }
+    const int quick=index<quick_end;
+    /* Poll the real cursor at most once per 33 ms while catching up. Never
+       infer a commit from elapsed time or bypass the safe-player gate. */
+    if (quick && ap_delivery_ready16) next=now+33000000LL;
     static int restore_pending,restore_clearing;
     static uint64_t restore_mgr,restore_epoch;
     const uint32_t restore_key=ap_event_mode16 && ap_restore16 && ap_restore_deferred16
@@ -476,11 +682,27 @@ static void ap_tick16(Ctx *c,int64_t now) {
             return;
         }
     }
-    static int pending=-1;
+    static int pending=-1,pending_quick;
     static uint64_t pending_mgr,pending_epoch;
     static int64_t pending_at;
     if (pending>=0 && pending_mgr==mgr) {
-        if (index==pending+1) ap_applied16(pending);
+        if (index==pending+1) {
+            /* AP_Applied queues a four-second notice, not an inventory or
+               network acknowledgement. A backlog needs one final notice. */
+            if (!pending_quick) ap_applied16(pending);
+            else {
+                hos_log("OOTRR-AP quick receipt committed: %d",pending);
+                if (index==quick_end) {
+                    extern const char *hos_desired_language(void);
+                    extern void hos_save_share_say(int row,const char *text);
+                    const char *language=hos_desired_language();
+                    int french=language && (!strcmp(language,"fr") || !strcmp(language,"fr-CA"));
+                    hos_save_share_say(HOS_SHARE_NOTICE,french ?
+                        "Objets en attente reçus." : "Pending items received.");
+                    next_notice=now+4000000000LL;
+                }
+            }
+        }
         if (index==pending) {
             /* An accepted event may still be queued while the event manager
                looks idle. Time alone never proves that its grant failed.
@@ -491,12 +713,14 @@ static void ap_tick16(Ctx *c,int64_t now) {
         }
     }
     pending=-1;
+    pending_quick=0;
     /* Reporting checks and observing a committed receipt are safe while Link
        is busy. Starting another grant (including quiet/legacy restoration) is
        not; leave its index and network queue untouched until normal control. */
     if (!ap_delivery_ready16) return;
     int item=ap_next16(index);
     if (!item) {
+        if (quick) return; /* Keep the same boundary across a reconnect. */
         /* Network receipts have priority, including bottles/upgrades that can
            unblock a local refill. Old profiles have no registered whitelist. */
         if (!restore_key || !ap_delivery_actor16) return;
@@ -526,9 +750,13 @@ static void ap_tick16(Ctx *c,int64_t now) {
         if (event && snapshot_valid && ap_receipt_replay16 && ap_receipt_replay16(index,item)) {
             snprintf(replay,sizeof replay,"OOTRR_APTradeReplay_%d",item);
             event=replay;
+        } else if (event && quick) {
+            snprintf(replay,sizeof replay,index+1==quick_end ? "OOTRR_APLast_%d" : "OOTRR_APQuiet_%d",item);
+            event=replay;
         }
         if (event && ap_request_item16(c,ap_delivery_actor16,event)) {
             pending=index;pending_mgr=mgr;pending_epoch=ap_delivery_epoch16;pending_at=now;
+            pending_quick=quick;
         }
         return;
     }

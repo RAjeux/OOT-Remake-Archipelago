@@ -31,7 +31,10 @@ the Archipelago title artwork.
 | Upstream addition | Archipelago adaptation |
 | --- | --- |
 | Revised remake access logic | Current region, age, event, time and item rules are exported to AP. Fixed native events are retained; a randomized source does not also grant its donor reward in logic. Historical source names, including renamed shelves, map to their existing physical AP identity. |
-| Additional dungeon rewards | Six frozen chests and ten other chests become genuine AP sources when selected. The separate underwater Ruto's Letter pickup is included when its source selector is active. Frozen chests grant the AP reward instead of an additional native trap. |
+| Additional dungeon rewards | Six frozen chests and ten other chests become genuine AP sources when selected. Frozen chests grant the AP reward without an additional native trap. |
+| Skipped letters | The Lake Hylia pickup enters the pool with NPC rewards, overworld pickups or an open King Zora passage. A skipped letter contributes a bottle at the lake or filler for the shuffled castle visit. Older rooms retain their original placements. |
+| Fortress | The last required rescue grants one reward. The card can be shuffled independently in normal or fast mode. Starting with it disables the shuffle. |
+| Enemy randomizer | Per-spawn and per-species replacements use the room seed. Optional Triforce respawn rotation uses a local list of same-height, same-parameter alternatives loaded on that map. The original toggle alone in saved player files selects the prior algorithm. |
 | Small-key information | Optional native dungeon-map tracker uses the recipient's actual key totals, including keys placed in another world, fixed keys and starting keys. |
 | Gear shortcuts | Optional D-pad cycling checks current pouch stock and age. It never grants masks or equips a mask borrowed or returned earlier. |
 | Scarecrow, Skulltulas and goals | Free Scarecrow; daytime Skulltulas; optional Sun's Song requirement for night-only sites; medallion-only bridge and Light Arrows-scene thresholds; classic Medallion-based Prelude and Nocturne triggers. Native resource edits and AP access rules change together. |

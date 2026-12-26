@@ -16,6 +16,16 @@ The password field is masked. **Keep saved** reuses the existing password withou
 
 The prepared player is read-only. A server address does not select a new seed or another player's inventory. A room or player mismatch is rejected. Prepare the corresponding `.apootrr` mod before playing a different room.
 
+## Catch up after playing offline
+
+Once connected, select **Options → Archipelago → Pending items → Receive all** in Triforce. You can do this at the title screen before loading your save, or from the pause menu. Resume play to start receiving the queued items. If an animation is already playing, finish that one first.
+
+The button skips presentations for the items waiting when you pressed it. The game applies them in order as soon as Link has control, with a single notification at the end. Traps keep their effects. Items that arrive later use the usual presentation again. Small pickups and short rewards such as Gold Skulltula Tokens no longer interrupt movement.
+
+**Save before quitting.** A background pickup can finish before Zelda writes an autosave. The inventory and receipt index are stored together. Loading an older save restores the pending items from the server, so you can use **Receive all** again.
+
+The button appears on compatible native rooms prepared with the updated mod and Triforce build. If you have an older installation, prepare your existing player file with the updated launcher and rebuild Triforce when prompted.
+
 ## Upgrade
 
 Installing the connection menu for the first time, or changing its native DLL or Triforce host tools, requires a host rebuild. Extract the complete release, run `Configure-Archipelago.cmd` for the player file, then use **Build again** in Triforce Setup. Both the executable and `triforce_vk.dll` must be rebuilt. The setup tool preserves source backups and reports incompatible host versions before changing their sources.

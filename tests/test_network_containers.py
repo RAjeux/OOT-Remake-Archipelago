@@ -444,6 +444,8 @@ class NativeContainerPersistenceTests(unittest.TestCase):
             before = byml.load(self.codec.decode((mod / containers.DATA).read_bytes()))
             result = containers.prepare_network_presence(self.romfs, mod, records)
             self.assertEqual(result["sources"], 237)
+            self.assertEqual((mod / containers.LAKE_LOGIC).read_bytes(),
+                             containers.patch_lake_pickup_logic((self.romfs / containers.LAKE_LOGIC).read_bytes()))
             self.assertEqual(result["variants"], 312)
             self.assertEqual(result["expressions"], 10)
             data = byml.load(self.codec.decode((mod / containers.DATA).read_bytes()))
@@ -479,6 +481,29 @@ class NativeContainerPersistenceTests(unittest.TestCase):
             mtimes = {path: path.stat().st_mtime_ns for path in mod.rglob("*") if path.is_file()}
             self.assertEqual(containers.prepare_network_presence(self.romfs, mod, records)["files"], 0)
             self.assertEqual(mtimes, {path: path.stat().st_mtime_ns for path in mod.rglob("*") if path.is_file()})
+
+    def test_receiving_rutos_letter_and_collecting_the_lake_item_are_independent(self):
+        from ainb import AINB
+        native = (self.romfs / containers.LAKE_LOGIC).read_bytes()
+        original = AINB.from_binary(native).as_dict()
+        result = containers.patch_lake_pickup_logic(native)
+        self.assertEqual(containers.patch_lake_pickup_logic(result), result)
+        updated = AINB.from_binary(result).as_dict()
+        quest, checked = "Get_StoneOfWater_GetRutoLetter", flag_name("LH Underwater Item")
+        for index in (7, 8):
+            field = original["Nodes"][index]["Parameters"]["Inputs"]["String"][0]
+            self.assertEqual(field["Default Value"], quest)
+            field["Default Value"] = checked
+        self.assertEqual(updated, original)  # No quest write or other actor changed.
+        actor = updated["Nodes"][9]
+        delete = next(i for i in actor["Parameters"]["Inputs"]["Bool"] if i["Name"] == "Logic_Delete")
+        query = updated["Nodes"][delete["Node Index"]]["Parameters"]["Inputs"]["String"][0]
+        for received in (False, True):
+            for collected in (False, True):
+                flags = {quest: received, checked: collected}
+                self.assertEqual(flags[query["Default Value"]], collected)
+        with self.assertRaises(ValueError):
+            containers.patch_lake_pickup_logic(native.replace(quest.encode(), b"x" * len(quest)))
 
     def test_presence_bundle_rejects_a_changed_quest_before_any_write(self):
         record = record_of(SOURCES["Colossus GS Bean Patch"])

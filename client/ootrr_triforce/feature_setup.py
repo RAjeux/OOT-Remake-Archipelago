@@ -24,6 +24,11 @@ def prepare_features(romfs, mod, data):
             raise ValueError("The room is missing its dungeon-key totals.")
         request["key_caps"] = list(caps)
     print(run_engine("features", request, romfs, mod).strip(), flush=True)
+    # Shuffled castle rewards are already handled by AP's opening reconciliation.
+    if ("Zeldas Letter" in data.get("access_logic", {}).get("skipped_letters", [])
+            and "HC Zeldas Letter" not in data.get("network_sources", {})):
+        from .opening_rewards import suppress_fixed_zelda_letter
+        suppress_fixed_zelda_letter(romfs, mod)
     return features
 
 

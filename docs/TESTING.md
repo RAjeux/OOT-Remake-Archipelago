@@ -185,6 +185,20 @@ host**. It then uses fixed seeds and inspects the actual generated multidata
 and Zelda player manifests. Your installed APWorld and preferences are hashed
 and checked for changes; they are not used as the candidate world.
 
+Add `--early` to include local and global equipment placements, starting
+equipment, planned checks and automatic hints. The harness compares the
+first AP sphere with the native access graph and checks hint recipients
+and item ownership in the generated room.
+
+Add `--encounters` for the standalone Gerudo card, the one-rescue variant,
+skipped letters with and without NPC rewards and a mixed room using the
+experimental respawn mode. The check compares the actual generated pools
+and sources with the YAML, including the underwater pickup at Lake Hylia.
+The `--c` suite also checks the Triforce creation hook against synthetic
+actor data, including retries, missing types and failed requests. To measure
+coverage on private game data, set `OOTRR_ROMFS` for the Rust test
+`feature_difficulty::swap::tests::game_seeded_modes_cover_compatible_spawns_and_rotate_loaded_variants`.
+
 For the default, broad-settings, mixed-game and restricted-placement cases:
 
 ```powershell

@@ -35,7 +35,7 @@ MAX_SETTINGS = {
     "shuffle_treasure_reward": True, "shuffle_dungeon_rewards": "anywhere", "plant_beans": True,
     "shuffle_rocks": "all", "shuffle_grass": "all", "shuffle_frog_songs": True,
     "shuffle_frog_bug_heart": True, "shuffle_merchants": "all", "shuffle_ocarinas": True,
-    "shuffle_kokiri_sword": True, "adult_trade_shuffle": True,
+    "shuffle_kokiri_sword": True, "adult_trade_shuffle": True, "shuffle_gerudo_card": True,
 }
 MAX_SEED = "AP-NETWORK-AUDIT"
 MAX_NATIVE_SEED_SHA256 = "aca6228e7bc8b4bd6a8ba07d5a44a6ab5f9826102e930290df472fe4859bbe3f"

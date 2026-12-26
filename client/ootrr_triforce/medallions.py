@@ -16,7 +16,7 @@ from .mod_codec import Codec
 REST = "System/Resource/ResourceSizeTable.Product.111.Nin_Ounce_NVN2.rsizetable.zs"
 GET = ("Dm_SY_GetInEvent", "GetInEvent_NotTurn_NotNpc")
 CHEST_ENTRY = "Success_"
-REVISION = 31
+REVISION = 32
 
 
 def chest_flows(raw, records, *, native_pouch=None, small_raw=None):
@@ -299,6 +299,7 @@ def localize_mod(romfs, mod, seed_settings):
 
 
 def prepare(root, settings, roster, moved):
+    from .well_skull import prepare_wall_skulls
     if settings.get("adult_trade_shuffle") and not roster:
         raise ValueError(tr("Adult trade shuffle requires the connected room's item mapping."))
     if settings.get("shuffle_master_sword") and not roster:
@@ -319,11 +320,15 @@ def prepare(root, settings, roster, moved):
                           bool(settings.get("shops_always_open")),
                           seed_settings, roster, effective],
                          ensure_ascii=False, sort_keys=True)
+    if roster and "LH Underwater Item" in roster:
+        # Rebuild earlier overlays whose lake actor vanished on receiving Ruto's letter.
+        payload += "/lake-pickup-v1"
     digest = hashlib.sha256(payload.encode()).hexdigest()
     home = root / "v14"
     home.mkdir(exist_ok=True)
     dest = home / digest[:16]
     if (dest / "mods" / "Archipelago" / "romfs").is_dir():
+        prepare_wall_skulls(settings.get("romfs", ""), dest / "mods" / "Archipelago" / "romfs", settings, roster)
         return dest / "mods"
     print(tr("Preparing this room's medals and text…"), flush=True)
     with tempfile.TemporaryDirectory(dir=home, prefix="construction-") as tmp:
@@ -376,6 +381,10 @@ def prepare(root, settings, roster, moved):
         if settings.get("adult_trade_shuffle"):
             from .trade_receipts import finalize_trade_receipts
             finalize_trade_receipts(romfs, mod, settings["_ap_token"])
+        prepare_wall_skulls(romfs, mod, settings, roster)
+        if full_rewards and local_items:
+            from .quick_receipts import prepare_quick_receipts
+            prepare_quick_receipts(romfs, mod)
         stage.rename(dest)
     print(tr('Medals ready.'), flush=True)
     return dest / "mods"

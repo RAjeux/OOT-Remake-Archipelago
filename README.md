@@ -124,7 +124,33 @@ The app, settings labels, YAML comments and mod follow the known game language: 
 
 Restart the game after changing its language. Both translations are installed together, so changing language does not require generating a new seed.
 
-The shared schema exposes **94 native OOTRR settings and 36 integration controls**: 130 controls, with one engine and no duplicate generation mode. Disabled dependent controls show their requirements. Uncollected shuffled containers can be retried after reloading the area; breaking them alone never sends their check.
+The shared schema exposes **94 native OOTRR settings and 54 integration controls**. Disabled dependent controls show their requirements. Uncollected shuffled containers can be retried after reloading the area. Breaking them alone never sends their check.
+
+**Early items** lets you choose where to find 15 pieces of equipment. To put the Kokiri Sword within reach in your own world and allow any player to find your Bomb Bag early, use these settings under `Ocarina of Time Remake`.
+
+```yaml
+  shuffle_chests: all
+  shuffle_kokiri_sword: true
+  early_kokiri_sword: local
+  early_bomb_bag: global
+  hint_early_items: true
+```
+
+Each choice defaults to `"off"`. `local` reserves a check reachable from the start in your world. `global` also allows other players' worlds, so delivery depends on when they collect the reward. Optional hints reveal one qualifying location per item to both players. For an easier opening, import the [French starter YAML](examples/Depart-facile.yaml). See [early placement rules](docs/OOTR-SETTINGS-COMPARISON.md#early-items) for dependencies and limits.
+
+**Enemy randomization** is optional. Set `enemy_randomizer: true` and choose an `enemy_randomizer_mode` in a new room. See the [French example with one rescue and a shuffled card](examples/Ennemis-et-pass.yaml).
+
+| Mode | Effect |
+| --- | --- |
+| `per_spawn` (default) | Each compatible spawn point gets its own seeded replacement. Re-entering the area keeps the same result. |
+| `by_type` | One replacement per original species throughout the world. For example, all eligible ReDeads can become weak Stalfos. |
+| `on_respawn` (experimental) | Starts with the per-spawn result. A rebuilt Triforce host cycles through compatible enemies already loaded on that map when the actor is created again. Restarting the game restarts the sequence. Other hosts and points with no alternative keep the first result. |
+
+The new modes replace every compatible ordinary spawn. Scripted fights, protected rewards, bosses, linked enemies and placements with no safe substitute keep their original actors. `enemies_respawn_sooner` separately controls when enemies return. Previously generated rooms keep their original enemy selection.
+
+**Gerudo Fortress** requires four rescues in `normal`, one in `fast` and none in `open`. Completed cells no longer restart their fight. Enable `shuffle_gerudo_card: true` to put the card into the AP pool and receive a single check for the last required rescue, independently of other NPC rewards. Starting with the card or opening the fortress disables this shuffle.
+
+**Quest letters** follow the passage settings. With `open_forest: open` and `open_kakariko: open`, the castle visit is skipped and Zelda's Letter is removed. Lake Hylia's underwater pickup joins AP with `shuffle_rewards: supported`, with overworld or all ground pickups, or whenever `zora_fountain: open`. An open passage replaces Ruto's Letter with an empty bottle in the pool.
 
 **Ground pickups and heart pieces** uses the native `shuffle_freestanding_items` setting. `off` and `pieces` are aliases that both shuffle supported heart pieces; `all` adds ordinary rupees and recovery hearts, while `dungeons` and `overworld` limit those extra pickups by area. Other heart pieces may come from separately controlled chests or NPCs.
 

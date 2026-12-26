@@ -192,6 +192,8 @@ pub fn prepare(game: &Path, work: &Path, features: &Json, key_caps: Option<&[u32
     let mut table = Rst::parse(&rf.zs.decompress(&table_frame)?)?;
     crate::feature_difficulty::stage_features(&mut rf, &mut outs, work, features, &mut table)?;
     for out in &outs {
+        // The native host reads this list directly. It isn't a game resource.
+        if out.path == crate::feature_difficulty::swap::RESPAWNS { continue; }
         if out.old == 0 && out.path == crate::pickup_pack::pack_of(crate::frost::sensor::NAME) {
             crate::frost::allocate(&mut rf, &mut table, out)?;
         } else if out.old == 0 && out.path.ends_with(".pack.zs") && table.get(&out.path).is_some() {

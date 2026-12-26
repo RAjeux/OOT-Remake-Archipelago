@@ -1,0 +1,34 @@
+# Remplace Link par ton pseudo Archipelago avant de générer la salle.
+name: Link
+game: "Ocarina of Time Remake"
+"Ocarina of Time Remake":
+  # Mido exige toujours l'épée et le bouclier. Tous deux sont accessibles
+  # dans ta forêt dès le début. Il faut aller les chercher.
+  shuffle_chests: all
+  shuffle_kokiri_sword: true
+  early_kokiri_sword: local
+  early_deku_shield: local
+
+  # Le sac de bombes peut se trouver chez toi ou chez un autre joueur.
+  # Chaque objet demandé a son propre indice Archipelago. Pour garder
+  # la surprise, règle hint_early_items sur false.
+  early_bomb_bag: global
+  hint_early_items: true
+
+  # Un peu plus de vie, moins d'attente et un suivi des clés en donjon.
+  starting_hearts: 5
+  faster_chests: true
+  faster_blocks: true
+  skip_area_intros: true
+  skip_first_pickup_text: true
+  dungeon_key_tracker: true
+  shops_always_open: true
+  early_beds: true
+
+  # Raccourcis pour les quêtes des bouteilles et les mini-jeux.
+  anju_one_cucco: true
+  big_poe_one: true
+  fishing_any_fish: true
+  dampe_one_race: true
+  dampe_first_dig: true
+  faster_ocarina_minigame: true

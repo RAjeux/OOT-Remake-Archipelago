@@ -14,6 +14,10 @@ bool available = false, loaded = false, dirty = false, editing = false;
 bool previous_dirty = false, automatic = true, capitals = false, symbols = false;
 std::atomic<bool> text_wanted{false};
 int selected = 0, field = 0, mode = 0, previous_mode = 0, key_row = 1, key_col = 0;
+constexpr int pending_row = 6;
+int delivery_state = 0;
+int row_count() { return pending_row + (delivery_state != 0); }
+bool can_receive_all() { return delivery_state == 1 && state.phase == "connected"; }
 int64_t next_poll = 0;
 
 void erase(std::string& text) { for (char& c : text) c = 0; text.clear(); }
@@ -124,6 +128,10 @@ void poll(bool force = false) {
     int length = fn ? fn(0, nullptr, nullptr, 0, 0, buffer, sizeof buffer) : 0;
     State fresh;
     available = length > 0 && length < (int)sizeof buffer && parse(buffer, (size_t)length, fresh);
+    // Older hosts return a negative error for unknown actions.
+    const int delivery = available ? fn(4, nullptr, nullptr, 0, 0, nullptr, 0) : 0;
+    delivery_state = delivery == 1 || delivery == 2 ? delivery : 0;
+    if (selected >= row_count()) selected = 0;
     if (!available) return;
     state = std::move(fresh);
     if (!loaded || (!dirty && !editing)) server = state.server, automatic = state.automatic;
@@ -187,6 +195,12 @@ void leave() {
 void action(int which) {
     Bridge fn = bridge();
     if (!fn) return;
+    if (which == 3) {
+        // A one-shot delivery uses the current session, never the editable fields.
+        if (can_receive_all() && fn(3, nullptr, nullptr, 0, 0, nullptr, 0) == 1)
+            delivery_state = 2;
+        return;
+    }
     char unused[16384] = {};
     int result = fn(which, server.c_str(), mode == 1 ? password.c_str() : "", mode, automatic ? 1 : 0, unused, sizeof unused);
     local_error = result == -1 ? "invalid_server" : result == -2 ? "invalid_password" : result == -3 ? "credential_error" : result == -4 ? "settings_error" : "";
@@ -266,23 +280,27 @@ void draw(ui::Ctx& c) {
         text("Keep the saved password, replace it with your entry, or remove it.", "Conserver le mot de passe enregistré, le remplacer par la saisie ou le supprimer."),
         text("Connect at game startup. Changes are saved when you choose Connect.", "Se connecter au démarrage du jeu. Les changements sont enregistrés avec Connexion."),
         text("Save these settings and connect to this prepared room.", "Enregistrer ces paramètres et se connecter à cette salle préparée."),
-        text("Disconnect from the server. Your save and received items are retained.", "Se déconnecter du serveur. La sauvegarde et les objets reçus sont conservés.")};
+        text("Disconnect from the server. Your save and received items are retained.", "Se déconnecter du serveur. La sauvegarde et les objets reçus sont conservés."),
+        text("Once connected, even at the title screen, choose this to receive pending items without animations when you resume play. Traps still take effect.",
+             "Une fois connecté, même à l’écran titre, choisis cette option pour recevoir les objets en attente sans animation à la reprise du jeu. Les pièges restent actifs.")};
     caption(c, hx0, hx1, "Archipelago", available ? help[selected] : text("Enable a prepared Archipelago mod to connect.", "Active un mod Archipelago préparé pour te connecter."),
             status.c_str(), details.c_str(), 180 * c.s, false);
     const char* names[] = {text("Server", "Serveur"), text("Password", "Mot de passe"), text("Password action", "Mot de passe enregistré"),
-                           text("Automatic connection", "Connexion automatique"), text("Connect", "Connexion"), text("Disconnect", "Déconnexion")};
+                           text("Automatic connection", "Connexion automatique"), text("Connect", "Connexion"), text("Disconnect", "Déconnexion"),
+                           text("Pending items", "Objets en attente")};
     const char* modes[] = {text("Keep saved", "Conserver"), text("Save new", "Remplacer"), text("Remove saved", "Supprimer")};
     std::string values[] = {server.empty() ? text("Enter address", "Saisir l’adresse") : server,
         mode == 1 ? (password.empty() ? text("Enter password", "Saisir le mot de passe") : "********") : mode == 0 && state.password ? text("Saved ••••", "Enregistré ••••") : text("None", "Aucun"),
-        modes[mode], automatic ? text("On", "Oui") : text("Off", "Non"), text("Connect", "Connexion"), text("Disconnect", "Déconnexion")};
+        modes[mode], automatic ? text("On", "Oui") : text("Off", "Non"), text("Connect", "Connexion"), text("Disconnect", "Déconnexion"),
+        delivery_state == 2 ? text("Active", "Activé") : state.phase == "connected" ? text("Receive all", "Tout recevoir") : text("Connect first", "Connexion requise")};
     const float mid = ui::at(c, kListX, 0).x, x0 = mid - ui::lu(c, 912), x1 = mid + ui::lu(c, 912);
-    const float h = ui::lu(c, 124), step = ui::lu(c, 170), top = ui::at(c, 0, 650).y;
-    for (int i = 0; i < 6; ++i) {
+    const float h = ui::lu(c, 124), step = ui::lu(c, delivery_state ? 141 : 170), top = ui::at(c, 0, 650).y;
+    for (int i = 0; i < row_count(); ++i) {
         float y = top + i * step;
         bool on = i == selected;
         name_cell(c, ImVec2(x0, y), ImVec2(x1, y + h), names[i], on, false);
         ImVec2 a(mid + ui::lu(c, 98), y + ui::lu(c, 8)), b(mid + ui::lu(c, 902), y + h - ui::lu(c, 8));
-        if (i >= 4) action_cell(c, a, b, values[i], on, !available);
+        if (i >= 4) action_cell(c, a, b, values[i], on, !available || (i == pending_row && !can_receive_all()));
         else choice_cell(c, a, b, values[i], on, i == 2 || i == 3, i == 2 || i == 3, !available);
         hits.add(x0, y, x1, y + h, menu_hit::kRow, i);
     }
@@ -329,25 +347,27 @@ void ap_menu_tick(bool* press, bool& left, bool& right, bool mouse, bool moved, 
         return;
     }
     if (mouse) {
-        if ((moved || pointer.pressed) && hit.part == menu_hit::kRow && hit.index >= 0 && hit.index < 6) selected = hit.index, changed = true;
+        bool row = hit.part == menu_hit::kRow && hit.index >= 0 && hit.index < row_count();
+        if ((moved || pointer.pressed) && row) selected = hit.index, changed = true;
         if (pointer.pressed & HOS_MOUSE_RIGHT) press[5] = true;
         if (pointer.pressed & HOS_MOUSE_LEFT) {
             if (hit.part == menu_hit::kTabPrev) left = true;
             else if (hit.part == menu_hit::kTabNext) right = true;
             else if (hit.part == menu_hit::kTab && hit.index == kGameTab) open_now = false, changed = true;
             else if (hit.part == menu_hit::kTab && hit.index >= 0 && hit.index < TAB_COUNT) cur_tab = hit.index, changed = true;
-            else if (hit.part == menu_hit::kRow) press[7] = true;
+            else if (row) press[7] = true;
         }
     }
     if (press[5]) { leave(); open_now = false; changed = true; return; }
     if (left || right) { leave(); tab_move(left ? -1 : 1); changed = true; return; }
     if (cur_tab != TAB_ARCHIPELAGO || !open_now.load()) return;
-    if (press[1] || press[2]) selected = (selected + (press[2] ? 1 : 5)) % 6, changed = true;
+    if (press[1] || press[2]) selected = (selected + (press[2] ? 1 : row_count() - 1)) % row_count(), changed = true;
     if (!available) return;
     if (press[7] || ((press[3] || press[4]) && (selected == 2 || selected == 3))) {
         if (selected < 2) begin(selected);
         else if (selected == 2) mode = (mode + (press[3] ? 2 : 1)) % 3, dirty = true;
         else if (selected == 3) automatic = !automatic, dirty = true;
+        else if (selected == pending_row) action(3);
         else action(selected == 4 ? 1 : 2);
         changed = true;
     }

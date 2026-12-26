@@ -10,8 +10,8 @@ from pathlib import Path
 import uuid
 
 from .mod_codec import Codec
-from .quest_fixes import RESCUED, STORY_AFTER_STEP01, PREFIX as QUEST_PREFIX
-from .story_fixes import _invalid, REST
+from .quest_fixes import RESCUED, STORY_AFTER_STEP01, PREFIX as QUEST_PREFIX, _ask, _lookup
+from .story_fixes import _events, _finish, _invalid, REST
 
 CARD = "IsGet.Item_Token_Gerudo"
 CLEARED = "SageOfSpirit_IsAfter_Step01_Exp"
@@ -36,6 +36,176 @@ RESCUE_MODULES = (
 )
 COLOSSUS = "Logic/DesertColossus_Common_665d.logic.module.ainb"
 CARPENTERS = ("013", "014", "015", "016")
+RESCUE = "SageOfSpirit_RescueCarpenter"
+DOORS = "Common_Dungeon_OpenDoorChainLockMove"
+GUARD = "Npc_Gerudo_001"
+CARD_SCENE = "Dm_Gerudo_0025"
+CARD_PLAYED = "HavePlayedEvent." + CARD_SCENE
+REWARD = "Hideout Gerudo Membership Card"
+PREFIX = "OOTRR_APFortress_"
+
+
+def _rescue_entries(name):
+    for i, number in enumerate(CARPENTERS, 1):
+        if name == RESCUE:
+            yield "GerudoFortress_MiddleBossAppear_0" + str(i), number
+            yield "GerudoFortress_MiddleBossReAppear_0" + str(i), number
+            yield "GerudoFortress_DoDoor_AnotherKey_Hylia" + number, number
+        elif name == DOORS:
+            yield "GerudoFortress_OpenDoorChainLock_Npc_Hylia_" + number, number
+    if name == RESCUE:
+        yield "Check_NumOfCarpenterHelped", None
+        yield "StepCheck_Clear", None
+
+
+def patch_rescue_flow(raw, name, legacy_open=False):
+    """Do not start a fight, count a rescue or replay the clear scene for a freed cell."""
+    from evfl.util import make_index
+    from oot_rando.patching.progressive import FlowEditor
+    editor = FlowEditor(raw, name)
+    if name not in (RESCUE, DOORS) or editor.chart.name != name:
+        raise _invalid()
+    existing = any(event.name.startswith(PREFIX) for event in editor.chart.events)
+    pending = None
+    if legacy_open:
+        # Older rooms promised one check at the first visited cell, even with
+        # all four carpenters already free. Never start a fight to supply it.
+        if existing:
+            pending = _events(editor, PREFIX + "Pending")
+        else:
+            gift = editor.action(PREFIX + "Gift", "EventSystemActor", "EventTransition",
+                                 {"EventName": CARD_SCENE, "IsWaitEnd": True,
+                                  "SpecialEventActionType": 1, "FadeInTypeEventEnd": 0})
+            pending = _ask(editor, PREFIX + "Pending", CARD_PLAYED, None, gift)
+    for index, (entry, number) in enumerate(_rescue_entries(name)):
+        point = _lookup(editor, entry)
+        stem = PREFIX + str(index)
+        old = point.main_event.v
+        # Fast mode presets the three saved flags before the very first visit.
+        # The card can arrive from another world even before a single fight.
+        saved = "GerudoFortress_Saved_Npc_Hylia_" + number + "_Adult" if number else None
+        if existing:
+            for suffix, flag, done in (("Complete", RESCUED, pending if saved else None), ("Saved", saved, None)):
+                if flag is None:
+                    continue
+                if (old.name != stem + suffix or old.data.params.data != {"GameDataName": flag, "Index": -1}
+                        or 1 not in old.data.cases or getattr(old.data.cases.get(0), "v", None) is not done):
+                    raise _invalid()
+                old = old.data.cases[1].v
+            continue
+        if saved:
+            old = _ask(editor, stem + "Saved", saved, None, old)
+        point.main_event = make_index(_ask(editor, stem + "Complete", RESCUED, pending if saved else None, old))
+    return raw if existing else _finish(editor)
+
+
+def patch_card_talk(raw, name, shuffled):
+    """Retain a pending check in old rooms, including the former open-fortress NPC check."""
+    from evfl.util import make_index
+    from oot_rando.patching.progressive import FlowEditor
+    editor = FlowEditor(raw, name)
+    if name not in (GUARD, "SageOfSpirit") or editor.chart.name != name:
+        raise _invalid()
+    if name == GUARD:
+        # The portable builder adds a second conversation hook only for open
+        # fortresses. Its original switch replayed an already played scene.
+        point = _lookup(editor, "FIrstTalkCleard")
+        query = point.main_event.v
+        if not query.name.startswith("OOTRRGerudoCardAsk"):
+            return raw
+        if query.data.params.data.get("GameDataName") != CARD_PLAYED:
+            raise _invalid()
+        old = _events(editor, "Event121")
+        if not shuffled:
+            point.main_event = make_index(old)
+        elif query.data.cases[0].v is old:
+            return raw
+        else:
+            if query.data.cases[1].v is not old or query.data.cases[0].v.data.params.data.get("EventName") != CARD_SCENE:
+                raise _invalid()
+            query.data.cases[0], query.data.cases[1] = query.data.cases[1], query.data.cases[0]
+    else:
+        # The existing late conversation recovers an unplayed gift. Do not
+        # offer a vanilla card again to a player who started with it.
+        if shuffled or not any(e.name == QUEST_PREFIX + "Card0Done" for e in editor.chart.events):
+            return raw
+        query = _events(editor, QUEST_PREFIX + "Card0Done")
+        gift = query.data.cases[1].v
+        if gift.name == PREFIX + "Owned":
+            return raw
+        if query.data.params.data.get("GameDataName") != CARD_PLAYED or gift.data.params.data.get("EventName") != CARD_SCENE:
+            raise _invalid()
+        query.data.cases[1] = make_index(_ask(editor, PREFIX + "Owned", CARD, query.data.cases[0].v, gift))
+    return _finish(editor)
+
+
+def patch_open_reward(raw):
+    """Old open rooms have no final rescue warp point. Reuse the prepared gift subflow."""
+    from evfl.util import make_index
+    from oot_rando.patching.progressive import FlowEditor
+    editor = FlowEditor(raw, CARD_SCENE)
+    if editor.chart.name != CARD_SCENE:
+        raise _invalid()
+    warp = _events(editor, "Event113")
+    if warp.data.params.data.get("GameDataName") != "GerudoFortress_WarpPoint04_ClearEvent":
+        raise _invalid()
+    if 1 in warp.data.cases:
+        if warp.data.cases[1].v.name != PREFIX + "LegacyGift":
+            raise _invalid()
+        return raw
+    _lookup(editor, "C05")
+    warp.data.cases[1] = make_index(editor.subflow(PREFIX + "LegacyGift", "", "C05", None))
+    return _finish(editor)
+
+
+def prepare_rescue_fixes(romfs, mod, data):
+    """Apply the same guards to fresh builds and previously prepared room caches."""
+    from oot_rando.game.resource_allocations import grow_resources
+    from .save_bridge import atomic
+    romfs, mod = Path(romfs), Path(mod)
+    if mod.name != "romfs" or mod.parent.name != "Archipelago":
+        raise _invalid()
+
+    def path(name):
+        return "Event/EventFlow/" + name + ".bfevfl.zs"
+
+    if not (mod / path("SageOfSpirit")).is_file():
+        return {"files": 0}
+    codec = Codec((romfs / "Pack/ZsDic.pack.zs").read_bytes())
+
+    def frame(file):
+        target = mod / file
+        return (target if target.is_file() else romfs / file).read_bytes()
+
+    shuffled = REWARD in data.get("seed_file", {}).get("placements", {})
+    encoded, growth = {}, {}
+    legacy = False
+    for name in (GUARD, RESCUE, DOORS, "SageOfSpirit", CARD_SCENE):
+        if name == CARD_SCENE and not legacy:
+            continue
+        file = path(name)
+        original = frame(file)
+        raw = codec.decode(original)
+        if name in (RESCUE, DOORS):
+            after = patch_rescue_flow(raw, name, legacy)
+        elif name == CARD_SCENE:
+            after = patch_open_reward(raw)
+        else:
+            after = patch_card_talk(raw, name, shuffled)
+            if name == GUARD:
+                legacy = shuffled and b"OOTRRGerudoCardAsk" in raw
+        if after != raw:
+            encoded[file] = codec.encode(after, original)
+            growth[file] = max(0, len(after) - len(raw))
+    if growth:
+        original = frame(REST)
+        table, _ = grow_resources(codec.decode(original), growth)
+        encoded[REST] = codec.encode(table, original)
+    for file, content in encoded.items():
+        target = mod / file
+        target.parent.mkdir(parents=True, exist_ok=True)
+        atomic(target, content)
+    return {"files": len(encoded)}
 
 
 def schedule(npc):

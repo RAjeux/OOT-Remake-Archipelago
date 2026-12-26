@@ -12,7 +12,7 @@ from unittest.mock import Mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "client"))
-from ootrr_triforce.settings import (AP_ONLY, FIXED_SETTINGS, OPTION_SPECS, SPEC_BY_ID,
+from ootrr_triforce.settings import (AP_ONLY, EARLY_ITEMS, FIXED_SETTINGS, OPTION_SPECS, SPEC_BY_ID,
                                      STARTING_ITEMS, STARTING_SONGS, default_options,
                                      engine_settings, validate_options, yaml_options)
 from ootrr_triforce.catalog import GAME
@@ -100,6 +100,26 @@ class DirectSettingsTests(unittest.TestCase):
         self.assertEqual(engine_settings({"shuffle_shops": "random"})["shuffle_shops"], "random")
         with self.assertRaises(ValueError):
             engine_settings({"shuffle_shops": "random_deals"})
+
+    def test_early_choices_are_independent_ap_only_controls(self):
+        baseline = dict(shuffle_kokiri_sword=True, shuffle_master_sword=True, shuffle_rewards="supported",
+                        shuffle_ocarinas=True)
+        defaults = default_options()
+        self.assertFalse(defaults["hint_early_items"])
+        for key in EARLY_ITEMS:
+            self.assertEqual(defaults[key], "off")
+            self.assertEqual(SPEC_BY_ID[key]["choices"], ("off", "local", "global"))
+        for mode in ("local", "global"):
+            choices = dict(baseline, **dict.fromkeys(EARLY_ITEMS, mode), hint_early_items=True)
+            self.assertEqual(engine_settings(choices), engine_settings(baseline))
+            self.assertEqual(feature_config(choices), feature_config(baseline))
+        for key, dependency in (("early_kokiri_sword", "shuffle_kokiri_sword"),
+                                ("early_master_sword", "shuffle_master_sword"),
+                                ("early_ocarina", "shuffle_ocarinas")):
+            with self.assertRaisesRegex(ValueError, dependency):
+                validate_options({key: "global"})
+        with self.assertRaisesRegex(ValueError, "early_kokiri_sword"):
+            validate_options(dict(baseline, early_kokiri_sword="remote"))
 
     def test_yaml_random_colours_use_an_explicit_ap_key_without_changing_native_values(self):
         self.assertEqual(SPEC_BY_ID["cosmetic_color_mode"]["choices"][2], "random")
