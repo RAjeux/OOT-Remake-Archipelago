@@ -105,6 +105,96 @@ class PopTrackerPackTests(unittest.TestCase):
         self.assertIn('["purchase"]=true', rows[0])
         self.assertIn('["ages"]={"child","adult"}', rows[0])
 
+    def test_adult_ledges_and_independent_grave_pins_in_the_portable_pack(self):
+        script = (PACK / "scripts/generated.lua").read_text(encoding="utf-8")
+        for name in ("Kak Windmill Freestanding PoH", "Graveyard Freestanding PoH"):
+            row, = re.findall(r"\[%d\]=\{((?:[^{}]|\{[^{}]*\})*)\}" % LOCATION_IDS[name], script)
+            self.assertIn('["ages"]={"adult"}', row)
+        nodes = load(PACK / "data/locations.json")
+        for name in ("Graveyard Shield Grave Chest", "Graveyard Heart Piece Grave Chest"):
+            ref = {"ref": "Cimetière/Coffres/" + name}
+            markers = [m for root in nodes for m in root["children"] if ref in m.get("sections", [])
+                       and m["map_locations"][0]["map"] != "hyrule"]
+            self.assertEqual([m["sections"] for m in markers], [[ref]])
+
+    def test_portable_goron_pins_keep_distinct_requirements_and_canonical_names(self):
+        nodes = load(PACK / "data/locations.json")
+        groups = [{s["ref"].rsplit("/", 1)[-1] for s in marker["sections"]}
+                  for root in nodes for marker in root["children"]
+                  if any(pin["map"] == "goron" for pin in marker.get("map_locations", ()))]
+        self.assertIn({"GC Darunia Pot 1", "GC Upper Staircase Pot 1", "GC Upper Staircase Pot 2"}, groups)
+        self.assertIn({"GC Darunia Pot 2", "GC Darunia Pot 3", "GC Lower Staircase Pot 2",
+                       "GC Lower Staircase Pot 1", "GC Medigoron Pot"}, groups)
+        self.assertIn({"GC Upper Staircase Pot 3"}, groups)
+
+    def test_map_and_overview_tooltips_describe_the_actual_room_and_keep_ap_refs(self):
+        labels = {
+            "GC Darunia Pot 1": "Darunia",
+            "GC Upper Staircase Pot 1": "Darunia",
+            "GC Upper Staircase Pot 2": "Darunia",
+            "GC Darunia Pot 2": "Escalier sud",
+            "GC Darunia Pot 3": "Escalier sud",
+            "GC Lower Staircase Pot 2": "Escalier sud",
+            "GC Lower Staircase Pot 1": "Escalier ouest",
+            "GC Medigoron Pot": "Escalier ouest",
+            "GC Upper Staircase Pot 3": "Médigoron",
+            **{f"Lake Hylia Remake Rupee {n}": "Plaine · bassin de droite" for n in range(1, 4)},
+        }
+        found = {}
+        for root in load(PACK / "data/locations.json"):
+            for marker in root["children"]:
+                for section in marker.get("sections", []):
+                    name = section.get("ref", "").rsplit("/", 1)[-1]
+                    if name not in labels:
+                        continue
+                    alias = section["name"]
+                    self.assertTrue(alias.startswith(labels[name]), name)
+                    pin = marker["map_locations"][0]["map"]
+                    if name.startswith("Lake Hylia"):
+                        self.assertEqual(root["name"], "Plaine d’Hyrule")
+                        self.assertEqual(section["ref"], "Lac Hylia/Objets au sol/" + name)
+                    self.assertEqual(found.setdefault(name, {}).setdefault(pin, alias), alias)
+        self.assertEqual(set(found), set(labels))
+        for name, pins in found.items():
+            area = "field" if name.startswith("Lake Hylia") else "goron"
+            self.assertEqual(set(pins), {"hyrule", area})
+            self.assertEqual(pins["hyrule"], pins[area])
+        self.assertEqual(len({pins["hyrule"] for pins in found.values()}), len(labels))
+
+    def test_deep_field_pool_is_listed_in_the_field_but_uses_existing_ranch_paths(self):
+        names = {f"Lon Lon Ranch {age} Remake Crate {n}"
+                 for age, count in (("Child", 3), ("Adult", 2)) for n in range(1, count + 1)}
+        seen = {"hyrule": set(), "field": set()}
+        for root in load(PACK / "data/locations.json"):
+            for marker in root["children"]:
+                for section in marker.get("sections", []):
+                    ref = section.get("ref", "")
+                    name = ref.rsplit("/", 1)[-1]
+                    if name not in names:
+                        continue
+                    self.assertEqual(root["name"], "Plaine d’Hyrule")
+                    self.assertEqual(ref, "Ranch Lon Lon/Contenants et décor/" + name)
+                    self.assertIn("Bassin", section["name"])
+                    self.assertIn("enfant" if "Child" in name else "adulte", section["name"])
+                    seen[marker["map_locations"][0]["map"]].add(name)
+        self.assertEqual(seen, {"hyrule": names, "field": names})
+
+    def test_boss_hearts_and_warp_rewards_keep_separate_checks_in_both_views(self):
+        from ootrr_triforce.network_flows import BOSS_WARPS
+        hearts = {name for name in LOCATION_IDS if any(name.endswith(b + " Heart") for b in BOSS_WARPS)}
+        self.assertEqual(len(hearts), 8)
+        expected = set(BOSS_WARPS) | hearts
+        seen = {"overview": set(), "detail": set()}
+        for root in load(PACK / "data/locations.json"):
+            for marker in root["children"]:
+                for section in marker.get("sections", []):
+                    name = section.get("ref", "").rsplit("/", 1)[-1]
+                    if name in expected:
+                        self.assertIn("cœur dans la salle" if name in hearts else "portail bleu", section["name"])
+                        overview = marker["map_locations"][0]["map"] == "hyrule"
+                        seen["overview" if overview else "detail"].add(name)
+        self.assertEqual(seen, {"overview": expected, "detail": expected})
+
     def test_map_pins_and_every_referenced_image_are_valid(self):
         documents = [load(path) for path in PACK.rglob("*.json")]
         images = set()

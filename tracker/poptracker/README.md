@@ -1,8 +1,12 @@
 # Ocarina of Time Remake — Archipelago PopTracker
 
-Native-remake tracker pack **0.4.0** for PopTracker **0.36.0**. French interface, 206 stable
+Native-remake tracker pack **0.4.1** for PopTracker **0.36.0**. French interface, 206 stable
 item IDs, 1,240 source IDs, age and purchase filters, room-specific selection,
 and native-save UAT tracking. [Instructions en français](README.fr.md).
+
+New rooms generated with alpha.21 exclude the small stone switch blocks.
+Older rooms retain their original location IDs. For the two Jabu-Jabu checks,
+collect the loose pickups on the south ledge and beside the activated switch.
 
 In OOT Remake Archipelago **0.10.4-alpha.19 or later**, prepare your room and
 choose **Home → PopTracker**. The launcher installs or updates the pack, creates

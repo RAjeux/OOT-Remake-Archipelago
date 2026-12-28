@@ -161,6 +161,7 @@ static void reset(void) {
     core[7184 / 8] = (uintptr_t)&life;
     core[7192 / 8] = (uintptr_t)&max_life;
     components_memory[800 / 8] = (uintptr_t)core + 0x1d50;
+    components_memory[0x358 / 8] = (uintptr_t)core;
     components_memory[0x188 / 8] = (uintptr_t)controller_memory;
     controller_memory[0x1c0 / 8] = (uintptr_t)action_memory;
     action_memory[0x28 / 8] = 0x28; /* native Wait */
@@ -296,17 +297,92 @@ int main(void) {
         assert(live==(identity==2));
     }
 
-    /* Every constrained verb is deferred, not only the reported crawl/fishing.
-       Keep the live context/epoch: a pause must not retry an accepted receipt. */
+    /* Only Swim adds a death-ready state. It must leave the entire receipt
+       whitelist unchanged, including the entry/dive and drowning verbs. */
     for (unsigned verb=0;verb<0x130;verb++) {
         reset();
         action_memory[0x28 / 8] = verb;
+        ((uint32_t*)core)[0xe4c / 4]=0x10010; /* SwimWait without a matching verb cannot enable death. */
         const int safe=verb==1||verb==2||verb==3||verb==4||verb==0x15||verb==0x16||
                        verb==0x28||verb==0x41||verb==0x42||verb==0xd1;
         assert(ap_player16(&c,actor,components,1000000000));
-        assert(ap_delivery_ready16==safe && states[0]==(safe?0:2));
+        assert(ap_delivery_ready16==safe && states[0]==((safe||verb==0x54)?0:2));
         assert(ap_delivery_actor16==actor && !ap_delivery_epoch16 && !gd_count && !marks);
     }
+    /* A pending remote death is consumed on the first controllable swim
+       callback, including native fallback verbs. Life zero is acknowledged
+       once and cannot become another outgoing death or kill the next life. */
+    for (int fallback=0;fallback<=1;fallback++) {
+        reset();
+        action_memory[0x28 / 8]=0x12; /* WaterDive */
+        remote_pending=1;
+        assert(ap_player16(&c,actor,components,1000000000));
+        assert(states[0]==2 && remote_pending && !ap_delivery_ready16);
+        action_memory[0x28 / 8]=fallback?0x11a:0x54;
+        ((uint32_t*)action_memory)[0x4c / 4]=0x54;
+        ((uint32_t*)core)[0xe4c / 4]=fallback?0x20010:0x10010;
+        assert(!ap_player16(&c,actor,components,1010000000));
+        assert(states[1]==0 && states[2]==1 && !remote_pending && !ap_delivery_ready16);
+        assert(!life.current && max_life.current==20 && marks==1 && gd_count==1);
+        assert(gd_hash==0x31ab5580u && !gd_value && !model_outgoing_deaths);
+        assert(!ap_player16(&c,actor,components,1020000000));
+        loading=1;
+        assert(!ap_player16(&c,actor,components,1030000000));
+        loading=0;life.current=12;
+        assert(ap_player16(&c,actor,components,1040000000));
+        assert(!ap_delivery_ready16 && life.current==12 && marks==1 && !model_outgoing_deaths);
+        action_memory[0x28 / 8]=0x28;
+        assert(ap_player16(&c,actor,components,1050000000) && ap_delivery_ready16);
+    }
+    /* A matching outer verb alone is insufficient during a sink, a hit,
+       a boots change or a climb. Hold until the regular swim resumes. */
+    const uint32_t changing[]={0,0x8000,0x40008,0x100000,0x200000,0x400000,0x30010,0x10010};
+    for (unsigned i=0;i<sizeof changing/sizeof *changing;i++) {
+        reset();action_memory[0x28 / 8]=0x54;
+        ((uint32_t*)core)[0xe4c / 4]=changing[i];
+        if (changing[i]==0x10010) components_memory[0x358 / 8]=0;
+        remote_pending=1;
+        assert(ap_player16(&c,actor,components,1000000000));
+        assert(!ap_delivery_ready16 && states[0]==2 && remote_pending && !gd_count && !marks);
+        components_memory[0x358 / 8]=(uintptr_t)core;
+        ((uint32_t*)core)[0xe4c / 4]=0x80000; /* SwimDive under player control */
+        assert(!ap_player16(&c,actor,components,1100000000));
+        assert(!life.current && !remote_pending && !model_outgoing_deaths && marks==1);
+    }
+    /* A swimming animation can still be controlled by an event or a pause.
+       Keep the live context and hold the death throughout the interruption. */
+    for (int busy=0;busy<5;busy++) {
+        reset();
+        action_memory[0x28 / 8]=0x54;
+        ((uint32_t*)core)[0xe4c / 4]=0x20010;
+        assert(ap_player16(&c,actor,components,1000000000));
+        assert(!ap_delivery_ready16 && states[0]==0);
+        remote_pending=1;
+        if (busy==0) event_manager[104 / 8]=1;
+        if (busy==1) paused=1;
+        if (busy==2) ap_shop_tracking_pending16=1;
+        if (busy==3) core[0xa38 / 8]=0x400;
+        if (busy==4) pause_known=0;
+        assert(ap_player16(&c,actor,components,1100000000));
+        assert(states[1]==2 && remote_pending && !ap_delivery_ready16 && !ap_delivery_epoch16);
+        assert(life.current==12 && !gd_count && !marks);
+        event_manager[104 / 8]=0;paused=0;ap_shop_tracking_pending16=0;
+        core[0xa38 / 8]=0;pause_known=1;
+        assert(!ap_player16(&c,actor,components,9500000000LL));
+        assert(!life.current && !remote_pending && marks==1 && !model_outgoing_deaths);
+    }
+    /* A local lethal hit, including a drowning sequence, remains one outgoing
+       death. An interrupted swim alone must never simulate a death. */
+    reset();action_memory[0x28 / 8]=0x54;
+    ((uint32_t*)core)[0xe4c / 4]=0x10010;
+    assert(ap_player16(&c,actor,components,1000000000));
+    action_memory[0x28 / 8]=0x9d; /* InterruptDrown */
+    assert(ap_player16(&c,actor,components,1100000000));
+    assert(!model_outgoing_deaths && states[1]==2);
+    life.current=0;
+    assert(!ap_player16(&c,actor,components,1200000000));
+    assert(!ap_player16(&c,actor,components,1300000000));
+    assert(model_outgoing_deaths==1 && !gd_count && !marks);
     reset();
     assert(ap_player16(&c,actor,components,1000000000));
     paused=1; remote_pending=1;

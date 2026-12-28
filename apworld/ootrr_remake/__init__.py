@@ -405,6 +405,9 @@ class RemakeWorld(World):
                   "shop_check_mode": NETWORK_SHOP_MODE, "shop_checks": sorted(self.shop_checks),
                   "network_sources_schema": self.network_sources_schema, "network_sources": self.network_sources,
                   "shops_always_open": self.shops_always_open,
+                  # Local presentation only. Keep the network slot and room identity unchanged.
+                  "container_colors": self.native_options.get("container_colors", False),
+                  "underwater_item_glow": self.native_options.get("underwater_item_glow", True),
                   "foreign_only_shops": False, "shuffle_skulltulas": self.shuffle_skulltulas,
                   "local_skulltulas": self.local_skulltulas, "adult_trade_shuffle": self.adult_trade_shuffle,
                   MASTER_SWORD_SETTING: self.shuffle_master_sword}

@@ -91,6 +91,38 @@ class DirectSettingsTests(unittest.TestCase):
         self.assertEqual(second["starting_items"], [])
         self.assertEqual(second["starting_songs"], [])
 
+    def test_container_colors_are_opt_in_and_never_change_native_shuffles(self):
+        self.assertIn("container_colors", AP_ONLY)
+        self.assertIs(default_options()["container_colors"], False)
+        for choices in ({}, {"shuffle_pots": "dungeons", "shuffle_crates": "overworld",
+                             "shuffle_grass": "all", "shuffle_rocks": "all"}):
+            enabled = dict(choices, container_colors=True)
+            self.assertIs(validate_options(enabled)["container_colors"], True)
+            self.assertEqual(engine_settings(enabled), engine_settings(choices))
+        with self.assertRaisesRegex(ValueError, "container_colors"):
+            validate_options({"container_colors": "turquoise"})
+        for language, detail in (("en", "flying pots"), ("fr", "pots volants")):
+            template = yaml_options(language=language)
+            block = template[template.index("  shuffle_grass:"):template.index("  container_colors: false\n")]
+            self.assertIn(detail, block)
+            self.assertIn("turquoise", block)
+
+    def test_underwater_glow_is_on_by_default_and_independent_of_pickup_shuffles(self):
+        key = "underwater_item_glow"
+        self.assertIn(key, AP_ONLY)
+        self.assertIs(default_options()[key], True)
+        for choices in ({}, {"shuffle_freestanding_items": "all"}):
+            for enabled in (False, True):
+                settings = validate_options({**choices, key: enabled})
+                self.assertIs(settings[key], enabled)
+                self.assertEqual(engine_settings(settings), engine_settings(choices))
+        with self.assertRaisesRegex(ValueError, key):
+            validate_options({key: "blue"})
+        for language, detail in (("en", "shuffled freestanding items"), ("fr", "objets isolés randomisés")):
+            template = yaml_options(language=language)
+            block = template[template.index("  container_colors:"):template.index("  underwater_item_glow: true\n")]
+            self.assertIn(detail, block)
+
     def test_yaml_shop_choices_distinguish_native_random_deals_from_ap_random(self):
         self.assertEqual(SPEC_BY_ID["shuffle_shops"]["choices"][6], "random")
         for language in ("en", "fr"):

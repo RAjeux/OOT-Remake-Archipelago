@@ -94,6 +94,43 @@ class SettingsWindowTests(unittest.TestCase):
     def set_choice(self, name, value):
         self.editor.variables[name].set(choice_label(name, value, self.editor.language))
 
+    def test_container_colors_toggle_is_next_to_grass_and_exports_in_both_languages(self):
+        for language, detail in (("fr", "pots volants"), ("en", "flying pots")):
+            with self.subTest(language=language):
+                result = []
+                editor = self.open(language=language, on_apply=result.append)
+                editor.show_advanced.set(True)
+                names = editor.visible_names
+                self.assertEqual(names[names.index("shuffle_grass") + 1], "container_colors")
+                self.assertIn("turquoise", editor.titles["container_colors"].cget("text").lower())
+                editor.search_var.set("container_colors")
+                self.assertEqual(editor.visible_names, ["container_colors"])
+                control = editor.controls["container_colors"]
+                self.assertTrue(control.instate(["!disabled", "!selected"]))
+                control.invoke()
+                self.assertIn(detail, editor.rows["container_colors"][1].cget("text"))
+                editor.apply()
+                self.assertIs(result[0]["container_colors"], True)
+                self.assertIs(parsed_values(yaml_content("Link", result[0], language))["container_colors"], True)
+
+    def test_underwater_glow_is_enabled_by_default_and_can_be_disabled_in_both_languages(self):
+        key = "underwater_item_glow"
+        for language, title in (("fr", "Lueur des objets sous l'eau"), ("en", "Underwater item glow")):
+            with self.subTest(language=language):
+                result = []
+                editor = self.open(language=language, on_apply=result.append)
+                editor.show_advanced.set(True)
+                names = editor.visible_names
+                self.assertEqual(names[names.index("container_colors") + 1], key)
+                self.assertEqual(editor.titles[key].cget("text"), title)
+                control = editor.controls[key]
+                self.assertTrue(control.instate(["!disabled", "selected"]))
+                control.invoke()
+                editor.apply()
+                exported = parsed_values(yaml_content("Link", result[0], language))
+                self.assertIs(exported[key], False)
+                self.assertEqual(exported["shuffle_freestanding_items"], "off")
+
     def test_early_sword_follows_shuffle_and_exports_separate_item_choices(self):
         result = []
         editor = self.open(language="fr", on_apply=result.append)
@@ -255,6 +292,40 @@ class SettingsWindowTests(unittest.TestCase):
         self.assertEqual(result[0]["starting_items"], ["bow"])
         self.assertEqual(result[0]["cosmetic_colors"], {"kokiri": "#123456"})
         self.assertEqual(original["cosmetic_colors"], {})
+
+    def test_item_plando_hides_only_switch_weights_and_preserves_imported_rows(self):
+        from ootrr_triforce.catalog import LOCATION_IDS
+        retired = {"Jabu Jabus Belly Main Remake Crate 1", "Jabu Jabus Belly Before Boss Remake Crate 1",
+                   "Fire Temple Flame Maze Remake Crate 1"}
+        existing = "Jabu Jabus Belly Main Remake Crate 1"
+        normal = "GC Boulder Maze Crate"
+        for language, detail in (("fr", "cube"), ("en", "switch block")):
+            with self.subTest(language=language):
+                original = default_options()
+                original["item_plando"] = {existing: "Bow"}
+                result = []
+                editor = self.open(values=original, language=language, preserve_unchanged=True, on_apply=result.append)
+                mapping = editor._edit_mapping("item_plando")
+                self.assertEqual(set(mapping.key_box.cget("values")), LOCATION_IDS.keys() - retired)
+                self.assertTrue(mapping.tree.exists(existing))
+                for name in retired:
+                    mapping.key_var.set(name)
+                    mapping.value_var.set("Bomb Bag")
+                    mapping.add()
+                    self.assertIn(detail, mapping.status.cget("text"))
+                    self.assertEqual(mapping.values, {existing: "Bow"})
+                mapping.key_var.set(normal)
+                mapping.add()
+                mapping.apply()
+                removal = editor._edit_mapping("item_plando")
+                removal.tree.selection_set(existing)
+                removal.remove()
+                self.assertEqual(removal.values, {normal: "Bomb Bag"})
+                removal.close()
+                editor.apply()
+                plan = parsed_values(yaml_content("Link", result[0], language))["item_plando"]
+                self.assertEqual(plan, {normal: "Bomb Bag", existing: "Bow"})
+                self.assertEqual(original["item_plando"], {existing: "Bow"})
 
     def test_imported_reset_replaces_every_setting_and_cancel_never_applies(self):
         original = default_options()

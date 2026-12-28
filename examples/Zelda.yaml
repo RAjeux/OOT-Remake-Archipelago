@@ -199,9 +199,8 @@ game: "Ocarina of Time Remake"
   # area; collected sources stay completed.
   # Values: off, overworld, dungeons, all
   shuffle_pots: "off"
-  # Shuffle rewards in the supported crates. Enabled sources become AP checks only after
-  # collecting the drop. An uncollected source can be tried again after reloading the area;
-  # collected sources stay completed.
+  # Shuffle breakable crates. Small blocks used to weigh down switches are excluded.
+  # Collect the drop to complete the check. If you leave it behind, reload the area.
   # Values: off, overworld, dungeons, all
   shuffle_crates: "off"
   # Shuffle rewards under the supported rocks. Enabled sources become AP checks only after
@@ -214,6 +213,11 @@ game: "Ocarina of Time Remake"
   # reloading the area; collected sources stay completed.
   # Values: off, overworld, dungeons, all
   shuffle_grass: "off"
+  # Highlight pots (including flying pots), crates, grass and rocks in turquoise when their
+  # rewards are shuffled. The colour does not reveal the reward or enable any shuffles.
+  container_colors: false
+  # Make shuffled freestanding items glow underwater. This option does not enable any shuffles.
+  underwater_item_glow: true
   # Shuffle the supported beehive drops. Enabled sources become AP checks only after collecting
   # the drop. An uncollected source can be tried again after reloading the area; collected sources
   # stay completed.

@@ -145,6 +145,7 @@ class LocalizationPipelineTests(unittest.TestCase):
                     patch.object(restoration, "prepare_restoration"), patch.object(shop_tracking, "prepare_shop_tracking"), \
                     patch("ootrr_triforce.network_rewards.prepare_network_rewards") as prepare, \
                     patch("ootrr_triforce.network_offer_texts.prepare_offer_texts"), \
+                    patch("ootrr_triforce.zora_maps.prepare_zora_maps"), \
                     patch.object(medallions, "run_engine", return_value=""), contextlib.redirect_stdout(io.StringIO()):
                 rebuilt = medallions.prepare(cache, settings, roster, {name: "Rutos Letter"})
                 self.assertNotEqual(rebuilt, old)

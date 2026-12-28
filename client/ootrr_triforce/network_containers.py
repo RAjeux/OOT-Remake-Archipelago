@@ -1,8 +1,9 @@
 """AP containers stay recoverable until their dropped reward is collected.
 
 Breaking a pot, crate, rock, shrub, hive or flying pot never completes its AP
-location. A native scene-reset row lets an abandoned drop be tried again; an
-inverted AP presence flag hides every layout variant after successful pickup.
+location. A scene reset alone can restore the broken state on a same-map load.
+The final container_respawn pass pairs renewable holders with these inverted
+AP flags so that only collecting the drop hides all layout variants.
 Run after the source pickup packs/maps have been prepared. No callbacks, item
 grants, receipt cursors or current save values are written here.
 """
@@ -54,7 +55,8 @@ def _records(records, kinds):
         pickup = record.get("pickup")
         if (name not in SOURCES or metadata != SOURCES[name]
                 or (kind == "container" and metadata.get("native_kind") not in CLASSES)
-                or not isinstance(pickup, str) or not re.fullmatch(r"Obj_AP_[A-Za-z0-9_]+_GH", pickup)
+                or not isinstance(pickup, str) or not re.fullmatch(r"Obj_AP_[A-Za-z0-9_]+_G[SH]", pickup)
+                or pickup.endswith("_GS") != (kind == "container")
                 or record.get("flag_name") != flag_name(name) or name in identities
                 or record["flag_name"] in flags):
             raise _invalid(name)
@@ -370,7 +372,9 @@ def patch_network_presence_banc(raw, native_raw, path, records):
 def patch_network_presence_gamedata(raw, records, expressions):
     """The native BoolExp VM preserves quest/boss gates without a saved value."""
     from .network_catalog import murmur3
-    records = presence_records(records)
+    # A container reward can also have a separate, gated world placement
+    # (the portable stone blocks in Jabu). Keep the Banc validator separate.
+    records = _records(records, {"pickup", "skull", "container"})
     if not records:
         if expressions:
             raise _invalid("orphan presence expression")

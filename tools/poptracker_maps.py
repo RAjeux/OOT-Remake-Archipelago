@@ -16,6 +16,141 @@ PLOT = (80, 104, 1000, 720)
 MARKER_SIZE, MARKER_GAP = 19, 28
 BG, LAND, EDGE, TEXT, MUTED, GOLD = '#101b25', '#253d43', '#49636b', '#e7e4d8', '#9baeb7', '#e7bf6b'
 
+# Actor variants describe where an object is drawn, not who can collect it.
+# Also omit these pins from the child surface when the filter is "both".
+ADULT_ONLY = {'Kak Windmill Freestanding PoH', 'Kak Windmill Roof Chest',
+              'Song from Windmill', 'Graveyard Freestanding PoH'}
+# Give each group its own pin even when another check shares the entrance.
+GROUPED_TITLES = {
+    'HF Child Grass 19': 'Plaine · arbre isolé au nord-est du ranch',
+    'HF Child Grass 20': 'Plaine · arbre isolé au nord-est du ranch',
+    'LH Lab Remake Rupee 1': 'Rubis du bassin du labo',
+    'LH Lab Remake Rupee 2': 'Rubis du bassin du labo',
+    'Lake Hylia Child Remake Crate 1': 'Caisse du bassin du labo',
+    'Lake Hylia Child Remake Rupee 7': 'Rubis 7 et 8 du lac',
+    'Lake Hylia Child Remake Rupee 8': 'Rubis 7 et 8 du lac',
+    'HF Cow Grotto Pot 2': 'Grotte de la vache · pots derrière la toile sud-est',
+    'LLR Talons House Pot 1': 'Grotte de la vache · pots derrière la toile sud-est',
+}
+# The native Skulltula puzzle has two boxes at the very same coordinates.
+# Only the ordinary replacement box carries the AP drop. Keep its pin apart
+# from the spider (when shuffled) and any adjacent chests or pots.
+SKULL_CRATES = {
+    'GC Boulder Maze Crate': 'Après la Skulltula, revenir casser la caisse',
+    'DMC Upper Local Child Remake Crate 2': 'Après la Skulltula, revenir casser la caisse',
+    'Market Dog Lady House Crate': 'Après la Skulltula, revenir casser la caisse',
+    'LH Lab Adult Remake Crate 1': 'Bassin du labo · caisse après la Skulltula',
+    'HF Cow Grotto Adult Remake Crate 1': 'Grotte de la vache · caisse après la Skulltula',
+}
+# Keep historical AP section names for saves. Titles describe the measured
+# actor positions. The portable pack groups pins by access requirement.
+GORON_POTS = {
+    'GC Darunia Pot 1': ('Chambre de Darunia · à gauche', 'Pots de Darunia'),
+    'GC Upper Staircase Pot 1': ('Chambre de Darunia · à droite', 'Pots de Darunia'),
+    'GC Upper Staircase Pot 2': ('Chambre de Darunia · à droite', 'Pots de Darunia'),
+    'GC Darunia Pot 2': ('Palier sud · près du lit', 'Pots des paliers'),
+    'GC Darunia Pot 3': ('Palier sud · deuxième pot près du lit', 'Pots des paliers'),
+    'GC Lower Staircase Pot 2': ('Palier sud · près du lit', 'Pots des paliers'),
+    'GC Medigoron Pot': ('Palier supérieur · côté ouest', 'Pots des paliers'),
+    'GC Lower Staircase Pot 1': ('Palier supérieur · côté ouest', 'Pots des paliers'),
+    'GC Upper Staircase Pot 3': ('Passage de Médigoron · murs fissurés', 'Pot de Médigoron'),
+}
+# Section references can override the tooltip without renaming the section
+# used by Lua, AP and existing PopTracker saves.
+FIELD_GROTTO = {
+    f'Lake Hylia Remake Rupee {n}': f'Plaine · bassin de droite · rubis {n} ({side})'
+    for n, side in enumerate(('ouest', 'sud-est', 'nord-est'), 1)
+}
+FIELD_POOL_CRATES = {
+    'Lon Lon Ranch Child Remake Crate 1': 'Bassin · caisse 1 au centre (enfant)',
+    'Lon Lon Ranch Child Remake Crate 2': 'Bassin · caisse 2 au fond à droite (enfant)',
+    'Lon Lon Ranch Child Remake Crate 3': 'Bassin · caisse 3 côté entrée (enfant)',
+    'Lon Lon Ranch Adult Remake Crate 1': 'Bassin · caisse 1 au centre (adulte)',
+    'Lon Lon Ranch Adult Remake Crate 2': 'Bassin · caisse 2 côté entrée (adulte)',
+}
+# Left to right when facing the three merchants from the entrance.
+RANCH_GROTTO = {
+    'LLR Rain Shed Pot 2': 'Grotte Mojo · pot tout à gauche',
+    'LLR Rain Shed Pot 1': 'Grotte Mojo · pot à gauche du marchand central',
+    'LLR Rain Shed Pot 3': 'Grotte Mojo · pot à droite du marchand central',
+    'LLR Front Pot 4': 'Grotte Mojo · pot tout à droite',
+}
+FIELD_GRASS_LABELS = {
+    'HF Child Grass 19': 'Herbe 19 · à l’est du tronc, côté nord',
+    'HF Child Grass 20': 'Herbe 20 · à l’est du tronc, côté sud',
+    'HF Adult Grass 10': 'Herbe 10 · au nord-est de la grotte',
+    'HF Adult Grass 12': 'Herbe 12 · sur la rive sud',
+}
+# The heart pickup and the first blue warp have independent AP flags.
+BOSS_HEARTS = {
+    'Queen Gohma': 'Deku Tree Queen Gohma Heart',
+    'King Dodongo': 'Dodongos Cavern King Dodongo Heart',
+    'Barinade': 'Jabu Jabus Belly Barinade Heart',
+    'Phantom Ganon': 'Forest Temple Phantom Ganon Heart',
+    'Volvagia': 'Fire Temple Volvagia Heart',
+    'Morpha': 'Water Temple Morpha Heart',
+    'Bongo Bongo': 'Shadow Temple Bongo Bongo Heart',
+    'Twinrova': 'Spirit Temple Twinrova Heart',
+}
+SECTION_LABELS = {
+    **{boss: boss + ' · portail bleu' for boss in BOSS_HEARTS},
+    **{heart: boss + ' · cœur dans la salle' for boss, heart in BOSS_HEARTS.items()},
+    **FIELD_GRASS_LABELS,
+    **FIELD_GROTTO,
+    **FIELD_POOL_CRATES,
+    **RANCH_GROTTO,
+    'Jabu Jabus Belly Main Remake Crate 1': 'Au sud · objet au sol, même après activation',
+    'Jabu Jabus Belly Before Boss Remake Crate 1': 'Près de l’interrupteur · objet au sol au retour',
+    'GC Darunia Pot 1': 'Darunia · pot à gauche',
+    'GC Upper Staircase Pot 1': 'Darunia · pot à droite côté porte',
+    'GC Upper Staircase Pot 2': 'Darunia · pot à droite au fond',
+    'GC Darunia Pot 2': 'Escalier sud · pot 1 près du lit',
+    'GC Darunia Pot 3': 'Escalier sud · pot 2 près du lit (enfant)',
+    'GC Lower Staircase Pot 2': 'Escalier sud · pot 2 près du lit (adulte)',
+    'GC Lower Staircase Pot 1': 'Escalier ouest · pot côté centre',
+    'GC Medigoron Pot': 'Escalier ouest · pot côté mur',
+    'GC Upper Staircase Pot 3': 'Médigoron · pot derrière les murs fissurés',
+}
+PIN_TITLES = {
+    **GROUPED_TITLES,
+    **SKULL_CRATES,
+    'HF Adult Grass 10': 'Plaine · au sud-ouest du ranch',
+    'HF Adult Grass 12': 'Plaine · rivière au sud-est du ranch',
+    **{name: title for name, (title, _) in GORON_POTS.items()},
+    **{name: 'Grotte près de la rivière Zora · sol à bombarder' for name in FIELD_GROTTO},
+    **{name: 'Grotte du Chant des tempêtes · bassin de 8 m' for name in FIELD_POOL_CRATES},
+    **{name: 'Grotte des trois marchands Mojo · sol à bombarder' for name in RANCH_GROTTO},
+    'GC Maze Center Chest': 'Coffre central du labyrinthe',
+    'Graveyard Shield Grave Chest': 'Tombe du bouclier d’Hylia',
+    'Graveyard Heart Piece Grave Chest': 'Tombe du quart de cœur',
+    'Graveyard Freestanding PoH': 'Corniche du haricot',
+    'Kak Windmill Freestanding PoH': 'Moulin · accès par la tombe d’Igor',
+    'ZR Open Grotto Chest': 'Grotte ouverte',
+    'HF Cow Grotto Cow': 'Grotte de la vache · galerie nord',
+    'DMT Rock Red Rupee': 'Grotte du Chant des Tempêtes · six rubis',
+    **{f'Death Mountain Remake Rupee {n}': 'Grotte du Chant des Tempêtes · six rubis' for n in range(1, 6)},
+    **{f'Zora River {age} Remake Pot {n}': 'Grotte du Chant des Tempêtes'
+       for age in ('Child', 'Adult') for n in range(1, 5)},
+}
+TRAY_TITLES = {
+    # Keep grass in the existing container group on the portable map.
+    **{name: title for name, title in PIN_TITLES.items() if name not in FIELD_GRASS_LABELS},
+    **{name: title for name, (_, title) in GORON_POTS.items()},
+    **{name: 'Grotte de la plaine' for name in FIELD_GROTTO},
+    **{name: 'Bassin · Tempêtes' for name in FIELD_POOL_CRATES},
+    **{name: 'Grotte des Mojo' for name in RANCH_GROTTO},
+    'GC Maze Center Chest': 'Coffre central',
+    'HF Cow Grotto Cow': 'Grotte · vache',
+    'HF Cow Grotto Pot 2': 'Grotte vache · pot',
+    'LLR Talons House Pot 1': 'Voir plaine · pot',
+}
+# Room 17 has two loose pickups beside the puzzle cubes. Only the switch
+# pickup requires a return visit. Keep the portable tray grouped.
+PIN_TITLES.update({
+    'Jabu Jabus Belly Main Remake Crate 1': 'Au sud · objet au sol dès l’entrée',
+    'Jabu Jabus Belly Before Boss Remake Crate 1': 'Objet au sol · active l’interrupteur puis reviens',
+})
+
 NATIVE_REGIONS = {
     'KokiriForest': 'kokiri', 'LostWood': 'woods', 'SacredForestMeadow': 'meadow',
     'InsideTheDekuTree': 'deku', 'ForestTemple': 'forest', 'HyruleField': 'field',
@@ -65,6 +200,22 @@ def section_path(label, category, name):
     return '/'.join((label, category, name))
 
 
+def display_region(name, region):
+    return 'field' if name in FIELD_GROTTO or name in FIELD_POOL_CRATES else region
+
+
+def section_reference(path):
+    label = SECTION_LABELS.get(path.rsplit('/', 1)[-1])
+    return {'ref': path, 'name': label} if label else {'ref': path}
+
+
+def pin_sections(refs):
+    by_name = {ref.rsplit('/', 1)[-1]: ref for ref in refs}
+    if by_name.keys() <= RANCH_GROTTO.keys():
+        return [section_reference(by_name[name]) for name in RANCH_GROTTO if name in by_name]
+    return [section_reference(ref) for ref in dict.fromkeys(refs)]
+
+
 def map_definition(name):
     return {'name': name, 'img': f'images/maps/{name}.png', 'location_size': MARKER_SIZE,
             'location_border_thickness': 2}
@@ -100,6 +251,30 @@ def cluster_markers(points):
                 break
         if not moved:
             return [(group['pos'], group['refs'], group['anchor']) for group in groups]
+
+
+def surface_markers(points, isolated, named_groups=None):
+    """Keep puzzle, underground and submerged checks apart from their neighbours."""
+    groups = cluster_markers(points)
+    separate = list(isolated.items())
+    # Nearby actors can be several floors apart or in separate cave branches.
+    for rows in (named_groups or {}).values():
+        midpoint = tuple(sum(pos[i] for pos, _ in rows) / len(rows) for i in (0, 1))
+        separate.append((midpoint, [ref for _, ref in rows]))
+    for (x, y), refs in separate:
+        # A displaced marker gets a leader to the measured position below.
+        def free(a, b):
+            # PopTracker renders integer pixels. A subpixel offset between a
+            # cave entrance and its surface rocks should not swap the branches.
+            return (PLOT[0] <= a <= PLOT[0] + PLOT[2] and PLOT[1] <= b <= PLOT[1] + PLOT[3]
+                    and all(abs(round(a) - round(u)) >= MARKER_GAP or abs(round(b) - round(v)) >= MARKER_GAP
+                            for (u, v), _, _ in groups))
+
+        candidates = ((x + dx, y + dy) for d in range(0, max(PLOT[2:]), MARKER_GAP // 2)
+                      for dx, dy in ((0, -d), (0, d), (-d, 0), (d, 0)))
+        pos = next((p for p in candidates if free(*p)), (x, y))
+        groups.append((pos, refs, (x, y)))
+    return groups
 
 
 def tray_slots(draw, categories):
@@ -246,7 +421,7 @@ def render_maps(pack, grouped, regions, native=None):
             m['shapes'] = [s for s in native.get('shapes',[]) if s.get('map') == m['id']]
     marker_nodes, views, info = {}, {}, {}
     labels = {rid: label for rid, label, _, _ in regions}
-    source_rows = [(name, ident, category, rid, label)
+    source_rows = [(name, ident, category, display_region(name, rid), label)
                    for rid, label, _, _ in regions
                    for category, rows in grouped[rid].items()
                    for name, ident, _, _ in rows]
@@ -307,13 +482,18 @@ def render_maps(pack, grouped, regions, native=None):
         regional_rows = [row for row in source_rows if row[3] == rid or any(
             native_region(p['map']) == rid for p in placements_by_name[row[0]])]
         nodes = []
+        pin_count = 0
         positioned, unpositioned, elsewhere, map_refs = set(), set(), set(), set()
         for surface in surfaces:
             sid = surface['id']
             geo = defaultdict(list)
+            isolated = defaultdict(list)
+            named_groups = defaultdict(list)
             tray = defaultdict(list)
             leaders = []
             for name,ident,category,owner,owner_label in regional_rows:
+                if surface['age'] == 'child' and (name in ADULT_ONLY or name.startswith('Graveyard Dampe Race ')):
+                    continue
                 placements = placements_by_name[name]
                 reference = section_path(owner_label, category, name)
                 placed = False
@@ -329,7 +509,12 @@ def render_maps(pack, grouped, regions, native=None):
                         continue
                     x,y = PLOT[0]+u*PLOT[2], PLOT[1]+v*PLOT[3]
                     key = (x, y)
-                    geo[key].append(reference)
+                    if name in GROUPED_TITLES:
+                        named_groups[GROUPED_TITLES[name]].append((key, reference))
+                    elif name in SKULL_CRATES or name == 'GC Maze Center Chest' or p.get('provenance') == 'grotto_entrance':
+                        isolated[key].append(reference)
+                    else:
+                        geo[key].append(reference)
                     map_refs.add(reference)
                     placed = True
                     positioned.add(name)
@@ -342,15 +527,25 @@ def render_maps(pack, grouped, regions, native=None):
                         tray['Voir ' + ' / '.join(destinations)].append(reference)
                         elsewhere.add(name)
                     else:
-                        tray[category].append(reference)
+                        tray[TRAY_TITLES.get(name, category)].append(reference)
                         unpositioned.add(name)
                     map_refs.add(reference)
-            for (x,y),refs,anchor in cluster_markers(geo):
-                nodes.append({'name':f'Repère {sid} {len(nodes)+1}',
-                              # PopTracker 0.36's to_int rejects JSON floats and
-                              # silently substitutes zero, even for 123.0.
-                              'map_locations':[{'map':sid,'x':int(round(x)),'y':int(round(y))}],
-                              'sections':[{'ref':ref} for ref in dict.fromkeys(refs)]})
+            for (x,y),refs,anchor in surface_markers(geo, isolated, named_groups):
+                pin_count += 1
+                # Keep the canonical section paths (and saved progress) intact.
+                titles = {PIN_TITLES.get(ref.rsplit('/', 1)[-1]) for ref in refs}
+                title = next(iter(titles)) if len(titles) == 1 else None
+                # PopTracker 0.36 silently replaces JSON floats with zero.
+                pin = {'map':sid,'x':int(round(x)),'y':int(round(y))}
+                label_pin = f'Repère {sid} {len(nodes)+1}'
+                if title:
+                    pin['size'] = 23
+                    label_pin = f"{title} · {surface['title']}"
+                    if any(node['name'] == label_pin for node in nodes):
+                        label_pin += f' · {len(nodes)+1}'
+                nodes.append({'name':label_pin,
+                              'map_locations':[pin],
+                              'sections':pin_sections(refs)})
                 if math.dist((x,y),anchor)>1:
                     leaders.append(((x,y),anchor))
             with Image.open(pack/f'images/maps/{sid}.png') as bitmap:
@@ -367,7 +562,7 @@ def render_maps(pack, grouped, regions, native=None):
                              else f'À situer {sid} {ti+1}')
                 nodes.append({'name':node_name,
                               'map_locations':[{'map':sid,'x':x,'y':y,'size':18}],
-                              'sections':[{'ref':ref} for ref in refs]})
+                              'sections':pin_sections(refs)})
             if not tray:
                 d.text((55, 938), 'Tous les checks de ce lieu ont un repère géographique.',
                        font=font(18), fill=MUTED)
@@ -385,7 +580,7 @@ def render_maps(pack, grouped, regions, native=None):
             if s['age'] and s['age'] not in age_tabs:
                 age_tabs[s['age']] = label+' · '+s['title']
         info[rid] = {'map':surfaces[0]['id'],'age_tabs':age_tabs,
-                     'surfaces':len(surfaces),'positioned':sum(1 for n in nodes if n['name'].startswith('Repère')),
+                     'surfaces':len(surfaces),'positioned':pin_count,
                      'positioned_locations':len(positioned),'unpositioned_locations':len(unpositioned),
                      'elsewhere_locations':len(elsewhere),'map_refs':sorted(map_refs),
                      'surface_tabs':[{'map':s['map']['id'] if s['map'] else None,

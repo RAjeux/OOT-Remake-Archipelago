@@ -350,6 +350,26 @@ def _chest_offset(template, template_actor, actual_pack, actor, alias, byml_code
             "peer_data": template[source]}
 
 
+def _validate_master_mesh(native, staged):
+    """Keep the measured sword geometry while allowing the cosmetic grip tint."""
+    if hashlib.sha256(native).hexdigest() != MASTER_MODEL_SHA256:
+        raise ValueError("Unsupported native Master Sword presentation mesh.")
+    if staged is None or staged == native:
+        return
+    if len(staged) != len(native):
+        raise ValueError("Unsupported modified Master Sword presentation mesh.")
+    # Only for the exact native revision above. The cosmetics engine changes
+    # the RGB floats of Mt_Weapon_Sword_Master C0 (stripes) and C1 (grip).
+    # Compare a scratch copy so both alphas and every other byte stay checked.
+    comparison = bytearray(staged)
+    for offset in (0x1830, 0x1840):
+        if not all(0.0 <= c <= 1.0 for c in struct.unpack_from("<3f", staged, offset)):
+            raise ValueError("Invalid Master Sword presentation color.")
+        comparison[offset:offset + 12] = native[offset:offset + 12]
+    if comparison != native:
+        raise ValueError("Unsupported modified Master Sword presentation mesh.")
+
+
 def _master_pose_bytes(raw):
     """Adapt a user's exact native static sword pose without rewriting a mesh."""
     if hashlib.sha256(raw).hexdigest() != MASTER_POSE_SOURCE_SHA256:
@@ -585,8 +605,8 @@ def prepare_presentation_models(romfs, mod):
     changed, outputs, pack_growth = {}, {}, {}
     master_pose = None
     if "Weapon_Sword_Master" in all_actors:
-        if hashlib.sha256(read(MASTER_MODEL_PATH)).hexdigest() != MASTER_MODEL_SHA256:
-            raise ValueError("Unsupported native Master Sword presentation mesh.")
+        _validate_master_mesh(codec.decode((romfs / MASTER_MODEL_PATH).read_bytes()),
+                              read(MASTER_MODEL_PATH) if (mod / MASTER_MODEL_PATH).is_file() else None)
         master_pose = _master_pose_bytes(read(MASTER_POSE_SOURCE))
         if (mod / MASTER_POSE_PATH).is_file():
             if read(MASTER_POSE_PATH) != master_pose:

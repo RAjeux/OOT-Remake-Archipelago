@@ -117,6 +117,12 @@ Archipelago reserves `random` (and the Random? control) for choosing a whole opt
 
 `death_link: true` shares deaths with other DeathLink participants. A remote death waits for an active event, such as a purchase or item receipt, to finish.
 
+Set `container_colors: true` in your player YAML to highlight shuffled pots (including flying pots), crates, grass and rocks in turquoise. This setting defaults to `false`. Each player chooses independently. The colour gives no hint about the item or its recipient. Use `shuffle_pots`, `shuffle_crates`, `shuffle_grass` and `shuffle_rocks` to select which objects become checks.
+
+Starting with the alpha.21 APWorld, small stone blocks used to weigh down switches are excluded from crate checks. This covers the two blocks in Jabu-Jabu and the Flame Maze block in the Fire Temple. Existing rooms keep their location IDs and progress.
+
+Submerged shuffled pickups glow and release bubbles by default. Set `underwater_item_glow: false` to disable this effect independently of container colours. The light follows the pickup and disappears when it is collected.
+
 `adult_trade_shuffle: true` replaces the adult trade rewards with AP items and puts the ten quest items in the multiworld. Talk to the appropriate NPC while owning their requested item; hidden items in the shared inventory slot are accepted automatically, and other owned trade items are retained. This mode starts with a hatched Pocket Cucco, disables trade-item expiry and removes the final three-day wait. It requires `shuffle_rewards: supported` and a newly generated room. The old additive `shuffle_trade_checks` control has been removed from new YAMLs; previously generated rooms retain their original behavior. See the [adult trade guide](docs/ADULT-TRADE-REWARDS.md).
 
 `shuffle_master_sword: true` puts the Master Sword in the multiworld and replaces its first pedestal grant with an AP reward. Time travel and Rauru's separate reward remain available; the dungeon-reward setting controls whether his reward is shuffled. The default is `false`, retaining the native sword. This option needs a newly generated room and save; it does not change an existing room's sword. See the [Master Sword guide](docs/MASTER-SWORD.md).
@@ -127,7 +133,7 @@ The app, settings labels, YAML comments and mod follow the known game language: 
 
 Restart the game after changing its language. Both translations are installed together, so changing language does not require generating a new seed.
 
-The shared schema exposes **94 native OOTRR settings and 54 integration controls**. Disabled dependent controls show their requirements. Uncollected shuffled containers can be retried after reloading the area. Breaking them alone never sends their check.
+The shared schema exposes **94 native OOTRR settings and 56 integration controls**. Disabled dependent controls show their requirements. Uncollected shuffled containers can be retried after reloading the area. Breaking them alone never sends their check.
 
 **Early items** lets you choose where to find 15 pieces of equipment. To put the Kokiri Sword within reach in your own world and allow any player to find your Bomb Bag early, use these settings under `Ocarina of Time Remake`.
 

@@ -321,6 +321,7 @@
   },
   "ap_only": [
     "bridge_medallions",
+    "container_colors",
     "cosmetic_color_mode",
     "cosmetic_colors",
     "damage_taken",
@@ -372,7 +373,8 @@
     "skip_tower_escape",
     "skulls_by_day",
     "starting_bunny_hood",
-    "unbreakable_bowling_grass"
+    "unbreakable_bowling_grass",
+    "underwater_item_glow"
   ],
   "engine_extensions": {
     "adult_trade_shuffle": {

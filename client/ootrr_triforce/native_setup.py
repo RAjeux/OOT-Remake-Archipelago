@@ -17,7 +17,7 @@ from .catalog import CHESTS, CHECK_FLAGS, SHOP_CHECKS, AP_SKULL_CHECKS, SKULL_CH
 from .medallions import REST
 from .mod_codec import Codec
 from .save_bridge import atomic, write_json
-from .native_lifecycle import ENEMY_BUILD_MARK, LIFT_FILES, BUILD_MARK as LIFECYCLE_BUILD_MARK, patch_lift_driver
+from .native_lifecycle import ENEMY_BUILD_MARK, LIFT_FILES, BUILD_MARK as LIFECYCLE_BUILD_MARK, SWIMMING_BUILD_MARK, patch_lift_driver
 
 GAME_DATA = "GameData/GameDataList.Product.110.byml.zs"
 MARKER = "Archipelago/room-v1.txt"
@@ -348,6 +348,7 @@ def compiled_executable(romfs, tools=None):
             with path.open("rb") as f,mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as binary:
                 if (binary.find(BUILD_MARK)>=0 and binary.find(LIFECYCLE_BUILD_MARK)>=0
                         and binary.find(GOAL_BUILD_MARK)>=0 and binary.find(ENEMY_BUILD_MARK)>=0
+                        and binary.find(SWIMMING_BUILD_MARK)>=0
                         and binary.find(expected)>=0
                         and all(helper.stat().st_mtime_ns<=path.stat().st_mtime_ns for helper in (*helpers,*host_sources,*tool_version))
                         and all(helper.stat().st_mtime_ns<=renderer.stat().st_mtime_ns for helper in (*menu_helpers,*tool_version))):

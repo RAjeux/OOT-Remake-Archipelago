@@ -15,7 +15,7 @@ from ootrr_triforce.network_catalog import SOURCES
 from ootrr_triforce.well_water import LEFT as WELL_SIDE
 from ootrr_triforce.item_names import item_name
 from PIL import Image, ImageDraw, ImageFont, ImageOps
-from poptracker_maps import render_maps
+from poptracker_maps import ADULT_ONLY, display_region, render_maps, section_reference
 from poptracker_ui import SHORT_TABS, build_ui
 
 REGIONS = [
@@ -321,6 +321,7 @@ def build(pack, native_maps=None, native_icons=None):
         for reference in details.get('map_refs', []):
             reference_regions[reference].append(rid)
     regions=[];location_definitions=[]
+    overview_sections = defaultdict(list)
     local_well = None
     for rid,label,english,group in REGIONS:
         regions.append({'id':rid,'name':label,'tab':SHORT_TABS.get(rid,label),'english':english,'map':map_info[rid]['map'],'group':group,
@@ -328,7 +329,6 @@ def build(pack, native_maps=None, native_icons=None):
                         'positioned_locations':map_info[rid].get('positioned_locations', 0),
                         'unpositioned_locations':map_info[rid].get('unpositioned_locations', 0)})
         root={'name':label,'children':[]}
-        overview_refs=[]
         for category,rows in sorted(grouped[rid].items()):
             child={'name':category,'sections':[]}
             for name,number,meta,kind in rows:
@@ -341,13 +341,14 @@ def build(pack, native_maps=None, native_icons=None):
                 if 'as Child' in name or name.startswith('Child '):age='child'
                 if name in {'HC Malon Egg','HC Zeldas Letter','LW Gift from Saria','HF Ocarina of Time Item',
                             'Song from Impa','Song from Malon','Song from Ocarina of Time','Song from Saria'}:age='child'
-                if name == 'Song from Windmill':age='adult'
+                if name in ADULT_ONLY:age='adult'
                 # The adult reads the note and the child makes the purchase.
                 if name == 'HF Deku Scrub Grotto':age='both'
                 if name == WELL_SIDE:age='child'
                 code=f'@{label}/{category}/{name}';purchase=category=='Achats'
-                locations_meta[number]={'code':code,'name':name,'region':rid,
-                    'regions':reference_regions.get(code[1:]) or [rid],'shop':kind in {'shelf','shop','potion_shop'},
+                shown_region = display_region(name, rid)
+                locations_meta[number]={'code':code,'name':name,'region':shown_region,
+                    'regions':reference_regions.get(code[1:]) or [shown_region],'shop':kind in {'shelf','shop','potion_shop'},
                     'purchase':purchase,'kind':kind,'ages':['child','adult'] if age=='both' else [age]}
                 child['sections'].append({'name':name,'item_count':1,'clear_as_group':False,
                     'access_rules':[f'^$ootrr_access|{number}'],'visibility_rules':[f'$ootrr_visible|{number}']})
@@ -362,11 +363,11 @@ def build(pack, native_maps=None, native_icons=None):
                     for marker in markers[rid]:
                         if {'ref':code[1:]} in marker['sections']:
                             marker['sections'].append({'ref':local_well[1:]})
-                overview_refs.append({'ref':f'{label}/{category}/{name}'})
+                overview_sections[shown_region].append(section_reference(code[1:]))
             root['children'].append(child)
         root['children'].append({'name':'Vue d’ensemble',
             'map_locations':[{'map':'hyrule','x':overview[rid][0],'y':overview[rid][1],'size':22}],
-            'sections':overview_refs})
+            'sections':overview_sections[rid]})
         root['children'].extend(markers[rid])
         location_definitions.append(root)
     visible_rows=[['Kokiri Sword','Master Sword','Biggoron Sword','Deku Shield','Hylian Shield','Mirror Shield'],

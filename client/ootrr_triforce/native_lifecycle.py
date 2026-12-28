@@ -6,6 +6,7 @@ from .i18n import tr
 LIFT_FILES = ("ootrr_ap_lifecycle_patch.py",)
 BUILD_MARK = b"OOTRR-AP native lifecycle Bool hook 1"
 ENEMY_BUILD_MARK = b"OOTRR-AP native enemy respawn hook 1"
+SWIMMING_BUILD_MARK = b"OOTRR-AP native swimming hook 1"
 INJECTION = ("    # OOTRR_AP_LIFECYCLE_BEGIN\n"
              "    from ootrr_ap_lifecycle_patch import apply as _ootrr_ap_lifecycle_apply\n"
              "    _ootrr_ap_lifecycle_apply(gen, required=bool(locals().get('required', False)))\n"

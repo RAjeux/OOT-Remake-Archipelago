@@ -20,6 +20,19 @@ SARIA = "LW Gift from Saria"
 SARIA_BRIDGE = "Event/EventFlow/Goto_HyruleCastle.bfevfl.zs"
 SARIA_SHORT = "Event/EventFlow/Dm_Kokiri_0155.bfevfl.zs"
 SARIA_ENTRY = "KokiriForest_ArriveLostWood"
+# Mirrors story_skip::BOSS_WARPS. The original scenes still own the AP
+# identities, even when the first-clear item gets moved to the blue warp.
+BOSS_ENDING = "Event/EventFlow/Dm_SY_BancChange_EscapeDungeon.bfevfl.zs"
+BOSS_WARPS = {
+    "Queen Gohma": "BossArea_WarpIn",
+    "King Dodongo": "Get_StoneOfFire_EscapeDungeon",
+    "Barinade": "Get_StoneOfWater_LeaveFromJabuJabuBelly",
+    "Phantom Ganon": "ForestTemple_SageOfForest_EscapeFromTemple",
+    "Volvagia": "SageOfFire_ClearEvent",
+    "Morpha": "SageOfWater_ClearEvent",
+    "Bongo Bongo": "ShadowTemple_BossArea_WarpIn",
+    "Twinrova": "SageOfSpirit_Clear",
+}
 
 
 def _params(event):
@@ -462,6 +475,73 @@ def _saria_bridge_grant(editor, record):
     return gives[0]
 
 
+def _boss_warp_grant(editor, record):
+    """Resolve the generated grant by scene and by first-visit reachability."""
+    from evfl.event import ActionEvent, SubFlowEvent, SwitchEvent
+    from oot_rando.patching.event_info import reachable, flow_name
+    name = record["name"]
+    scene = flow_name(record["metadata"]["post_build_grants"][0]["file"])
+    chart = editor.chart
+    points = [p for p in chart.entry_points if p.name == BOSS_WARPS[name]]
+    if (chart.name != flow_name(BOSS_ENDING) or len(points) != 1
+            or points[0].main_event.v is None or not scene):
+        raise ValueError("Unknown boss portal entry: " + name)
+    nodes = set(reachable(points[0].main_event.v))
+    guard_name = PREFIX + str(LOCATION_IDS[name]) + "_0_Collected"
+    guards = [e for e in chart.events if e.name == guard_name]
+    grants = [e for e in chart.events if e.name == "OOTRRReward" + scene]
+    if guards:
+        guard = guards[0]
+        if (len(guards) != 1 or guard not in nodes or any(g in nodes for g in grants)
+                or not isinstance(guard.data, SwitchEvent)
+                or str(guard.data.actor.v.identifier) != "GameDataActor"
+                or guard.data.actor_query.v.v != "EventQueryIsGameDataBool"
+                or _params(guard) != {"GameDataName": record["flag_name"], "Index": -1}):
+            raise ValueError("Unknown prepared boss portal callback: " + name)
+        target = guard
+    elif not grants:
+        # With unabridged endings the scene transition is in the arrival
+        # entry, not necessarily in the boss room's own entry.
+        if any(isinstance(e.data, ActionEvent) and str(e.data.actor.v.identifier) == "EventSystemActor"
+               and e.data.actor_action.v.v == "EventTransition"
+               and _params(e).get("EventName") == scene
+               for p in chart.entry_points for e in reachable(p.main_event.v)):
+            return None
+        raise ValueError("Missing boss portal grant or reward scene: " + name)
+    elif len(grants) != 1 or grants[0] not in nodes:
+        raise ValueError("Wrong boss portal for native reward: " + name)
+    else:
+        target = grants[0]
+    # Follow the same first-visit branch as the engine's give_at_warp.
+    # The repeat-visit branch must not grant an uncollected first reward.
+    first = points[0].main_event.v
+    while isinstance(first.data, ActionEvent) and first in nodes:
+        nodes.remove(first)
+        first = first.data.nxt.v
+        if first is None:
+            raise ValueError("Incomplete boss portal entry: " + name)
+    if (not isinstance(first.data, SwitchEvent) or set(first.data.cases) != {0, 1}
+            or target not in reachable(first.data.cases[1].v)
+            or target in reachable(first.data.cases[0].v)):
+        raise ValueError("Unknown boss portal first-clear branch: " + name)
+    if guards:
+        return None
+    template, _ = _grant_template(grants[0], "ActorName", record.get("generated_item"))
+    if (not isinstance(template.data, SubFlowEvent) or template.data.res_flowchart_name != "Dm_SY_GetInEvent"
+            or template.data.entry_point_name not in {"GetInEvent_NotTurn_NotNpc",
+                "OOTRR_W_GetInEvent_NotTurn_NotNpc", "OOTRR_K_GetInEvent_NotTurn_NotNpc"}):
+        raise ValueError("Unexpected boss portal presentation: " + name)
+    return grants[0]
+
+
+def prepare_boss_warp_rewards(romfs, mod, records):
+    """Bind the effective first-clear rewards without changing save or AP identities."""
+    selected = [r for r in records if r["name"] in BOSS_WARPS]
+    if len({r["name"] for r in selected}) != len(selected):
+        raise ValueError("Duplicate boss portal source.")
+    return _prepare_moved_rewards(romfs, mod, selected, BOSS_ENDING, _boss_warp_grant)
+
+
 def prepare_saria_bridge_reward(romfs, mod, records):
     """Bind the effective bridge gift, including in an already prepared copy.
 
@@ -469,19 +549,23 @@ def prepare_saria_bridge_reward(romfs, mod, records):
     their identities. Reuse the short scene's existing room-bound effect; do
     not recreate receipts, recovery entries, saved fields or history cursors.
     """
+    selected = [record for record in records if record.get("name") == SARIA]
+    if len(selected) > 1:
+        raise ValueError("Duplicate Saria bridge source.")
+    return _prepare_moved_rewards(romfs, mod, selected, SARIA_BRIDGE, _saria_bridge_grant)
+
+
+def _prepare_moved_rewards(romfs, mod, selected, target_path, resolve):
     from evfl.event import SubFlowEvent
     from oot_rando.formats import byml_codec
     from oot_rando.game.resource_allocations import grow_resources
     from oot_rando.patching import chest_flags, event_info
     from oot_rando.patching.event_bindings import complete_forwarded_actor_bindings
     from oot_rando.patching.progressive import FlowEditor
-    selected = [record for record in records if record.get("name") == SARIA]
     if not selected:
         return {"changed": False}
-    if len(selected) != 1:
-        raise ValueError("Duplicate Saria bridge source.")
-    record = selected[0]
-    validate_record(record)
+    for record in selected:
+        validate_record(record)
     romfs, mod = Path(romfs), Path(mod)
     codec = Codec((romfs / "Pack/ZsDic.pack.zs").read_bytes())
     frames, raws = {}, {}
@@ -494,22 +578,26 @@ def prepare_saria_bridge_reward(romfs, mod, records):
         if path not in raws:
             raws[path] = codec.decode(frame(path))
         return raws[path]
-    editor = FlowEditor(read(SARIA_BRIDGE), SARIA_BRIDGE)
-    grant = _saria_bridge_grant(editor, record)
-    if grant is None:
+    editor = FlowEditor(read(target_path), target_path)
+    grants = [(r, resolve(editor, r)) for r in selected]
+    if not any(grant is not None for _, grant in grants):
         return {"changed": False}
-    short = FlowEditor(read(SARIA_SHORT), SARIA_SHORT)
-    # Every reward shape has this callback, including progressive local
-    # rewards whose presentation branches have tier-specific node names.
-    effect_node = _find(short.chart, PREFIX + str(LOCATION_IDS[SARIA]) + "_0_Empty")
-    effect = effect_node.data
-    if (not isinstance(effect, SubFlowEvent) or effect.res_flowchart_name != GET
-            or effect.params is not None and effect.params.data):
-        raise ValueError("Missing prepared Saria source effect.")
     pouch = FlowEditor(read("Event/EventFlow/GetPouchContent.bfevfl.zs"), GET)
-    if sum(point.name == effect.entry_point_name for point in pouch.chart.entry_points) != 1:
-        raise ValueError("Missing registered Saria source effect.")
-    patch_reward(editor, grant, "ActorName", record, effect.entry_point_name, read, 0)
+    for record, grant in grants:
+        if grant is None:
+            continue
+        name = record["name"]
+        original = (SARIA_SHORT if name == SARIA else record["metadata"]["post_build_grants"][0]["file"])
+        short = FlowEditor(read(original), original)
+        # Every reward shape has this callback, even when the presentation
+        # itself branches on inventory tier, capacity or ammunition.
+        effect = _find(short.chart, PREFIX + str(LOCATION_IDS[name]) + "_0_Empty").data
+        if (not isinstance(effect, SubFlowEvent) or effect.res_flowchart_name != GET
+                or effect.params is not None and effect.params.data):
+            raise ValueError("Missing prepared source effect: " + name)
+        if sum(point.name == effect.entry_point_name for point in pouch.chart.entry_points) != 1:
+            raise ValueError("Missing registered source effect: " + name)
+        patch_reward(editor, grant, "ActorName", record, effect.entry_point_name, read, 0)
     complete_forwarded_actor_bindings(editor.chart)
     for point in editor.chart.entry_points:
         for event in event_info.reachable(point.main_event.v):
@@ -517,8 +605,8 @@ def prepare_saria_bridge_reward(romfs, mod, records):
                 index = editor.chart.events.index(event)
                 if index not in point._sub_flow_event_indices:
                     point._sub_flow_event_indices.append(index)
-    changed = {SARIA_BRIDGE: editor.write("Saria bridge Archipelago source")[0]}
-    flows = {"Goto_HyruleCastle": changed[SARIA_BRIDGE]}
+    changed = {target_path: editor.write("Moved Archipelago reward sources")[0]}
+    flows = {editor.chart.name: changed[target_path]}
     original = lambda name: read(event_info.flow_path(name))
     current = lambda name: flows[name] if name in flows else original(name)
     settings = byml_codec.load(read(chest_flags.EVENT_SETTINGS))["root"]
@@ -612,4 +700,5 @@ def prepare_flow_rewards(romfs, mod, records, settings, effects):
     from .network_merchant_preflight import prepare_merchant_preflight
     prepare_merchant_preflight(romfs, mod, flows)
     prepare_saria_bridge_reward(romfs, mod, flows)
+    prepare_boss_warp_rewards(romfs, mod, flows)
     return counts

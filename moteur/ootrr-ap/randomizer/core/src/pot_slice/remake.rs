@@ -248,8 +248,8 @@ mod tests {
                     }
                 }
                 let want: usize = match remake {
-                    "all" => 213,
-                    "dungeons" => 113,
+                    "all" => 210,
+                    "dungeons" => 110,
                     _ => 100,
                 };
                 assert_eq!(here, want, "{remake} {pots} {n}");

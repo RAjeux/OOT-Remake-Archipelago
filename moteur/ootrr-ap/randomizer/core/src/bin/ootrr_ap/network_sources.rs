@@ -498,6 +498,33 @@ mod tests {
     }
 
     #[test]
+    fn switch_crates_keep_their_network_routes_only_in_existing_seeds() {
+        let weights = [
+            "Jabu Jabus Belly Before Boss Remake Crate 1",
+            "Jabu Jabus Belly Main Remake Crate 1",
+            "Fire Temple Flame Maze Remake Crate 1",
+        ];
+        let mut settings = Settings::default();
+        settings.set("shuffle_crates", Value::s("dungeons")).unwrap();
+        let current = slice::generate_with(&settings, "switch crates", &slice::GenOpts::default()).unwrap().seed_file;
+        let sources = selected(&current).unwrap();
+        let (world, _) = slice::modern::rebuild(&current, &Json::obj()).unwrap();
+        for name in weights {
+            assert!(sources.get(name).is_none() && world.loc(name).is_none(), "{name}");
+        }
+        let old = seed(&weights.map(|name| (name, "Rupees (20)")), &settings);
+        let old = SeedFile::parse(&old.to_json().pretty()).unwrap();
+        let sources = selected(&old).unwrap();
+        let (world, placement) = slice::modern::rebuild(&old, &Json::obj()).unwrap();
+        let targets = ootrr_core::pot_slice::targets::targets(&Data::load().unwrap(), &old).unwrap();
+        for name in weights {
+            assert_eq!(sources.get(name).unwrap().get("kind").and_then(Json::as_str), Some("container"));
+            assert_eq!(placement.get(world.loc(name).unwrap()), world.item("Rupees (20)"));
+            assert!(targets.iter().any(|target| target.name == name));
+        }
+    }
+
+    #[test]
     fn generated_grants_have_structural_anchors_instead_of_unstable_event_numbers() {
         let catalogue = catalog().unwrap();
         let sources = catalogue.get("sources").unwrap();

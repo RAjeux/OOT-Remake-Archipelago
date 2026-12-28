@@ -1,7 +1,7 @@
 # OoT Remake — PopTracker Archipelago
 
 Pack français pour **Ocarina of Time Remake**, avec suivi des objets et des
-checks de l’intégration Archipelago native. Pack **0.4.0**, PopTracker **0.36.0** minimum.
+checks de l’intégration Archipelago native. Pack **0.4.1**, PopTracker **0.36.0** minimum.
 
 ## Depuis le launcher
 
@@ -28,6 +28,55 @@ sauvegarde automatique ou manuelle du jeu ; ce n’est pas une lecture de mémoi
 - **Rouge** : équipement ou accès encore manquant.
 - **Bleu** : accès à confirmer, ou événement déjà visité sans validation AP.
 - **Gris** : check terminé. PopTracker peut masquer ces points.
+
+Sur les plans de Cocorico et du cimetière, le cœur du moulin et celui de la
+corniche figurent uniquement sur le plan adulte, même en mode **2 ÂGES**.
+Le premier suit le passage depuis la tombe d’Igor. Le second vérifie que le
+haricot du cimetière est planté dans la sauvegarde, y compris si la partie le
+préplante.
+
+Au cimetière, les deux coffres sont placés sur leurs pierres tombales. En
+venant de Cocorico, dans la rangée de droite, la deuxième pierre depuis le
+chemin mène à la tombe du bouclier d’Hylia et la dernière à celle du quart de
+cœur. Cette dernière ne demande pas le Chant du Soleil dans le remake.
+À la rivière Zora, chaque âge a quatre pots dans la grotte du Chant des
+Tempêtes. Son repère est distinct de celui de la grotte ouverte.
+
+Au lac Hylia, les rubis 7 et 8 se récupèrent enfant avec l’Écaille d’argent
+ou d’or. Les deux rubis du bassin du laboratoire demandent l’Écaille d’or
+aux deux âges, ou les Bottes de plomb à l’âge adulte. Leurs repères sont
+séparés de la caisse du bassin, du cœur en hauteur et du défi de plongée.
+
+Les nouvelles salles générées avec l’APWorld alpha.21 excluent les petits
+cubes d’interrupteur de Jabu-Jabu et du temple du Feu.
+Si ta salle plus ancienne contient les deux checks de Jabu-Jabu, ramasse
+les deux objets au sol. Celui du sud reste disponible
+même si l’interrupteur est déjà activé. Pour celui près de l’interrupteur,
+active-le avec un cube, puis quitte la salle et reviens. Chaque objet valide
+son propre check.
+
+Dans le labyrinthe de la Cité Goron, **GC Boulder Maze Crate** est réservé à
+Link enfant. La première caisse libère une Skulltula d’or. Bats-la, ramasse
+son jeton ou sa récompense, puis quitte la Cité et reviens au même endroit
+pour casser la caisse de remplacement. Ramasse son contenu pour valider la
+caisse. La Skulltula et le coffre central ont chacun leur propre suivi.
+Le plan signale aussi les caisses de remplacement du cratère, du marché,
+du bassin du laboratoire et de la grotte de la vache.
+
+À la Cité Goron, les titres des repères indiquent la position des pots dans
+le remake. Les noms anglais des checks Archipelago restent inchangés.
+
+| Emplacement | Checks |
+|---|---|
+| Chambre de Darunia, à gauche en entrant | GC Darunia Pot 1 |
+| Chambre de Darunia, à droite en entrant | GC Upper Staircase Pot 1 et 2 |
+| Palier sud près du lit | GC Darunia Pot 2 aux deux âges, GC Darunia Pot 3 enfant et GC Lower Staircase Pot 2 adulte |
+| Palier supérieur ouest | GC Lower Staircase Pot 1 et GC Medigoron Pot |
+| Passage de Médigoron, derrière les murs fissurés | GC Upper Staircase Pot 3 |
+
+Les trois pots de la chambre existent uniquement enfant. Pour ouvrir la
+porte, joue la Berceuse de Zelda à l’ocarina. Le tracker tient aussi compte
+de l’ouverture enregistrée. Les pots des paliers sont accessibles sans chant.
 
 Les corrections confirmées par le joueur sont conservées pour sa salle dans
 `poptracker-review.json`, à côté du journal de la partie. Elles peuvent cocher
@@ -137,7 +186,7 @@ Le ZIP ne contient aucune donnée de partie, adresse de salle ou mot de passe.
 Les données sont générées depuis les identifiants stables de ce dépôt :
 
 ```powershell
-.\.venv\Scripts\python.exe tools/build_poptracker.py --zip build/ootrr_remake_ap-0.4.0.zip
+.\.venv\Scripts\python.exe tools/build_poptracker.py --zip build/ootrr_remake_ap-0.4.1.zip
 .\.venv\Scripts\python.exe tests/test_poptracker_state.py
 .\.venv\Scripts\python.exe tests/test_poptracker_pack.py
 .\.venv\Scripts\python.exe tests/test_poptracker_bridge.py

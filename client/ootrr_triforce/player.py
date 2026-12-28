@@ -59,6 +59,8 @@ def export_yaml():
 
 def read_manifest(path):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if any(key in data and type(data[key]) is not bool for key in ("container_colors", "underwater_item_glow")):
+        raise ValueError(tr('Incompatible player file or version.'))
     from .feature_settings import read_features
     read_features(data.get("features"))
     if data.get("network_sources_schema") == 2 and "access_logic" not in data:
@@ -191,8 +193,13 @@ def patch_request(data, *, construction=None):
 
 
 def preparation_settings(settings, data):
-    """Bind text localization to the player's canonical seed, never UI defaults."""
+    """Bind localization and cosmetic options to the generated player file."""
     result = dict(settings)
+    for key in ("container_colors", "underwater_item_glow"):
+        if key in data:
+            result[key] = data[key]
+        else:
+            result.pop(key, None)
     from .feature_settings import read_features
     features = read_features(data.get("features"))
     if features is not None:
@@ -286,6 +293,8 @@ def build(root, settings, data):
         prepare_entrance_events(settings.get("romfs", ""), dest / "Archipelago" / "romfs", data)
         from .fortress_fixes import prepare_rescue_fixes
         prepare_rescue_fixes(settings.get("romfs", ""), dest / "Archipelago" / "romfs", data)
+        from .feature_setup import prepare_retry
+        prepare_retry(settings.get("romfs", ""), dest / "Archipelago" / "romfs", data)
         return
     if dest.exists():
         raise ValueError(tr('Incomplete mod folder. Move it aside to retry: {value0}', value0=dest))

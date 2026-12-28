@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "client"))
-from ootrr_triforce.feature_setup import prepare_features, prepare_cosmetics
+from ootrr_triforce.feature_setup import GAME_OVER, prepare_features, prepare_cosmetics, prepare_retry
 
 
 class FeaturePreparationTests(unittest.TestCase):
@@ -71,13 +71,52 @@ class FeaturePreparationTests(unittest.TestCase):
 
     def test_cosmetics_retry_uses_the_same_room_seed_without_gameplay_placements(self):
         data = self.room(shuffle_music="grouped", cosmetic_color_mode="random")
-        with patch("ootrr_triforce.feature_setup.run_engine", return_value="colors") as run:
+        with patch("ootrr_triforce.feature_setup.run_engine", return_value="colors") as run, \
+                patch("ootrr_triforce.feature_setup.prepare_retry") as retry:
             prepare_cosmetics("game", "stage", data)
             prepare_cosmetics("game", "stage", data)
+        retry.assert_called_with("game", "stage", data)
         self.assertEqual(run.call_args_list[0], run.call_args_list[1])
         request = run.call_args.args[1]
         self.assertEqual(request["seed"], "AP-cosmetics-" + data["token"])
         self.assertNotIn("placements", request)
+
+    def test_no_retry_patch_when_music_is_unchanged(self):
+        for data in ({}, self.room(), self.room(shuffle_music="off", shuffle_sfx="anywhere")):
+            prepare_retry("unused", "unused", data)
+
+    @unittest.skipUnless(os.environ.get("OOTRR_ROMFS") and os.environ.get("OOTRR_CODEC_RESOURCES"),
+                         "requires native v1.1.1 resources")
+    def test_game_over_only_caps_the_post_choice_fanfare_and_preserves_prior_edits(self):
+        from oot_rando.patching.event_patch import _flow, _snapshot, patch_event_params
+        from ootrr_triforce import app_runtime
+        from ootrr_triforce.mod_codec import Codec
+        game = Path(os.environ["OOTRR_ROMFS"])
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+                app_runtime, "_resource_override", Path(os.environ["OOTRR_CODEC_RESOURCES"])):
+            codec = Codec((game / "Pack/ZsDic.pack.zs").read_bytes())
+            frame = (game / GAME_OVER).read_bytes()
+            original = codec.decode(frame)
+            for mode in ("anywhere", "grouped"):
+                mod = Path(tmp) / mode / "Archipelago/romfs"
+                target = mod / GAME_OVER
+                before = original
+                if mode == "grouped":
+                    target.parent.mkdir(parents=True)
+                    before = patch_event_params(original, [("Event41", "Frames", 60, 53)])
+                    target.write_bytes(codec.encode(before, frame))
+                data = self.room(shuffle_music=mode)
+                prepare_retry(game, mod, data)
+                actual = codec.decode(target.read_bytes())
+                self.assertEqual(len(actual), len(before))
+                expected = _snapshot(_flow(before))
+                expected["Event96"]["TimeoutFrame"] = 1
+                self.assertEqual(_snapshot(_flow(actual)), expected)
+                self.assertEqual(actual, patch_event_params(before, [("Event96", "TimeoutFrame", 480, 1)]))
+                with patch("ootrr_triforce.save_bridge.atomic") as write:
+                    prepare_retry(game, mod, data)
+                    write.assert_not_called()
+            self.assertEqual((game / GAME_OVER).read_bytes(), frame)
 
 
 @unittest.skipUnless(os.environ.get("OOTRR_NODE") or shutil.which("node"), "requires the actual compiled WASM")

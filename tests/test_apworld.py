@@ -245,6 +245,22 @@ class AllChestRewardTests(unittest.TestCase):
         self.assertEqual(data["features"], dict(schema=1, settings={}))
         self.assertEqual(data["moved"], w.moved)
 
+    def test_visual_options_change_only_the_player_file_preferences(self):
+        def generate(**options):
+            w, _, _ = self.make_world(self.add_access_graph, option_changes=options)
+            with tempfile.TemporaryDirectory() as folder:
+                w.generate_output(folder)
+                data = json.loads(next(Path(folder).glob("*.apootrr")).read_bytes())
+            self.assertIs(data.pop("container_colors"), options.get("container_colors", False))
+            self.assertIs(data.pop("underwater_item_glow"), options.get("underwater_item_glow", True))
+            return w.engine_calls, w.fill_slot_data(), data
+
+        baseline = generate()
+        self.assertEqual(generate(container_colors=False), baseline)
+        self.assertEqual(generate(container_colors=True), baseline)
+        self.assertEqual(generate(underwater_item_glow=True), baseline)
+        self.assertEqual(generate(underwater_item_glow=False, container_colors=True), baseline)
+
     def test_access_graph_cannot_silently_omit_a_room_check(self):
         def broken(generated):
             self.add_access_graph(generated)
@@ -409,6 +425,36 @@ class AllChestRewardTests(unittest.TestCase):
                     option(value)
         self.assertNotIn("shuffle_trade_checks", {spec["id"] for spec in OPTION_SPECS})
         self.assertIs(default_options()["adult_trade_shuffle"], False)
+
+    @unittest.skipUnless(os.environ.get("OOTRR_NODE") or shutil.which("node"),
+                         "Node.js needed for native crate selection")
+    def test_new_crate_shuffles_omit_switch_weights_but_keep_their_legacy_ids(self):
+        from ootrr_triforce.engine import run_engine
+        from ootrr_triforce.player import read_manifest
+        cubes = {"Jabu Jabus Belly Main Remake Crate 1": 7311859,
+                 "Jabu Jabus Belly Before Boss Remake Crate 1": 7311855,
+                 "Fire Temple Flame Maze Remake Crate 1": 7311637}
+        for name, address in cubes.items():
+            self.assertEqual(LOCATION_IDS[name], address)
+            self.assertEqual(NETWORK_SOURCES[name]["native_kind"], "crate")
+        for mode in ("dungeons", "all"):
+            with self.subTest(shuffle_crates=mode):
+                w, _, _ = self.make_world(option_changes={"shuffle_crates": mode}, engine=run_engine)
+                w.create_regions()
+                w.create_items()
+                spots = {loc.name for region in w.multiworld.regions for loc in region.locations}
+                self.assertEqual(len(w.multiworld.itempool), len(spots))
+                self.assertEqual(spots, set(w.waves))
+                self.assertIn("Jabu Jabus Belly Boomerang Chest", spots)
+                self.assertEqual("GC Boulder Maze Crate" in spots, mode == "all")
+                self.assertTrue(set(cubes.values()).isdisjoint(w.fill_slot_data()["checks"]))
+                with tempfile.TemporaryDirectory() as folder:
+                    w.generate_output(folder)
+                    manifest = read_manifest(Path(folder) / "AP_synthetic_P1_Zelda.apootrr")
+                graph = manifest["access_logic"]
+                for selected in (spots, manifest["seed_file"]["placements"], manifest["network_sources"],
+                                 manifest["checks"], graph["sources"], (loc["name"] for loc in graph["world"]["locs"])):
+                    self.assertFalse(set(cubes).intersection(selected))
 
     @unittest.skipUnless(os.environ.get("OOTRR_NODE") or shutil.which("node"),
                          "Node.js needed for the native adult-trade access proof")

@@ -11,10 +11,10 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "client"))
 from ootrr_triforce.native_setup import BUILD_MARK, GOAL_BUILD_MARK, MENU_BUILD_MARK, MENU_FILES, compiled_game, runtime_cache_name
-from ootrr_triforce.native_lifecycle import BUILD_MARK as LIFECYCLE_BUILD_MARK, ENEMY_BUILD_MARK, LIFT_FILES
+from ootrr_triforce.native_lifecycle import BUILD_MARK as LIFECYCLE_BUILD_MARK, ENEMY_BUILD_MARK, LIFT_FILES, SWIMMING_BUILD_MARK
 from ootrr_triforce import native_setup
 
-CURRENT_HOOKS = BUILD_MARK + LIFECYCLE_BUILD_MARK + GOAL_BUILD_MARK + ENEMY_BUILD_MARK
+CURRENT_HOOKS = BUILD_MARK + LIFECYCLE_BUILD_MARK + GOAL_BUILD_MARK + ENEMY_BUILD_MARK + SWIMMING_BUILD_MARK
 
 
 class CompiledGameTests(unittest.TestCase):
@@ -77,7 +77,7 @@ class CompiledGameTests(unittest.TestCase):
                 self.assertFalse(compiled_game(romfs), "A missing bundle cannot certify a build.")
                 dll.write_bytes(b"current DLL")
                 for binary in (b"", CURRENT_HOOKS, CURRENT_HOOKS + old,
-                               LIFECYCLE_BUILD_MARK + GOAL_BUILD_MARK + ENEMY_BUILD_MARK + expected):
+                               LIFECYCLE_BUILD_MARK + GOAL_BUILD_MARK + ENEMY_BUILD_MARK + SWIMMING_BUILD_MARK + expected):
                     executable.write_bytes(binary)
                     self.assertFalse(compiled_game(romfs))
                 executable.write_bytes(CURRENT_HOOKS + b"\0" * 32 + expected)
@@ -86,7 +86,7 @@ class CompiledGameTests(unittest.TestCase):
                 self.assertFalse(compiled_game(romfs))
                 renderer.write_bytes(MENU_BUILD_MARK)
                 self.assertTrue(compiled_game(romfs))
-                executable.write_bytes(BUILD_MARK + GOAL_BUILD_MARK + ENEMY_BUILD_MARK + expected)
+                executable.write_bytes(BUILD_MARK + GOAL_BUILD_MARK + ENEMY_BUILD_MARK + SWIMMING_BUILD_MARK + expected)
                 self.assertFalse(compiled_game(romfs), "The player callback alone does not observe suspended inventory pauses.")
                 executable.write_bytes(CURRENT_HOOKS + expected)
                 tools = root / "tools"
@@ -143,7 +143,7 @@ class CompiledGameTests(unittest.TestCase):
                         executable = game / layout / "Triforce.exe"
                         executable.parent.mkdir(exist_ok=True)
                         renderer = executable.parent / "triforce_vk.dll"
-                        executable.write_bytes(old_host + ENEMY_BUILD_MARK)
+                        executable.write_bytes(old_host + ENEMY_BUILD_MARK + SWIMMING_BUILD_MARK)
                         renderer.write_bytes(MENU_BUILD_MARK)
                         for path in (executable, renderer):
                             os.utime(path, ns=(2_000_000_000, 2_000_000_000))
@@ -151,11 +151,15 @@ class CompiledGameTests(unittest.TestCase):
                                          "The old host lacks the final victory observer despite its matching DLL and newer timestamps.")
                         self.assertFalse(compiled_game(romfs),
                                          "Omitting the tools path must not bypass the required game-clear hook.")
-                        executable.write_bytes(old_host + GOAL_BUILD_MARK)
+                        executable.write_bytes(old_host + GOAL_BUILD_MARK + SWIMMING_BUILD_MARK)
                         os.utime(executable, ns=(2_000_000_000, 2_000_000_000))
                         self.assertFalse(compiled_game(romfs, tools), "Old builds lack the native enemy selector.")
                         self.assertFalse(compiled_game(romfs))
                         executable.write_bytes(old_host + GOAL_BUILD_MARK + ENEMY_BUILD_MARK)
+                        os.utime(executable, ns=(2_000_000_000, 2_000_000_000))
+                        self.assertFalse(compiled_game(romfs, tools), "Old builds lack swimming DeathLink.")
+                        self.assertFalse(compiled_game(romfs))
+                        executable.write_bytes(old_host + GOAL_BUILD_MARK + ENEMY_BUILD_MARK + SWIMMING_BUILD_MARK)
                         os.utime(executable, ns=(2_000_000_000, 2_000_000_000))
                         self.assertTrue(compiled_game(romfs, tools),
                                         "The corrected host is accepted with the same DLL, renderer and timestamps.")

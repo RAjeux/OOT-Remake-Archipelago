@@ -17,7 +17,7 @@ from ootrr_triforce.network_catalog import SOURCES, flag_name, murmur3
 def record_of(metadata, number=1):
     name = metadata["name"]
     return {"name": name, "actor": "Item_AP_Source_Test_" + str(number),
-            "pickup": "Obj_AP_Source_Test_" + str(number) + "_GH",
+            "pickup": "Obj_AP_Source_Test_" + str(number) + ("_GS" if metadata["kind"] == "container" else "_GH"),
             "flag_name": flag_name(name), "flag_hash": murmur3(flag_name(name)),
             "network_source": 1, "metadata": copy.deepcopy(metadata)}
 

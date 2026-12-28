@@ -3,6 +3,8 @@ import copy
 import hashlib
 import os
 from pathlib import Path
+import shutil
+import struct
 import sys
 import tempfile
 import unittest
@@ -136,11 +138,55 @@ class HeldPoseResourceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unsupported native Bow presentation pose"):
             models._bow_pose_bytes(b"FRES_unrecognized_data")
 
+    def test_master_mesh_permits_only_tinted_rgb_on_a_known_native_mesh(self):
+        native = b"FRES" + bytes(0x1900)
+        staged = bytearray(native)
+        struct.pack_into("<3f", staged, 0x1830, 0.1, 0.2, 0.3)
+        struct.pack_into("<3f", staged, 0x1840, 0.0, 0.5, 1.0)
+        original = bytes(staged)
+        with patch.object(models, "MASTER_MODEL_SHA256", hashlib.sha256(native).hexdigest()):
+            for overlay in (None, native, staged):
+                models._validate_master_mesh(native, overlay)
+            self.assertEqual(staged, original)
+            with self.assertRaisesRegex(ValueError, "Unsupported native"):
+                models._validate_master_mesh(original, native)
+            for overlay in (original[:-1], original + b"x"):
+                with self.assertRaisesRegex(ValueError, "modified Master Sword"):
+                    models._validate_master_mesh(native, overlay)
+            for offset in (0, 0x182F, 0x183C, 0x183F, 0x184C, len(native) - 1):
+                changed = bytearray(original)
+                changed[offset] ^= 1
+                with self.subTest(offset=offset), self.assertRaisesRegex(ValueError, "modified Master Sword"):
+                    models._validate_master_mesh(native, changed)
+            for color in (-0.1, 1.1, float("inf"), float("nan")):
+                for offset in (0x1830, 0x1848):
+                    changed = bytearray(original)
+                    struct.pack_into("<f", changed, offset, color)
+                    with self.subTest(color=color, offset=offset), self.assertRaisesRegex(ValueError, "color"):
+                        models._validate_master_mesh(native, changed)
+
 
 @unittest.skipUnless(os.environ.get("OOTRR_ROMFS"), "requires native v1.1.1 resources")
 class NativeHeldPoseResourceTests(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("OOTRR_NODE") or shutil.which("node"), "requires the cosmetics engine")
+    def test_refresh_after_master_sword_cosmetics_keeps_the_tint_and_pose(self):
+        from ootrr_triforce import app_runtime
+        from ootrr_triforce.feature_setup import prepare_cosmetics
+        game = Path(os.environ["OOTRR_ROMFS"])
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+                app_runtime, "_resource_override", Path(os.environ["OOTRR_CODEC_RESOURCES"])):
+            mod = Path(tmp) / "mods" / "Archipelago" / "romfs"
+            models.prepare_presentation_models(game, mod)
+            pose = (mod / models.MASTER_POSE_PATH).read_bytes()
+            prepare_cosmetics(game, mod, dict(token="a" * 64, features=dict(schema=1, settings={
+                "cosmetic_color_mode": "custom", "cosmetic_colors": {"master_sword": "#28C83C"}})))
+            tinted = (mod / models.MASTER_MODEL_PATH).read_bytes()
+            self.assertNotEqual(tinted, (game / models.MASTER_MODEL_PATH).read_bytes())
+            self.assertEqual(models.prepare_presentation_models(game, mod)["written"], 0)
+            self.assertEqual((mod / models.MASTER_MODEL_PATH).read_bytes(), tinted)
+            self.assertEqual((mod / models.MASTER_POSE_PATH).read_bytes(), pose)
+
     def test_bow_profile_keeps_native_rotations_and_weapon_clips_with_a_bounded_body(self):
-        import struct
         from ootrr_triforce import app_runtime
         from ootrr_triforce.mod_codec import Codec
         sys.path.insert(0, str(ROOT / "tools"))
@@ -204,7 +250,6 @@ class NativeHeldPoseResourceTests(unittest.TestCase):
                     self.assertGreater(len(pose["info"]["AnimationResources"]), 1)
 
     def test_master_pose_changes_only_static_body_transform_and_translation_zero_flag(self):
-        import struct
         from ootrr_triforce import app_runtime
         from ootrr_triforce.mod_codec import Codec
         game = Path(os.environ["OOTRR_ROMFS"])

@@ -20,13 +20,58 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 ASPECT = 2000 / 1440
 GRID_W, GRID_H = 100, 72
-VERSION = 2
+VERSION = 10
+# The rectangular ranch and lake cameras overlap open terrain in the field.
+# Keep the tree pair and the two adult grasses on their measured field map.
+FIELD_SURFACE_GRASS = {
+    ("HyruleField_Child", "3749373667484950216"),
+    ("HyruleField_Child", "15154370679873778361"),
+    ("HyruleField_Adult", "11631894770326169336"),
+    ("HyruleField_Adult", "9279676533195108628"),
+}
 # The scrub stands underground, offset from the hole on the surface map.
 # Each age has its own HidingHole_FieldEntranceGo for the same AP check.
 FIELD_SCRUB_ENTRANCES = {
     ("HyruleField_Child", "10364468093017215295"): "7531871516513968842",
     ("HyruleField_Adult", "1888007325063123154"): "14026572260168065670",
 }
+# Underground rewards can be several rooms away from the headstone or
+# opening on the surface map. These are the two age-specific entry anchors,
+# not reward actors. Both static and dynamic rewards use the static anchor.
+SURFACE_ENTRANCES = {
+    "Graveyard Shield Grave Chest": {
+        "Graveyard_Child": "6920353977227857821", "Graveyard_Adult": "11486233462066044705"},
+    "Graveyard Heart Piece Grave Chest": {
+        "Graveyard_Child": "1667711317365414556", "Graveyard_Adult": "4777034352979618426"},
+    "ZR Open Grotto Chest": {
+        "ZoraRiver_Child": "15446115664186718191", "ZoraRiver_Adult": "17321193928923817093"},
+}
+# Both pots sit behind the south-east web of the field grotto. The second
+# still has its original ranch label in existing rooms and tracker saves.
+for name in ("HF Cow Grotto Cow", "HF Cow Grotto Pot 2", "LLR Talons House Pot 1"):
+    SURFACE_ENTRANCES[name] = {
+        "HyruleField_Child": "15837244506098381796", "HyruleField_Adult": "10284190572877245537"}
+for age, anchor in (("Child", "14165928604775575922"), ("Adult", "18421251603336269150")):
+    for number in range(1, 5):
+        SURFACE_ENTRANCES[f"Zora River {age} Remake Pot {number}"] = {f"ZoraRiver_{age}": anchor}
+# The six rupees are underground in the same Storms grotto. The trail has
+# no basement map, so both ages should point to the surface opening.
+for name in ("DMT Rock Red Rupee", *(f"Death Mountain Remake Rupee {n}" for n in range(1, 6))):
+    SURFACE_ENTRANCES[name] = {
+        "DeathMountainTrail_Child": "6854357539893764747", "DeathMountainTrail_Adult": "16532786447176481332"}
+# These three pickups are below the field. The similarly named Child rupees
+# are in the pond outside and keep their own surface positions.
+for number in range(1, 4):
+    SURFACE_ENTRANCES[f"Lake Hylia Remake Rupee {number}"] = {
+        "HyruleField_Child": "7887082139448367154", "HyruleField_Adult": "15815128506208790747"}
+# Both pairs sit below the southeast edge of the ranch, past the entrance.
+for name in ("LLR Front Pot 4", *(f"LLR Rain Shed Pot {n}" for n in range(1, 4))):
+    SURFACE_ENTRANCES[name] = {"HyruleField_Child": "10956081412177794257"}
+# These five age-specific pickups are on the bottom of the pool in the
+# Storms grotto west of the market. LLR Child Crate is on the surface.
+for age, count, anchor in (("Child", 3, "4214786986057507022"), ("Adult", 2, "5725189644076114201")):
+    for number in range(1, count + 1):
+        SURFACE_ENTRANCES[f"Lon Lon Ranch {age} Remake Crate {number}"] = {f"HyruleField_{age}": anchor}
 CAPTURE = "Game/MapCaptureInfo/MapCaptureInfo.game__MapCaptureInfo.bgyml"
 MENU = "Game/MapMenuInfo/MapMenuInfo.game__ui__MapMenuInfo.bgyml"
 PARAM = "Banc/BancBasedResource/MapParam.byml.zs"
@@ -307,9 +352,16 @@ def extract(game, cache, *, native_art=True, refresh=False):
         sources.setdefault(name, {})
     targets = json.loads(TARGETS.read_text(encoding="utf-8"))["targets"]
     target_names = defaultdict(list)
+    slingshot_grass = defaultdict(list)
     for target in targets:
         if target.get("ootr"):
             target_names[target["ootr"]].append(target)
+        elif (target.get("scene") == "InsideTheDekuTree" and target.get("room") == 2
+              and target.get("kind") == "grass" and target.get("name")):
+            # The pit lies below the floor threshold, but only the slingshot
+            # room's map shows it. Native names can constrain an exact actor
+            # here without becoming fallback aliases for unrelated checks.
+            slingshot_grass[target["name"]].append(target)
     by_file_hash, by_scene_hash, by_file_actor, by_actor = {}, defaultdict(list), defaultdict(list), defaultdict(list)
     every = defaultdict(list)
     for path in bancs:
@@ -353,7 +405,7 @@ def extract(game, cache, *, native_art=True, refresh=False):
 
     def pin(spot, room=None, provenance="variant"):
         map_id, pos = spot["map"], spot["pos"]
-        if map_id.startswith("HyruleField_"):
+        if map_id.startswith("HyruleField_") and (map_id, spot["actor"]) not in FIELD_SURFACE_GRASS:
             suffix = map_id.removeprefix("HyruleField")
             for sub in ("LonLonRanch", "LakeHylia"):
                 candidate = sub + suffix
@@ -394,7 +446,8 @@ def extract(game, cache, *, native_art=True, refresh=False):
         for variant in source.get("variants", []):
             spot = by_file_hash.get((variant["file"], str(variant["actor"])))
             if spot:
-                resolved.append((spot, _variant_room(variant, target_names.get(name, [])), "variant"))
+                room_targets = target_names.get(name) or slingshot_grass.get(name, ())
+                resolved.append((spot, _variant_room(variant, room_targets), "variant"))
         # Source metadata is authoritative. Old target aliases only supplement
         # flow rewards that have no physical placement variant.
         if not resolved:
@@ -429,11 +482,14 @@ def extract(game, cache, *, native_art=True, refresh=False):
                 resolved.extend((spot, None, "flow_actor") for spot in by_actor.get(actor, []))
         pins, seen = [], set()
         for spot, room, provenance in resolved:
+            anchor = SURFACE_ENTRANCES.get(name, {}).get(spot["map"])
+            anchor_file = spot["file"].replace("_Dynamic.bcett", "_Static.bcett")
             if name == "HF Deku Scrub Grotto" and spot["gyaml"] == "Enemy_Scrub_Business":
                 anchor = FIELD_SCRUB_ENTRANCES.get((spot["map"], spot["actor"]))
-                entrance = by_file_hash.get((spot["file"], anchor))
-                if entrance and entrance.get("name") == "HidingHole_FieldEntranceGo":
-                    spot, room, provenance = entrance, None, "grotto_entrance"
+                anchor_file = spot["file"]
+            entrance = by_file_hash.get((anchor_file, anchor)) if anchor else None
+            if entrance and entrance.get("name") == "HidingHole_FieldEntranceGo":
+                spot, room, provenance = entrance, None, "grotto_entrance"
             p = pin(spot, room, provenance)
             key = p["map"], tuple(p["pos"])
             if key not in seen:

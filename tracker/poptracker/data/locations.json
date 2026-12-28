@@ -2787,10 +2787,12 @@
         ],
         "sections": [
           {
-            "ref": "Arbre Mojo/Boss et récompenses/Deku Tree Queen Gohma Heart"
+            "ref": "Arbre Mojo/Boss et récompenses/Deku Tree Queen Gohma Heart",
+            "name": "Queen Gohma · cœur dans la salle"
           },
           {
-            "ref": "Arbre Mojo/Boss et récompenses/Queen Gohma"
+            "ref": "Arbre Mojo/Boss et récompenses/Queen Gohma",
+            "name": "Queen Gohma · portail bleu"
           },
           {
             "ref": "Arbre Mojo/Coffres/Deku Tree Basement Chest"
@@ -2905,10 +2907,12 @@
         ],
         "sections": [
           {
-            "ref": "Arbre Mojo/Boss et récompenses/Deku Tree Queen Gohma Heart"
+            "ref": "Arbre Mojo/Boss et récompenses/Deku Tree Queen Gohma Heart",
+            "name": "Queen Gohma · cœur dans la salle"
           },
           {
-            "ref": "Arbre Mojo/Boss et récompenses/Queen Gohma"
+            "ref": "Arbre Mojo/Boss et récompenses/Queen Gohma",
+            "name": "Queen Gohma · portail bleu"
           }
         ]
       },
@@ -3551,10 +3555,12 @@
         ],
         "sections": [
           {
-            "ref": "Temple de la Forêt/Boss et récompenses/Forest Temple Phantom Ganon Heart"
+            "ref": "Temple de la Forêt/Boss et récompenses/Forest Temple Phantom Ganon Heart",
+            "name": "Phantom Ganon · cœur dans la salle"
           },
           {
-            "ref": "Temple de la Forêt/Boss et récompenses/Phantom Ganon"
+            "ref": "Temple de la Forêt/Boss et récompenses/Phantom Ganon",
+            "name": "Phantom Ganon · portail bleu"
           },
           {
             "ref": "Temple de la Forêt/Coffres/Forest Temple Basement Chest"
@@ -3687,10 +3693,12 @@
         ],
         "sections": [
           {
-            "ref": "Temple de la Forêt/Boss et récompenses/Forest Temple Phantom Ganon Heart"
+            "ref": "Temple de la Forêt/Boss et récompenses/Forest Temple Phantom Ganon Heart",
+            "name": "Phantom Ganon · cœur dans la salle"
           },
           {
-            "ref": "Temple de la Forêt/Boss et récompenses/Phantom Ganon"
+            "ref": "Temple de la Forêt/Boss et récompenses/Phantom Ganon",
+            "name": "Phantom Ganon · portail bleu"
           }
         ]
       },
@@ -4603,13 +4611,15 @@
             "ref": "Plaine d’Hyrule/Contenants et décor/HF Adult Grass 1"
           },
           {
-            "ref": "Plaine d’Hyrule/Contenants et décor/HF Adult Grass 10"
+            "ref": "Plaine d’Hyrule/Contenants et décor/HF Adult Grass 10",
+            "name": "Herbe 10 · au nord-est de la grotte"
           },
           {
             "ref": "Plaine d’Hyrule/Contenants et décor/HF Adult Grass 11"
           },
           {
-            "ref": "Plaine d’Hyrule/Contenants et décor/HF Adult Grass 12"
+            "ref": "Plaine d’Hyrule/Contenants et décor/HF Adult Grass 12",
+            "name": "Herbe 12 · sur la rive sud"
           },
           {
             "ref": "Plaine d’Hyrule/Contenants et décor/HF Adult Grass 13"
@@ -4687,13 +4697,15 @@
             "ref": "Plaine d’Hyrule/Contenants et décor/HF Child Grass 18"
           },
           {
-            "ref": "Plaine d’Hyrule/Contenants et décor/HF Child Grass 19"
+            "ref": "Plaine d’Hyrule/Contenants et décor/HF Child Grass 19",
+            "name": "Herbe 19 · à l’est du tronc, côté nord"
           },
           {
             "ref": "Plaine d’Hyrule/Contenants et décor/HF Child Grass 2"
           },
           {
-            "ref": "Plaine d’Hyrule/Contenants et décor/HF Child Grass 20"
+            "ref": "Plaine d’Hyrule/Contenants et décor/HF Child Grass 20",
+            "name": "Herbe 20 · à l’est du tronc, côté sud"
           },
           {
             "ref": "Plaine d’Hyrule/Contenants et décor/HF Child Grass 3"
@@ -4754,6 +4766,38 @@
           },
           {
             "ref": "Plaine d’Hyrule/Skulltulas/HF GS Near Kak Grotto"
+          },
+          {
+            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Adult Remake Crate 1",
+            "name": "Bassin · caisse 1 au centre (adulte)"
+          },
+          {
+            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Adult Remake Crate 2",
+            "name": "Bassin · caisse 2 côté entrée (adulte)"
+          },
+          {
+            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Child Remake Crate 1",
+            "name": "Bassin · caisse 1 au centre (enfant)"
+          },
+          {
+            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Child Remake Crate 2",
+            "name": "Bassin · caisse 2 au fond à droite (enfant)"
+          },
+          {
+            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Child Remake Crate 3",
+            "name": "Bassin · caisse 3 côté entrée (enfant)"
+          },
+          {
+            "ref": "Lac Hylia/Objets au sol/Lake Hylia Remake Rupee 1",
+            "name": "Plaine · bassin de droite · rubis 1 (ouest)"
+          },
+          {
+            "ref": "Lac Hylia/Objets au sol/Lake Hylia Remake Rupee 2",
+            "name": "Plaine · bassin de droite · rubis 2 (sud-est)"
+          },
+          {
+            "ref": "Lac Hylia/Objets au sol/Lake Hylia Remake Rupee 3",
+            "name": "Plaine · bassin de droite · rubis 3 (nord-est)"
           }
         ]
       },
@@ -4763,7 +4807,7 @@
           {
             "map": "field",
             "x": 55,
-            "y": 931,
+            "y": 925,
             "size": 18
           }
         ],
@@ -4779,7 +4823,40 @@
           {
             "map": "field",
             "x": 340,
-            "y": 931,
+            "y": 925,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Adult Remake Crate 1",
+            "name": "Bassin · caisse 1 au centre (adulte)"
+          },
+          {
+            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Adult Remake Crate 2",
+            "name": "Bassin · caisse 2 côté entrée (adulte)"
+          },
+          {
+            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Child Remake Crate 1",
+            "name": "Bassin · caisse 1 au centre (enfant)"
+          },
+          {
+            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Child Remake Crate 2",
+            "name": "Bassin · caisse 2 au fond à droite (enfant)"
+          },
+          {
+            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Child Remake Crate 3",
+            "name": "Bassin · caisse 3 côté entrée (enfant)"
+          }
+        ]
+      },
+      {
+        "name": "À situer field 3",
+        "map_locations": [
+          {
+            "map": "field",
+            "x": 625,
+            "y": 925,
             "size": 18
           }
         ],
@@ -4790,12 +4867,12 @@
         ]
       },
       {
-        "name": "À situer field 3",
+        "name": "À situer field 4",
         "map_locations": [
           {
             "map": "field",
-            "x": 625,
-            "y": 931,
+            "x": 910,
+            "y": 925,
             "size": 18
           }
         ],
@@ -4824,12 +4901,12 @@
         ]
       },
       {
-        "name": "À situer field 4",
+        "name": "À situer field 5",
         "map_locations": [
           {
             "map": "field",
-            "x": 910,
-            "y": 931,
+            "x": 55,
+            "y": 959,
             "size": 18
           }
         ],
@@ -4838,13 +4915,15 @@
             "ref": "Plaine d’Hyrule/Contenants et décor/HF Adult Grass 1"
           },
           {
-            "ref": "Plaine d’Hyrule/Contenants et décor/HF Adult Grass 10"
+            "ref": "Plaine d’Hyrule/Contenants et décor/HF Adult Grass 10",
+            "name": "Herbe 10 · au nord-est de la grotte"
           },
           {
             "ref": "Plaine d’Hyrule/Contenants et décor/HF Adult Grass 11"
           },
           {
-            "ref": "Plaine d’Hyrule/Contenants et décor/HF Adult Grass 12"
+            "ref": "Plaine d’Hyrule/Contenants et décor/HF Adult Grass 12",
+            "name": "Herbe 12 · sur la rive sud"
           },
           {
             "ref": "Plaine d’Hyrule/Contenants et décor/HF Adult Grass 13"
@@ -4922,13 +5001,15 @@
             "ref": "Plaine d’Hyrule/Contenants et décor/HF Child Grass 18"
           },
           {
-            "ref": "Plaine d’Hyrule/Contenants et décor/HF Child Grass 19"
+            "ref": "Plaine d’Hyrule/Contenants et décor/HF Child Grass 19",
+            "name": "Herbe 19 · à l’est du tronc, côté nord"
           },
           {
             "ref": "Plaine d’Hyrule/Contenants et décor/HF Child Grass 2"
           },
           {
-            "ref": "Plaine d’Hyrule/Contenants et décor/HF Child Grass 20"
+            "ref": "Plaine d’Hyrule/Contenants et décor/HF Child Grass 20",
+            "name": "Herbe 20 · à l’est du tronc, côté sud"
           },
           {
             "ref": "Plaine d’Hyrule/Contenants et décor/HF Child Grass 3"
@@ -4967,23 +5048,90 @@
             "ref": "Plaine d’Hyrule/Contenants et décor/HF Child Rock 9"
           },
           {
-            "ref": "Plaine d’Hyrule/Contenants et décor/HF Cow Grotto Adult Remake Crate 1"
-          },
-          {
-            "ref": "Plaine d’Hyrule/Contenants et décor/HF Cow Grotto Pot 2"
-          },
-          {
             "ref": "Plaine d’Hyrule/Contenants et décor/Hyrule Field Adult Remake Crate 1"
           }
         ]
       },
       {
-        "name": "À situer field 5",
+        "name": "À situer field 6",
+        "map_locations": [
+          {
+            "map": "field",
+            "x": 340,
+            "y": 959,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Lac Hylia/Objets au sol/Lake Hylia Remake Rupee 1",
+            "name": "Plaine · bassin de droite · rubis 1 (ouest)"
+          },
+          {
+            "ref": "Lac Hylia/Objets au sol/Lake Hylia Remake Rupee 2",
+            "name": "Plaine · bassin de droite · rubis 2 (sud-est)"
+          },
+          {
+            "ref": "Lac Hylia/Objets au sol/Lake Hylia Remake Rupee 3",
+            "name": "Plaine · bassin de droite · rubis 3 (nord-est)"
+          }
+        ]
+      },
+      {
+        "name": "À situer field 7",
+        "map_locations": [
+          {
+            "map": "field",
+            "x": 625,
+            "y": 959,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Plaine d’Hyrule/Contenants et décor/HF Cow Grotto Adult Remake Crate 1"
+          }
+        ]
+      },
+      {
+        "name": "À situer field 8",
         "map_locations": [
           {
             "map": "field",
             "x": 55,
-            "y": 977,
+            "y": 993,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Plaine d’Hyrule/Contenants et décor/HF Cow Grotto Pot 2"
+          }
+        ]
+      },
+      {
+        "name": "À situer field 9",
+        "map_locations": [
+          {
+            "map": "field",
+            "x": 340,
+            "y": 993,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Plaine d’Hyrule/Personnages et quêtes/HF Cow Grotto Cow"
+          }
+        ]
+      },
+      {
+        "name": "À situer field 10",
+        "map_locations": [
+          {
+            "map": "field",
+            "x": 625,
+            "y": 993,
             "size": 18
           }
         ],
@@ -4994,31 +5142,28 @@
         ]
       },
       {
-        "name": "À situer field 6",
+        "name": "À situer field 11",
         "map_locations": [
           {
             "map": "field",
-            "x": 340,
-            "y": 977,
+            "x": 55,
+            "y": 1027,
             "size": 18
           }
         ],
         "sections": [
-          {
-            "ref": "Plaine d’Hyrule/Personnages et quêtes/HF Cow Grotto Cow"
-          },
           {
             "ref": "Plaine d’Hyrule/Personnages et quêtes/HF Ocarina of Time Item"
           }
         ]
       },
       {
-        "name": "À situer field 7",
+        "name": "À situer field 12",
         "map_locations": [
           {
             "map": "field",
-            "x": 910,
-            "y": 977,
+            "x": 625,
+            "y": 1027,
             "size": 18
           }
         ],
@@ -5335,16 +5480,20 @@
             "ref": "Ranch Lon Lon/Contenants et décor/LLR Front Pot 3"
           },
           {
-            "ref": "Ranch Lon Lon/Contenants et décor/LLR Front Pot 4"
+            "ref": "Ranch Lon Lon/Contenants et décor/LLR Front Pot 4",
+            "name": "Grotte Mojo · pot tout à droite"
           },
           {
-            "ref": "Ranch Lon Lon/Contenants et décor/LLR Rain Shed Pot 1"
+            "ref": "Ranch Lon Lon/Contenants et décor/LLR Rain Shed Pot 1",
+            "name": "Grotte Mojo · pot à gauche du marchand central"
           },
           {
-            "ref": "Ranch Lon Lon/Contenants et décor/LLR Rain Shed Pot 2"
+            "ref": "Ranch Lon Lon/Contenants et décor/LLR Rain Shed Pot 2",
+            "name": "Grotte Mojo · pot tout à gauche"
           },
           {
-            "ref": "Ranch Lon Lon/Contenants et décor/LLR Rain Shed Pot 3"
+            "ref": "Ranch Lon Lon/Contenants et décor/LLR Rain Shed Pot 3",
+            "name": "Grotte Mojo · pot à droite du marchand central"
           },
           {
             "ref": "Ranch Lon Lon/Contenants et décor/LLR Talons House Pot 1"
@@ -5354,21 +5503,6 @@
           },
           {
             "ref": "Ranch Lon Lon/Contenants et décor/LLR Talons House Pot 3"
-          },
-          {
-            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Adult Remake Crate 1"
-          },
-          {
-            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Adult Remake Crate 2"
-          },
-          {
-            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Child Remake Crate 1"
-          },
-          {
-            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Child Remake Crate 2"
-          },
-          {
-            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Child Remake Crate 3"
           },
           {
             "ref": "Ranch Lon Lon/Objets au sol/LLR Freestanding PoH"
@@ -5430,40 +5564,10 @@
             "ref": "Ranch Lon Lon/Contenants et décor/LLR Front Pot 3"
           },
           {
-            "ref": "Ranch Lon Lon/Contenants et décor/LLR Front Pot 4"
-          },
-          {
-            "ref": "Ranch Lon Lon/Contenants et décor/LLR Rain Shed Pot 1"
-          },
-          {
-            "ref": "Ranch Lon Lon/Contenants et décor/LLR Rain Shed Pot 2"
-          },
-          {
-            "ref": "Ranch Lon Lon/Contenants et décor/LLR Rain Shed Pot 3"
-          },
-          {
-            "ref": "Ranch Lon Lon/Contenants et décor/LLR Talons House Pot 1"
-          },
-          {
             "ref": "Ranch Lon Lon/Contenants et décor/LLR Talons House Pot 2"
           },
           {
             "ref": "Ranch Lon Lon/Contenants et décor/LLR Talons House Pot 3"
-          },
-          {
-            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Adult Remake Crate 1"
-          },
-          {
-            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Adult Remake Crate 2"
-          },
-          {
-            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Child Remake Crate 1"
-          },
-          {
-            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Child Remake Crate 2"
-          },
-          {
-            "ref": "Ranch Lon Lon/Contenants et décor/Lon Lon Ranch Child Remake Crate 3"
           }
         ]
       },
@@ -5479,12 +5583,41 @@
         ],
         "sections": [
           {
-            "ref": "Ranch Lon Lon/Objets au sol/LLR Freestanding PoH"
+            "ref": "Ranch Lon Lon/Contenants et décor/LLR Rain Shed Pot 2",
+            "name": "Grotte Mojo · pot tout à gauche"
+          },
+          {
+            "ref": "Ranch Lon Lon/Contenants et décor/LLR Rain Shed Pot 1",
+            "name": "Grotte Mojo · pot à gauche du marchand central"
+          },
+          {
+            "ref": "Ranch Lon Lon/Contenants et décor/LLR Rain Shed Pot 3",
+            "name": "Grotte Mojo · pot à droite du marchand central"
+          },
+          {
+            "ref": "Ranch Lon Lon/Contenants et décor/LLR Front Pot 4",
+            "name": "Grotte Mojo · pot tout à droite"
           }
         ]
       },
       {
         "name": "À situer ranch 4",
+        "map_locations": [
+          {
+            "map": "ranch",
+            "x": 910,
+            "y": 931,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Ranch Lon Lon/Objets au sol/LLR Freestanding PoH"
+          }
+        ]
+      },
+      {
+        "name": "À situer ranch 5",
         "map_locations": [
           {
             "map": "ranch",
@@ -5506,7 +5639,7 @@
         ]
       },
       {
-        "name": "À situer ranch 5",
+        "name": "À situer ranch 6",
         "map_locations": [
           {
             "map": "ranch",
@@ -5527,6 +5660,22 @@
           },
           {
             "ref": "Ranch Lon Lon/Skulltulas/LLR GS Tree"
+          }
+        ]
+      },
+      {
+        "name": "Hors plan ranch · Voir plaine · pot",
+        "map_locations": [
+          {
+            "map": "ranch",
+            "x": 910,
+            "y": 977,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Ranch Lon Lon/Contenants et décor/LLR Talons House Pot 1"
           }
         ]
       }
@@ -7012,7 +7161,7 @@
           {
             "map": "market",
             "x": 55,
-            "y": 931,
+            "y": 925,
             "size": 18
           }
         ],
@@ -7103,7 +7252,23 @@
           {
             "map": "market",
             "x": 340,
-            "y": 931,
+            "y": 925,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Place du Marché/Contenants et décor/Market Dog Lady House Crate"
+          }
+        ]
+      },
+      {
+        "name": "À situer market 3",
+        "map_locations": [
+          {
+            "map": "market",
+            "x": 910,
+            "y": 925,
             "size": 18
           }
         ],
@@ -7144,19 +7309,16 @@
         ]
       },
       {
-        "name": "À situer market 3",
+        "name": "À situer market 4",
         "map_locations": [
           {
             "map": "market",
-            "x": 625,
-            "y": 931,
+            "x": 55,
+            "y": 959,
             "size": 18
           }
         ],
         "sections": [
-          {
-            "ref": "Place du Marché/Contenants et décor/Market Dog Lady House Crate"
-          },
           {
             "ref": "Place du Marché/Contenants et décor/Market Guard House Adult Pot 8"
           },
@@ -7331,12 +7493,12 @@
         ]
       },
       {
-        "name": "À situer market 4",
+        "name": "À situer market 5",
         "map_locations": [
           {
             "map": "market",
-            "x": 910,
-            "y": 931,
+            "x": 340,
+            "y": 959,
             "size": 18
           }
         ],
@@ -7359,12 +7521,12 @@
         ]
       },
       {
-        "name": "À situer market 5",
+        "name": "À situer market 6",
         "map_locations": [
           {
             "map": "market",
-            "x": 55,
-            "y": 977,
+            "x": 625,
+            "y": 959,
             "size": 18
           }
         ],
@@ -7375,12 +7537,12 @@
         ]
       },
       {
-        "name": "À situer market 6",
+        "name": "À situer market 7",
         "map_locations": [
           {
             "map": "market",
-            "x": 625,
-            "y": 977,
+            "x": 55,
+            "y": 993,
             "size": 18
           }
         ],
@@ -9279,9 +9441,6 @@
         ],
         "sections": [
           {
-            "ref": "Cocorico/Objets au sol/Kak Impas House Freestanding PoH"
-          },
-          {
             "ref": "Cocorico/Objets au sol/Kak Windmill Freestanding PoH"
           }
         ]
@@ -9291,8 +9450,24 @@
         "map_locations": [
           {
             "map": "kakariko",
-            "x": 625,
+            "x": 910,
             "y": 959,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Cocorico/Objets au sol/Kak Impas House Freestanding PoH"
+          }
+        ]
+      },
+      {
+        "name": "À situer kakariko 8",
+        "map_locations": [
+          {
+            "map": "kakariko",
+            "x": 55,
+            "y": 993,
             "size": 18
           }
         ],
@@ -9333,11 +9508,11 @@
         ]
       },
       {
-        "name": "À situer kakariko 8",
+        "name": "À situer kakariko 9",
         "map_locations": [
           {
             "map": "kakariko",
-            "x": 55,
+            "x": 625,
             "y": 993,
             "size": 18
           }
@@ -9678,7 +9853,7 @@
           {
             "map": "graveyard",
             "x": 55,
-            "y": 931,
+            "y": 925,
             "size": 18
           }
         ],
@@ -9694,17 +9869,11 @@
           {
             "map": "graveyard",
             "x": 340,
-            "y": 931,
+            "y": 925,
             "size": 18
           }
         ],
         "sections": [
-          {
-            "ref": "Cimetière/Coffres/Graveyard Heart Piece Grave Chest"
-          },
-          {
-            "ref": "Cimetière/Coffres/Graveyard Shield Grave Chest"
-          },
           {
             "ref": "Cimetière/Coffres/Graveyard Dampe Race Freestanding PoH"
           },
@@ -9725,7 +9894,23 @@
           {
             "map": "graveyard",
             "x": 625,
-            "y": 931,
+            "y": 925,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Cimetière/Objets au sol/Graveyard Freestanding PoH"
+          }
+        ]
+      },
+      {
+        "name": "À situer graveyard 4",
+        "map_locations": [
+          {
+            "map": "graveyard",
+            "x": 910,
+            "y": 925,
             "size": 18
           }
         ],
@@ -9736,12 +9921,12 @@
         ]
       },
       {
-        "name": "À situer graveyard 4",
+        "name": "À situer graveyard 5",
         "map_locations": [
           {
             "map": "graveyard",
-            "x": 910,
-            "y": 931,
+            "x": 55,
+            "y": 959,
             "size": 18
           }
         ],
@@ -9769,19 +9954,16 @@
           },
           {
             "ref": "Cimetière/Objets au sol/Graveyard Dampe Race Rupee 8"
-          },
-          {
-            "ref": "Cimetière/Objets au sol/Graveyard Freestanding PoH"
           }
         ]
       },
       {
-        "name": "À situer graveyard 5",
+        "name": "À situer graveyard 6",
         "map_locations": [
           {
             "map": "graveyard",
-            "x": 55,
-            "y": 977,
+            "x": 340,
+            "y": 959,
             "size": 18
           }
         ],
@@ -9791,6 +9973,38 @@
           },
           {
             "ref": "Cimetière/Skulltulas/Graveyard GS Wall"
+          }
+        ]
+      },
+      {
+        "name": "À situer graveyard 7",
+        "map_locations": [
+          {
+            "map": "graveyard",
+            "x": 625,
+            "y": 959,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Cimetière/Coffres/Graveyard Shield Grave Chest"
+          }
+        ]
+      },
+      {
+        "name": "À situer graveyard 8",
+        "map_locations": [
+          {
+            "map": "graveyard",
+            "x": 55,
+            "y": 993,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Cimetière/Coffres/Graveyard Heart Piece Grave Chest"
           }
         ]
       }
@@ -10337,9 +10551,6 @@
         ],
         "sections": [
           {
-            "ref": "Mont Péril/Objets au sol/DMT Freestanding PoH"
-          },
-          {
             "ref": "Mont Péril/Objets au sol/DMT Rock Red Rupee"
           },
           {
@@ -10371,6 +10582,22 @@
         ],
         "sections": [
           {
+            "ref": "Mont Péril/Objets au sol/DMT Freestanding PoH"
+          }
+        ]
+      },
+      {
+        "name": "À situer trail 5",
+        "map_locations": [
+          {
+            "map": "trail",
+            "x": 340,
+            "y": 977,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
             "ref": "Mont Péril/Personnages et quêtes/DMT Trade Broken Sword"
           },
           {
@@ -10388,11 +10615,11 @@
         ]
       },
       {
-        "name": "À situer trail 5",
+        "name": "À situer trail 6",
         "map_locations": [
           {
             "map": "trail",
-            "x": 625,
+            "x": 910,
             "y": 977,
             "size": 18
           }
@@ -10809,31 +11036,40 @@
             "ref": "Village Goron/Contenants et décor/GC Boulder Maze Crate"
           },
           {
-            "ref": "Village Goron/Contenants et décor/GC Darunia Pot 1"
+            "ref": "Village Goron/Contenants et décor/GC Darunia Pot 1",
+            "name": "Darunia · pot à gauche"
           },
           {
-            "ref": "Village Goron/Contenants et décor/GC Darunia Pot 2"
+            "ref": "Village Goron/Contenants et décor/GC Darunia Pot 2",
+            "name": "Escalier sud · pot 1 près du lit"
           },
           {
-            "ref": "Village Goron/Contenants et décor/GC Darunia Pot 3"
+            "ref": "Village Goron/Contenants et décor/GC Darunia Pot 3",
+            "name": "Escalier sud · pot 2 près du lit (enfant)"
           },
           {
-            "ref": "Village Goron/Contenants et décor/GC Lower Staircase Pot 1"
+            "ref": "Village Goron/Contenants et décor/GC Lower Staircase Pot 1",
+            "name": "Escalier ouest · pot côté centre"
           },
           {
-            "ref": "Village Goron/Contenants et décor/GC Lower Staircase Pot 2"
+            "ref": "Village Goron/Contenants et décor/GC Lower Staircase Pot 2",
+            "name": "Escalier sud · pot 2 près du lit (adulte)"
           },
           {
-            "ref": "Village Goron/Contenants et décor/GC Medigoron Pot"
+            "ref": "Village Goron/Contenants et décor/GC Medigoron Pot",
+            "name": "Escalier ouest · pot côté mur"
           },
           {
-            "ref": "Village Goron/Contenants et décor/GC Upper Staircase Pot 1"
+            "ref": "Village Goron/Contenants et décor/GC Upper Staircase Pot 1",
+            "name": "Darunia · pot à droite côté porte"
           },
           {
-            "ref": "Village Goron/Contenants et décor/GC Upper Staircase Pot 2"
+            "ref": "Village Goron/Contenants et décor/GC Upper Staircase Pot 2",
+            "name": "Darunia · pot à droite au fond"
           },
           {
-            "ref": "Village Goron/Contenants et décor/GC Upper Staircase Pot 3"
+            "ref": "Village Goron/Contenants et décor/GC Upper Staircase Pot 3",
+            "name": "Médigoron · pot derrière les murs fissurés"
           },
           {
             "ref": "Village Goron/Mini-jeux/GC Rolling Goron as Child"
@@ -10858,7 +11094,7 @@
           {
             "map": "goron",
             "x": 55,
-            "y": 931,
+            "y": 925,
             "size": 18
           }
         ],
@@ -10898,14 +11134,43 @@
           {
             "map": "goron",
             "x": 340,
-            "y": 931,
+            "y": 925,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Village Goron/Contenants et décor/GC Boulder Maze Crate"
+          }
+        ]
+      },
+      {
+        "name": "À situer goron 3",
+        "map_locations": [
+          {
+            "map": "goron",
+            "x": 910,
+            "y": 925,
             "size": 18
           }
         ],
         "sections": [
           {
             "ref": "Village Goron/Coffres/GC Maze Center Chest"
-          },
+          }
+        ]
+      },
+      {
+        "name": "À situer goron 4",
+        "map_locations": [
+          {
+            "map": "goron",
+            "x": 55,
+            "y": 959,
+            "size": 18
+          }
+        ],
+        "sections": [
           {
             "ref": "Village Goron/Coffres/GC Maze Left Chest"
           },
@@ -10918,55 +11183,12 @@
         ]
       },
       {
-        "name": "À situer goron 3",
+        "name": "À situer goron 5",
         "map_locations": [
           {
             "map": "goron",
-            "x": 625,
-            "y": 931,
-            "size": 18
-          }
-        ],
-        "sections": [
-          {
-            "ref": "Village Goron/Contenants et décor/GC Boulder Maze Crate"
-          },
-          {
-            "ref": "Village Goron/Contenants et décor/GC Darunia Pot 1"
-          },
-          {
-            "ref": "Village Goron/Contenants et décor/GC Darunia Pot 2"
-          },
-          {
-            "ref": "Village Goron/Contenants et décor/GC Darunia Pot 3"
-          },
-          {
-            "ref": "Village Goron/Contenants et décor/GC Lower Staircase Pot 1"
-          },
-          {
-            "ref": "Village Goron/Contenants et décor/GC Lower Staircase Pot 2"
-          },
-          {
-            "ref": "Village Goron/Contenants et décor/GC Medigoron Pot"
-          },
-          {
-            "ref": "Village Goron/Contenants et décor/GC Upper Staircase Pot 1"
-          },
-          {
-            "ref": "Village Goron/Contenants et décor/GC Upper Staircase Pot 2"
-          },
-          {
-            "ref": "Village Goron/Contenants et décor/GC Upper Staircase Pot 3"
-          }
-        ]
-      },
-      {
-        "name": "À situer goron 4",
-        "map_locations": [
-          {
-            "map": "goron",
-            "x": 910,
-            "y": 931,
+            "x": 340,
+            "y": 959,
             "size": 18
           }
         ],
@@ -10977,12 +11199,12 @@
         ]
       },
       {
-        "name": "À situer goron 5",
+        "name": "À situer goron 6",
         "map_locations": [
           {
             "map": "goron",
-            "x": 55,
-            "y": 977,
+            "x": 625,
+            "y": 959,
             "size": 18
           }
         ],
@@ -10996,12 +11218,87 @@
         ]
       },
       {
-        "name": "À situer goron 6",
+        "name": "À situer goron 7",
+        "map_locations": [
+          {
+            "map": "goron",
+            "x": 55,
+            "y": 993,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Village Goron/Contenants et décor/GC Upper Staircase Pot 3",
+            "name": "Médigoron · pot derrière les murs fissurés"
+          }
+        ]
+      },
+      {
+        "name": "À situer goron 8",
+        "map_locations": [
+          {
+            "map": "goron",
+            "x": 340,
+            "y": 993,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Village Goron/Contenants et décor/GC Darunia Pot 1",
+            "name": "Darunia · pot à gauche"
+          },
+          {
+            "ref": "Village Goron/Contenants et décor/GC Upper Staircase Pot 1",
+            "name": "Darunia · pot à droite côté porte"
+          },
+          {
+            "ref": "Village Goron/Contenants et décor/GC Upper Staircase Pot 2",
+            "name": "Darunia · pot à droite au fond"
+          }
+        ]
+      },
+      {
+        "name": "À situer goron 9",
         "map_locations": [
           {
             "map": "goron",
             "x": 625,
-            "y": 977,
+            "y": 993,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Village Goron/Contenants et décor/GC Darunia Pot 2",
+            "name": "Escalier sud · pot 1 près du lit"
+          },
+          {
+            "ref": "Village Goron/Contenants et décor/GC Darunia Pot 3",
+            "name": "Escalier sud · pot 2 près du lit (enfant)"
+          },
+          {
+            "ref": "Village Goron/Contenants et décor/GC Lower Staircase Pot 1",
+            "name": "Escalier ouest · pot côté centre"
+          },
+          {
+            "ref": "Village Goron/Contenants et décor/GC Lower Staircase Pot 2",
+            "name": "Escalier sud · pot 2 près du lit (adulte)"
+          },
+          {
+            "ref": "Village Goron/Contenants et décor/GC Medigoron Pot",
+            "name": "Escalier ouest · pot côté mur"
+          }
+        ]
+      },
+      {
+        "name": "À situer goron 10",
+        "map_locations": [
+          {
+            "map": "goron",
+            "x": 910,
+            "y": 993,
             "size": 18
           }
         ],
@@ -11829,7 +12126,7 @@
           {
             "map": "crater",
             "x": 55,
-            "y": 931,
+            "y": 925,
             "size": 18
           }
         ],
@@ -11845,7 +12142,23 @@
           {
             "map": "crater",
             "x": 340,
-            "y": 931,
+            "y": 925,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Cratère du Péril/Contenants et décor/DMC Upper Local Child Remake Crate 2"
+          }
+        ]
+      },
+      {
+        "name": "À situer crater 3",
+        "map_locations": [
+          {
+            "map": "crater",
+            "x": 910,
+            "y": 925,
             "size": 18
           }
         ],
@@ -11856,12 +12169,12 @@
         ]
       },
       {
-        "name": "À situer crater 3",
+        "name": "À situer crater 4",
         "map_locations": [
           {
             "map": "crater",
-            "x": 625,
-            "y": 931,
+            "x": 55,
+            "y": 959,
             "size": 18
           }
         ],
@@ -11875,12 +12188,12 @@
         ]
       },
       {
-        "name": "À situer crater 4",
+        "name": "À situer crater 5",
         "map_locations": [
           {
             "map": "crater",
-            "x": 910,
-            "y": 931,
+            "x": 340,
+            "y": 959,
             "size": 18
           }
         ],
@@ -11986,19 +12299,16 @@
           },
           {
             "ref": "Cratère du Péril/Contenants et décor/DMC Upper Local Child Remake Crate 1"
-          },
-          {
-            "ref": "Cratère du Péril/Contenants et décor/DMC Upper Local Child Remake Crate 2"
           }
         ]
       },
       {
-        "name": "À situer crater 5",
+        "name": "À situer crater 6",
         "map_locations": [
           {
             "map": "crater",
-            "x": 55,
-            "y": 977,
+            "x": 625,
+            "y": 959,
             "size": 18
           }
         ],
@@ -12042,12 +12352,12 @@
         ]
       },
       {
-        "name": "À situer crater 6",
+        "name": "À situer crater 7",
         "map_locations": [
           {
             "map": "crater",
-            "x": 340,
-            "y": 977,
+            "x": 55,
+            "y": 993,
             "size": 18
           }
         ],
@@ -12058,12 +12368,12 @@
         ]
       },
       {
-        "name": "À situer crater 7",
+        "name": "À situer crater 8",
         "map_locations": [
           {
             "map": "crater",
-            "x": 910,
-            "y": 977,
+            "x": 625,
+            "y": 993,
             "size": 18
           }
         ],
@@ -12641,10 +12951,12 @@
         ],
         "sections": [
           {
-            "ref": "Caverne Dodongo/Boss et récompenses/Dodongos Cavern King Dodongo Heart"
+            "ref": "Caverne Dodongo/Boss et récompenses/Dodongos Cavern King Dodongo Heart",
+            "name": "King Dodongo · cœur dans la salle"
           },
           {
-            "ref": "Caverne Dodongo/Boss et récompenses/King Dodongo"
+            "ref": "Caverne Dodongo/Boss et récompenses/King Dodongo",
+            "name": "King Dodongo · portail bleu"
           },
           {
             "ref": "Caverne Dodongo/Coffres/Dodongos Cavern Bomb Flower Platform Chest"
@@ -12798,10 +13110,12 @@
         ],
         "sections": [
           {
-            "ref": "Caverne Dodongo/Boss et récompenses/Dodongos Cavern King Dodongo Heart"
+            "ref": "Caverne Dodongo/Boss et récompenses/Dodongos Cavern King Dodongo Heart",
+            "name": "King Dodongo · cœur dans la salle"
           },
           {
-            "ref": "Caverne Dodongo/Boss et récompenses/King Dodongo"
+            "ref": "Caverne Dodongo/Boss et récompenses/King Dodongo",
+            "name": "King Dodongo · portail bleu"
           }
         ]
       },
@@ -13442,10 +13756,12 @@
         ],
         "sections": [
           {
-            "ref": "Temple du Feu/Boss et récompenses/Fire Temple Volvagia Heart"
+            "ref": "Temple du Feu/Boss et récompenses/Fire Temple Volvagia Heart",
+            "name": "Volvagia · cœur dans la salle"
           },
           {
-            "ref": "Temple du Feu/Boss et récompenses/Volvagia"
+            "ref": "Temple du Feu/Boss et récompenses/Volvagia",
+            "name": "Volvagia · portail bleu"
           },
           {
             "ref": "Temple du Feu/Coffres/Fire Temple Big Lava Room Blocked Door Chest"
@@ -13569,10 +13885,12 @@
         ],
         "sections": [
           {
-            "ref": "Temple du Feu/Boss et récompenses/Fire Temple Volvagia Heart"
+            "ref": "Temple du Feu/Boss et récompenses/Fire Temple Volvagia Heart",
+            "name": "Volvagia · cœur dans la salle"
           },
           {
-            "ref": "Temple du Feu/Boss et récompenses/Volvagia"
+            "ref": "Temple du Feu/Boss et récompenses/Volvagia",
+            "name": "Volvagia · portail bleu"
           }
         ]
       },
@@ -15326,10 +15644,12 @@
         ],
         "sections": [
           {
-            "ref": "Temple de l’Ombre/Boss et récompenses/Bongo Bongo"
+            "ref": "Temple de l’Ombre/Boss et récompenses/Bongo Bongo",
+            "name": "Bongo Bongo · portail bleu"
           },
           {
-            "ref": "Temple de l’Ombre/Boss et récompenses/Shadow Temple Bongo Bongo Heart"
+            "ref": "Temple de l’Ombre/Boss et récompenses/Shadow Temple Bongo Bongo Heart",
+            "name": "Bongo Bongo · cœur dans la salle"
           },
           {
             "ref": "Temple de l’Ombre/Coffres/Shadow Temple After Wind Enemy Chest"
@@ -15498,10 +15818,12 @@
         ],
         "sections": [
           {
-            "ref": "Temple de l’Ombre/Boss et récompenses/Bongo Bongo"
+            "ref": "Temple de l’Ombre/Boss et récompenses/Bongo Bongo",
+            "name": "Bongo Bongo · portail bleu"
           },
           {
-            "ref": "Temple de l’Ombre/Boss et récompenses/Shadow Temple Bongo Bongo Heart"
+            "ref": "Temple de l’Ombre/Boss et récompenses/Shadow Temple Bongo Bongo Heart",
+            "name": "Bongo Bongo · cœur dans la salle"
           }
         ]
       },
@@ -16627,22 +16949,6 @@
         ],
         "sections": [
           {
-            "ref": "Rivière Zora/Coffres/ZR Open Grotto Chest"
-          }
-        ]
-      },
-      {
-        "name": "À situer river 3",
-        "map_locations": [
-          {
-            "map": "river",
-            "x": 625,
-            "y": 931,
-            "size": 18
-          }
-        ],
-        "sections": [
-          {
             "ref": "Rivière Zora/Contenants et décor/ZR Adult Grass 1"
           },
           {
@@ -16695,7 +17001,20 @@
           },
           {
             "ref": "Rivière Zora/Contenants et décor/ZR Child Rock 8"
-          },
+          }
+        ]
+      },
+      {
+        "name": "À situer river 3",
+        "map_locations": [
+          {
+            "map": "river",
+            "x": 625,
+            "y": 931,
+            "size": 18
+          }
+        ],
+        "sections": [
           {
             "ref": "Rivière Zora/Contenants et décor/Zora River Adult Remake Pot 1"
           },
@@ -16727,8 +17046,24 @@
         "map_locations": [
           {
             "map": "river",
-            "x": 910,
-            "y": 931,
+            "x": 55,
+            "y": 977,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Rivière Zora/Coffres/ZR Open Grotto Chest"
+          }
+        ]
+      },
+      {
+        "name": "À situer river 5",
+        "map_locations": [
+          {
+            "map": "river",
+            "x": 340,
+            "y": 977,
             "size": 18
           }
         ],
@@ -16757,11 +17092,11 @@
         ]
       },
       {
-        "name": "À situer river 5",
+        "name": "À situer river 6",
         "map_locations": [
           {
             "map": "river",
-            "x": 55,
+            "x": 625,
             "y": 977,
             "size": 18
           }
@@ -16836,11 +17171,11 @@
         ]
       },
       {
-        "name": "À situer river 6",
+        "name": "À situer river 7",
         "map_locations": [
           {
             "map": "river",
-            "x": 340,
+            "x": 910,
             "y": 977,
             "size": 18
           }
@@ -18381,15 +18716,6 @@
             "ref": "Lac Hylia/Objets au sol/Lake Hylia Child Remake Rupee 8"
           },
           {
-            "ref": "Lac Hylia/Objets au sol/Lake Hylia Remake Rupee 1"
-          },
-          {
-            "ref": "Lac Hylia/Objets au sol/Lake Hylia Remake Rupee 2"
-          },
-          {
-            "ref": "Lac Hylia/Objets au sol/Lake Hylia Remake Rupee 3"
-          },
-          {
             "ref": "Lac Hylia/Objets au sol/LH Underwater Item"
           },
           {
@@ -18418,16 +18744,13 @@
           {
             "map": "lake",
             "x": 55,
-            "y": 931,
+            "y": 925,
             "size": 18
           }
         ],
         "sections": [
           {
             "ref": "Lac Hylia/Contenants et décor/LH Lab Adult Remake Crate 1"
-          },
-          {
-            "ref": "Lac Hylia/Contenants et décor/Lake Hylia Child Remake Crate 1"
           }
         ]
       },
@@ -18436,8 +18759,24 @@
         "map_locations": [
           {
             "map": "lake",
-            "x": 340,
-            "y": 931,
+            "x": 625,
+            "y": 925,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Lac Hylia/Contenants et décor/Lake Hylia Child Remake Crate 1"
+          }
+        ]
+      },
+      {
+        "name": "À situer lake 3",
+        "map_locations": [
+          {
+            "map": "lake",
+            "x": 55,
+            "y": 959,
             "size": 18
           }
         ],
@@ -18454,12 +18793,12 @@
         ]
       },
       {
-        "name": "À situer lake 3",
+        "name": "À situer lake 4",
         "map_locations": [
           {
             "map": "lake",
-            "x": 625,
-            "y": 931,
+            "x": 340,
+            "y": 959,
             "size": 18
           }
         ],
@@ -18478,12 +18817,6 @@
           },
           {
             "ref": "Lac Hylia/Objets au sol/LH Lab Child Remake Rupee 3"
-          },
-          {
-            "ref": "Lac Hylia/Objets au sol/LH Lab Remake Rupee 1"
-          },
-          {
-            "ref": "Lac Hylia/Objets au sol/LH Lab Remake Rupee 2"
           },
           {
             "ref": "Lac Hylia/Objets au sol/Lake Hylia Adult Remake Rupee 1"
@@ -18516,32 +18849,17 @@
             "ref": "Lac Hylia/Objets au sol/Lake Hylia Child Remake Rupee 6"
           },
           {
-            "ref": "Lac Hylia/Objets au sol/Lake Hylia Child Remake Rupee 7"
-          },
-          {
-            "ref": "Lac Hylia/Objets au sol/Lake Hylia Child Remake Rupee 8"
-          },
-          {
-            "ref": "Lac Hylia/Objets au sol/Lake Hylia Remake Rupee 1"
-          },
-          {
-            "ref": "Lac Hylia/Objets au sol/Lake Hylia Remake Rupee 2"
-          },
-          {
-            "ref": "Lac Hylia/Objets au sol/Lake Hylia Remake Rupee 3"
-          },
-          {
             "ref": "Lac Hylia/Objets au sol/LH Underwater Item"
           }
         ]
       },
       {
-        "name": "À situer lake 4",
+        "name": "À situer lake 5",
         "map_locations": [
           {
             "map": "lake",
-            "x": 55,
-            "y": 977,
+            "x": 625,
+            "y": 959,
             "size": 18
           }
         ],
@@ -18552,12 +18870,50 @@
         ]
       },
       {
-        "name": "À situer lake 5",
+        "name": "À situer lake 6",
         "map_locations": [
           {
             "map": "lake",
-            "x": 625,
-            "y": 977,
+            "x": 55,
+            "y": 993,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Lac Hylia/Objets au sol/Lake Hylia Child Remake Rupee 7"
+          },
+          {
+            "ref": "Lac Hylia/Objets au sol/Lake Hylia Child Remake Rupee 8"
+          }
+        ]
+      },
+      {
+        "name": "À situer lake 7",
+        "map_locations": [
+          {
+            "map": "lake",
+            "x": 340,
+            "y": 993,
+            "size": 18
+          }
+        ],
+        "sections": [
+          {
+            "ref": "Lac Hylia/Objets au sol/LH Lab Remake Rupee 1"
+          },
+          {
+            "ref": "Lac Hylia/Objets au sol/LH Lab Remake Rupee 2"
+          }
+        ]
+      },
+      {
+        "name": "À situer lake 8",
+        "map_locations": [
+          {
+            "map": "lake",
+            "x": 910,
+            "y": 993,
             "size": 18
           }
         ],
@@ -18866,10 +19222,12 @@
             "ref": "Ventre de Jabu-Jabu/Achats/Jabu Jabus Belly Deku Scrub"
           },
           {
-            "ref": "Ventre de Jabu-Jabu/Boss et récompenses/Barinade"
+            "ref": "Ventre de Jabu-Jabu/Boss et récompenses/Barinade",
+            "name": "Barinade · portail bleu"
           },
           {
-            "ref": "Ventre de Jabu-Jabu/Boss et récompenses/Jabu Jabus Belly Barinade Heart"
+            "ref": "Ventre de Jabu-Jabu/Boss et récompenses/Jabu Jabus Belly Barinade Heart",
+            "name": "Barinade · cœur dans la salle"
           },
           {
             "ref": "Ventre de Jabu-Jabu/Coffres/Jabu Jabus Belly Basement 2 Octoroks Chest"
@@ -18911,10 +19269,12 @@
             "ref": "Ventre de Jabu-Jabu/Contenants et décor/Jabu Jabus Belly Basement Switch Room Pot 1"
           },
           {
-            "ref": "Ventre de Jabu-Jabu/Contenants et décor/Jabu Jabus Belly Before Boss Remake Crate 1"
+            "ref": "Ventre de Jabu-Jabu/Contenants et décor/Jabu Jabus Belly Before Boss Remake Crate 1",
+            "name": "Près de l’interrupteur · objet au sol au retour"
           },
           {
-            "ref": "Ventre de Jabu-Jabu/Contenants et décor/Jabu Jabus Belly Main Remake Crate 1"
+            "ref": "Ventre de Jabu-Jabu/Contenants et décor/Jabu Jabus Belly Main Remake Crate 1",
+            "name": "Au sud · objet au sol, même après activation"
           },
           {
             "ref": "Ventre de Jabu-Jabu/Skulltulas/Jabu Jabus Belly GS Lobby Basement Lower"
@@ -18958,10 +19318,12 @@
         ],
         "sections": [
           {
-            "ref": "Ventre de Jabu-Jabu/Boss et récompenses/Barinade"
+            "ref": "Ventre de Jabu-Jabu/Boss et récompenses/Barinade",
+            "name": "Barinade · portail bleu"
           },
           {
-            "ref": "Ventre de Jabu-Jabu/Boss et récompenses/Jabu Jabus Belly Barinade Heart"
+            "ref": "Ventre de Jabu-Jabu/Boss et récompenses/Jabu Jabus Belly Barinade Heart",
+            "name": "Barinade · cœur dans la salle"
           }
         ]
       },
@@ -19029,10 +19391,12 @@
             "ref": "Ventre de Jabu-Jabu/Contenants et décor/Jabu Jabus Belly Basement Switch Room Pot 1"
           },
           {
-            "ref": "Ventre de Jabu-Jabu/Contenants et décor/Jabu Jabus Belly Before Boss Remake Crate 1"
+            "ref": "Ventre de Jabu-Jabu/Contenants et décor/Jabu Jabus Belly Before Boss Remake Crate 1",
+            "name": "Près de l’interrupteur · objet au sol au retour"
           },
           {
-            "ref": "Ventre de Jabu-Jabu/Contenants et décor/Jabu Jabus Belly Main Remake Crate 1"
+            "ref": "Ventre de Jabu-Jabu/Contenants et décor/Jabu Jabus Belly Main Remake Crate 1",
+            "name": "Au sud · objet au sol, même après activation"
           }
         ]
       },
@@ -19846,10 +20210,12 @@
         ],
         "sections": [
           {
-            "ref": "Temple de l’Eau/Boss et récompenses/Morpha"
+            "ref": "Temple de l’Eau/Boss et récompenses/Morpha",
+            "name": "Morpha · portail bleu"
           },
           {
-            "ref": "Temple de l’Eau/Boss et récompenses/Water Temple Morpha Heart"
+            "ref": "Temple de l’Eau/Boss et récompenses/Water Temple Morpha Heart",
+            "name": "Morpha · cœur dans la salle"
           },
           {
             "ref": "Temple de l’Eau/Coffres/Water Temple Central Pillar Chest"
@@ -19955,10 +20321,12 @@
         ],
         "sections": [
           {
-            "ref": "Temple de l’Eau/Boss et récompenses/Morpha"
+            "ref": "Temple de l’Eau/Boss et récompenses/Morpha",
+            "name": "Morpha · portail bleu"
           },
           {
-            "ref": "Temple de l’Eau/Boss et récompenses/Water Temple Morpha Heart"
+            "ref": "Temple de l’Eau/Boss et récompenses/Water Temple Morpha Heart",
+            "name": "Morpha · cœur dans la salle"
           }
         ]
       },
@@ -23034,10 +23402,12 @@
         ],
         "sections": [
           {
-            "ref": "Temple de l’Esprit/Boss et récompenses/Spirit Temple Twinrova Heart"
+            "ref": "Temple de l’Esprit/Boss et récompenses/Spirit Temple Twinrova Heart",
+            "name": "Twinrova · cœur dans la salle"
           },
           {
-            "ref": "Temple de l’Esprit/Boss et récompenses/Twinrova"
+            "ref": "Temple de l’Esprit/Boss et récompenses/Twinrova",
+            "name": "Twinrova · portail bleu"
           },
           {
             "ref": "Temple de l’Esprit/Coffres/Spirit Temple Child Bridge Chest"
@@ -23239,10 +23609,12 @@
         ],
         "sections": [
           {
-            "ref": "Temple de l’Esprit/Boss et récompenses/Spirit Temple Twinrova Heart"
+            "ref": "Temple de l’Esprit/Boss et récompenses/Spirit Temple Twinrova Heart",
+            "name": "Twinrova · cœur dans la salle"
           },
           {
-            "ref": "Temple de l’Esprit/Boss et récompenses/Twinrova"
+            "ref": "Temple de l’Esprit/Boss et récompenses/Twinrova",
+            "name": "Twinrova · portail bleu"
           }
         ]
       },

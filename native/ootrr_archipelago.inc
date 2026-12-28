@@ -465,18 +465,20 @@ void ootrr_ap_gamedata_bool16(uint64_t mgr,uint32_t key,uint32_t value,const cha
 
 /* OOT 1.1.1's SelectorEventQueryCheckPlayerState (0x807672d0 /
    0x80233970) reads this native action controller. ActionVerb's own enum table
-   identifies Wait=0x28, Fishing=0x34 and Crawl=0xea. Only ordinary locomotion
-   is interruptible here: an idle event manager alone does not mean Link can
-   play a get animation. Unknown and transitional states fail closed.
+   identifies Wait=0x28, Fishing=0x34, Swim=0x54 and Crawl=0xea. The swim
+   check at 0x80233dbc uses the same fallback verb. Swimming permits a
+   DeathLink, but cannot start an item animation or recovery event.
+   Unknown and transitional actions stay on hold.
    QueryNaviIsWaitPlayerStateDrawnFishingRod (0x82a95c90) also checks bit 10
    at Player+0xa38; keep the whole fishing session intact even between casts. */
-static int ap_can_receive16(Ctx *c,uint64_t components,uint64_t core) {
+enum ApControl16 { AP_HELD16, AP_SWIMMING16, AP_FREE16 };
+static enum ApControl16 ap_control16(Ctx *c,uint64_t components,uint64_t core) {
     int paused=0;
-    if (!oot_gamedata_bool(c,0x604aebe1u,&paused) || paused) return 0; /* Sequence_IsPause */
-    if (recomp_load32(c,core+0xa38)&0x400u) return 0;
+    if (!oot_gamedata_bool(c,0x604aebe1u,&paused) || paused) return AP_HELD16; /* Sequence_IsPause */
+    if (recomp_load32(c,core+0xa38)&0x400u) return AP_HELD16;
     const uint64_t controller=recomp_load64(c,components+0x188);
     const uint64_t action=controller?recomp_load64(c,controller+0x1c0):0;
-    if (!action) return 0;
+    if (!action) return AP_HELD16;
     uint32_t verb=recomp_load32(c,action+0x28);
     if (verb==0x11au) verb=recomp_load32(c,action+0x4c);
     switch (verb) {
@@ -490,9 +492,21 @@ static int ap_can_receive16(Ctx *c,uint64_t components,uint64_t core) {
     case 0x41: /* LockOnWait */
     case 0x42: /* LockOnMove */
     case 0xd1: /* Idle */
-        return 1;
+        return AP_FREE16;
+    case 0x54: { /* Swim includes surfacing, damage and climbing out. */
+        /* Player.action.swim uses the player's main-action status, cleared
+           by OneShotPlayerResetMainActionStatus (0x8292d1bc). Only accept
+           ExecutePlayerSwimWait (0x82830dac), SwimMove (0x8282f6d0)
+           and controlled SwimDive (0x8282e620). WaterDive is a separate
+           entry verb. A forced sink is a different status (0x100000).
+           A missing or transitional state holds the death until control
+           returns, even if the outer verb still reads Swim. */
+        if (recomp_load64(c,components+0x358)!=core) return AP_HELD16;
+        const uint32_t swim=recomp_load32(c,core+0xe4c)&0x007f8000u;
+        return swim==0x10000u || swim==0x20000u || swim==0x80000u ? AP_SWIMMING16 : AP_HELD16;
+    }
     default:
-        return 0;
+        return AP_HELD16;
     }
 }
 
@@ -525,16 +539,19 @@ static int ap_player_inner16(Ctx *c,uint64_t actor,uint64_t components,int64_t n
     int current=(int32_t)recomp_load32(c,life+8);
     if (current<=0) { ap_invalidate_delivery16(); ap_death16(1); return 0; }
     const uint64_t events=oot_singleton(c,OOT_EVENTMGR_SLOT);
-    ap_delivery_ready16=!ap_lifecycle_paused16 && !ap_lifecycle_loading16 && !ap_shop_tracking_pending16 &&
-        events && !recomp_load64(c,events+104) && ap_can_receive16(c,components,core);
-    const int death_state=ap_delivery_ready16 ? 0 : 2;
+    const int busy=ap_lifecycle_paused16 || ap_lifecycle_loading16 || ap_shop_tracking_pending16 ||
+        !events || recomp_load64(c,events+104);
+    const enum ApControl16 control=busy ? AP_HELD16 : ap_control16(c,components,core);
+    ap_delivery_ready16=control==AP_FREE16;
+    const int death_state=control==AP_HELD16 ? 2 : 0;
     if (ap_death16(death_state)) {
         ap_invalidate_delivery16();
         __atomic_store_n((uint32_t*)A64_PTR(life+8),0,__ATOMIC_SEQ_CST);
         A64_MARK(life+8,4);
         oot_gd_set(c,mgr,0x31ab5580u,0,0); /* PlayerStatus.Life, never MaxLife */
         ap_death16(1); /* acknowledge the received death without bouncing it back */
-        hos_log("OOTRR-AP DeathLink: Link's life %d -> 0",current);
+        hos_log("OOTRR-AP DeathLink: Link's life %d -> 0%s",current,
+                control==AP_SWIMMING16 ? " (OOTRR-AP native swimming hook 1)" : "");
         return 0;
     }
     ap_delivery_actor16=actor;

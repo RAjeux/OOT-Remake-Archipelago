@@ -71,21 +71,23 @@ def skull_records(roster):
 
 
 def _records(records):
+    from .network_rewards import pickup_actor, validate_record
     out, identities, hashes = [], set(), set()
     for record in records:
         network = record.get("network_source") == 1
         if network:
-            from .network_rewards import validate_record
             source = validate_record(record)
+            kind = source["kind"]
             metadata = dict(actor=record["hash"], files=record["files"], flag_name=record["flag_name"])
         else:
+            kind = "skull"
             metadata = SKULL_CHECKS.get(record.get("name")) if record.get("name") in AP_SKULL_CHECKS else None
         actor, pickup = record.get("actor"), record.get("pickup")
         if (metadata is None or record.get("hash") != metadata["actor"]
                 or record.get("files") != list(metadata["files"])
                 or record.get("flag_name") != metadata["flag_name"]
                 or not isinstance(actor, str) or not re.fullmatch(r"Item_AP_[A-Za-z0-9_]+", actor)
-                or pickup != "Obj_" + actor[5:] + "_GH"
+                or pickup != pickup_actor(actor, kind)
                 or actor in identities or record["hash"] in hashes):
             raise ValueError(tr("Invalid Archipelago Skulltula metadata."))
         if "local_item" in record:

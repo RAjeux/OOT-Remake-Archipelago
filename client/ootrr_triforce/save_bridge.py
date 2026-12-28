@@ -15,6 +15,7 @@ from .catalog import CHESTS, FILLER, GEAR, ITEM_IDS, LOCATION_IDS
 
 WORD = struct.Struct("<I")
 PAIR = struct.Struct("<II")
+KEY64 = struct.Struct("<Q")
 SENTINEL = 0xA3DB7114
 RUPEES = 0xA77921D7
 GOAL_STEP = 0x746F47C0
@@ -33,7 +34,15 @@ class Snapshot:
         sentinel, keyed = PAIR.unpack_from(data, start - 8)
         if sentinel != SENTINEL or not start <= keyed <= len(data) - 8:
             raise ValueError(tr('Invalid end of save table.'))
-        if not any(data[i:i+8] == bytes(8) for i in range(keyed, len(data) - 7, 8)):
+        # Bool64bitKey stores active actor flags up to the first zero key.
+        # Data following the terminator is not part of this table.
+        self.actor_keys = set()
+        for at in range(keyed, len(data) - 7, 8):
+            key = KEY64.unpack_from(data, at)[0]
+            if not key:
+                break
+            self.actor_keys.add(key)
+        else:
             raise ValueError(tr('Incomplete data list.'))
         self.data = bytearray(data)
         self.offsets = {}

@@ -173,11 +173,18 @@ _ADDITIONAL_SPECS = (
     _choice("shuffle_pots", "off", ("off", "overworld", "dungeons", "all"),
             "Shuffle rewards in the supported pots, including flying pots." + _PICKUP_NOTE, "Shuffle"),
     _choice("shuffle_crates", "off", ("off", "overworld", "dungeons", "all"),
-            "Shuffle rewards in the supported crates." + _PICKUP_NOTE, "Shuffle"),
+            "Shuffle breakable crates. Small blocks used to weigh down switches are excluded." + _PICKUP_NOTE, "Shuffle"),
     _choice("shuffle_rocks", "off", ("off", "overworld", "dungeons", "all"),
             "Shuffle rewards under the supported rocks." + _PICKUP_NOTE, "Shuffle"),
     _choice("shuffle_grass", "off", ("off", "overworld", "dungeons", "all"),
             "Shuffle supported grass drops; Lost Woods bug grass is preserved." + _PICKUP_NOTE, "Shuffle"),
+    _toggle("container_colors", False,
+            "Highlight pots (including flying pots), crates, grass and rocks in turquoise when their rewards are shuffled. "
+            "The colour does not reveal the reward or enable any shuffles.",
+            "Shuffle", label="Turquoise highlights for shuffled objects"),
+    _toggle("underwater_item_glow", True,
+            "Make shuffled freestanding items glow underwater. This option does not enable any shuffles.",
+            "Shuffle", label="Underwater item glow"),
     _toggle("shuffle_beehives", False,
             "Shuffle the supported beehive drops." + _PICKUP_NOTE, "Shuffle"),
     _choice("shuffle_freestanding_items", "off", ("off", "pieces", "all", "dungeons", "overworld"),
@@ -244,7 +251,8 @@ _ADDITIONAL_SPECS = (
 )
 OPTION_SPECS = _BASE_SPECS + _ADDITIONAL_SPECS + FEATURE_SPECS
 SPEC_BY_ID = {spec["id"]: spec for spec in OPTION_SPECS}
-AP_ONLY = (frozenset({"death_link", "shuffle_master_sword", "shops_always_open", *EARLY_ITEMS, "hint_early_items"})
+AP_ONLY = (frozenset({"death_link", "shuffle_master_sword", "shops_always_open", "container_colors",
+                      "underwater_item_glow", *EARLY_ITEMS, "hint_early_items"})
            | (FEATURE_KEYS - LEGACY_DIFFICULTY_KEYS))
 # Additions implemented by this integration's engine, not portable OOTRR 0.8.1.
 ENGINE_EXTENSIONS = {key: {"kind": "toggle", "default": False}

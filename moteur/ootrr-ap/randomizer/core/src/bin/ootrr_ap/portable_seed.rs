@@ -56,68 +56,74 @@ pub fn derive(seed: &SeedFile, names: &Json, project_sources: &Json) -> Result<(
     let base = ootrr_core::adult_trade::base_seed(seed)?;
     let expected = inventory(&base);
     let mut derived = base.clone();
-    // A pinned portable builder may use an older reachability proof than this
-    // source tree. Its exact upgrade-tier diagnostic authorizes only these
-    // physical AP sources; valid rewards are never moved speculatively.
+    // The pinned builder may use different reachability logic. Only an
+    // explicit refusal from that builder starts a projection.
     let requested = project_sources.as_arr().ok_or("portable seed: project_sources must be a list of source names")?;
-    let mut pending = BTreeMap::new();
+    let mut pending = BTreeSet::new();
     for value in requested {
         let name = value.as_str().ok_or("portable seed: projected source must be a name")?;
-        let kind = permitted.get(name).ok_or_else(|| format!("portable seed: projected source is not selected for AP: {name}"))?;
-        if !matches!(kind.as_str(), "pickup" | "container" | "skull") {
-            return Err(format!("portable seed: projected source is not a physical AP reward: {name}").into());
-        }
-        let item = base.placements.get(name).ok_or_else(|| format!("portable seed: projected source has no native placement: {name}"))?;
-        if d.family(item).is_none() || !slice::tier_order::fixed_spot(&d, name) {
-            return Err(format!("portable seed: projected source has no native physical upgrade family: {name}").into());
-        }
-        if pending.insert(name.to_string(), (item.clone(), kind.clone())).is_some() {
+        if !pending.insert(name.to_string()) {
             return Err(format!("portable seed: duplicate projected source {name}").into());
         }
     }
     let mut swaps = Vec::new();
     let mut touched = BTreeSet::new();
-    for (source, (item, kind)) in pending {
-        let family = d.family(&item).ok_or("portable seed: native family vanished")?;
-        let mut donors: Vec<_> = derived.placements.iter().filter_map(|(name, filler)| {
-            if permitted.get(name).map(String::as_str) != Some("chest") || touched.contains(name)
-                || d.state_of(name) != Some(State::Eligible)
-                || d.cat.by_name(name).is_none_or(|l| l.kind != "chest") {
-                return None;
+    loop {
+        for source in std::mem::take(&mut pending) {
+            let kind = permitted.get(&source).ok_or_else(|| format!("portable seed: projected source is not selected for AP: {source}"))?;
+            if !matches!(kind.as_str(), "pickup" | "container" | "skull") {
+                return Err(format!("portable seed: projected source is not a physical AP reward: {source}").into());
             }
-            let rank = FILLERS.iter().position(|candidate| *candidate == filler)?;
-            let entry = d.item(filler)?;
-            (!entry.adv && d.family(filler).is_none() && physical_filler(&d, &kind, filler))
-                .then(|| (rank, name.clone(), filler.clone()))
-        }).collect();
-        donors.sort();
-        let mut chosen = None;
-        for (_, donor, filler) in donors {
-            let mut trial = derived.placements.clone();
-            trial.insert(source.clone(), filler.clone());
-            trial.insert(donor.clone(), item.clone());
-            if slots(&d, &trial).iter().any(|s| s.loc == donor && s.family == family && s.give == Give::Flow) {
-                chosen = Some((donor, filler, trial));
-                break;
+            let item = base.placements.get(&source).ok_or_else(|| format!("portable seed: projected source has no native placement: {source}"))?.clone();
+            let family = d.family(&item).filter(|_| slice::tier_order::fixed_spot(&d, &source))
+                .ok_or_else(|| format!("portable seed: projected source has no native physical upgrade family: {source}"))?;
+            let mut donors: Vec<_> = derived.placements.iter().filter_map(|(name, filler)| {
+                if permitted.get(name).map(String::as_str) != Some("chest") || touched.contains(name)
+                    || d.state_of(name) != Some(State::Eligible)
+                    || d.cat.by_name(name).is_none_or(|l| l.kind != "chest") {
+                    return None;
+                }
+                let rank = FILLERS.iter().position(|candidate| *candidate == filler)?;
+                let entry = d.item(filler)?;
+                (!entry.adv && d.family(filler).is_none() && physical_filler(&d, kind, filler))
+                    .then(|| (rank, name.clone(), filler.clone()))
+            }).collect();
+            donors.sort();
+            let mut chosen = None;
+            for (_, donor, filler) in donors {
+                let mut trial = derived.placements.clone();
+                trial.insert(source.clone(), filler.clone());
+                trial.insert(donor.clone(), item.clone());
+                if slots(&d, &trial).iter().any(|s| s.loc == donor && s.family == family && s.give == Give::Flow) {
+                    chosen = Some((donor, filler, trial));
+                    break;
+                }
             }
+            let (donor, filler, placements) = chosen.ok_or_else(|| format!(
+                "portable seed: no selected native AP chest with a safe filler can carry {item} from {source}"))?;
+            derived.placements = placements;
+            touched.insert(source.clone());
+            touched.insert(donor.clone());
+            swaps.push(Json::obj().with("source", source.into()).with("donor", donor.into())
+                .with("item", item.into()).with("filler", filler.into()));
         }
-        let (donor, filler, placements) = chosen.ok_or_else(|| format!(
-            "portable seed: no selected native AP chest with a safe filler can carry {item} from {source}"))?;
-        derived.placements = placements;
-        touched.insert(source.clone());
-        touched.insert(donor.clone());
-        swaps.push(Json::obj().with("source", source.into()).with("donor", donor.into())
-            .with("item", item.into()).with("filler", filler.into()));
+        // Moving one fixed upgrade into a progressive chest can change the
+        // reachable order of the remaining copies. Only follow named failures
+        // of this exact projection, never inferred siblings or unrelated errors.
+        // Each pass consumes new physical sources and distinct AP chests.
+        let verdict = slice::tier_order::fixed_actors(&d, &derived)?;
+        if verdict.bad.is_empty() { break; }
+        if swaps.is_empty() || verdict.at.len() != verdict.bad.len()
+            || verdict.at.iter().any(|name| touched.contains(name) || !permitted.contains_key(name)) {
+            return Err(format!("portable seed: native upgrade-tier validation still fails: {}", verdict.bad.join("; ")).into());
+        }
+        pending.extend(verdict.at);
     }
     if inventory(&derived) != expected || derived.placements.keys().ne(base.placements.keys())
         || derived.settings_string != base.settings_string || derived.shops != base.shops
         || derived.entrances != base.entrances || derived.seed != base.seed || derived.game != base.game
         || derived.generator != base.generator {
         return Err("portable seed: construction projection changed an unrelated native field or item count".into());
-    }
-    let verdict = slice::tier_order::fixed_actors(&d, &derived)?;
-    if !verdict.bad.is_empty() {
-        return Err(format!("portable seed: native upgrade-tier validation still fails: {}", verdict.bad.join("; ")).into());
     }
     SeedFile::parse(&derived.to_text())?;
     Ok((derived, Json::Arr(swaps)))
@@ -154,6 +160,83 @@ mod tests {
     fn projects() -> Json { Json::strs(["LH Freestanding PoH", "Kak GS House Under Construction"]) }
 
     fn empty() -> Json { Json::Arr(Vec::new()) }
+
+    const FIRST: &str = "Kak GS House Under Construction";
+    const FOLLOW_UP: [&str; 2] = ["KF Top of Sarias Recovery Heart 1", "KF Top of Sarias Recovery Heart 2"];
+
+    fn cascade() -> SeedFile {
+        let mut seed = fixture();
+        seed.placements.remove("LH Freestanding PoH");
+        // The three physical rewards replace all copies, including the native chest.
+        seed.placements.insert("Dodongos Cavern Bomb Bag Chest".into(), "Piece of Heart".into());
+        for source in FOLLOW_UP {
+            seed.placements.insert(source.into(), "Bomb Bag".into());
+        }
+        seed
+    }
+
+    #[test]
+    fn one_diagnosed_upgrade_follows_both_subsequent_pickup_failures() {
+        let seed = cascade();
+        let frozen = seed.to_json();
+        let data = Data::load().unwrap();
+        // Reproduce the intermediate construction that the one-pass retry rejected.
+        let mut interim = seed.clone();
+        interim.placements.insert(FIRST.into(), "Rupees (5)".into());
+        interim.placements.insert("KF Midos Top Left Chest".into(), "Bomb Bag".into());
+        let verdict = slice::tier_order::fixed_actors(&data, &interim).unwrap();
+        assert_eq!(verdict.at, FOLLOW_UP, "{:?}", verdict.bad);
+
+        let selected = names(&seed);
+        let requested = Json::strs([FIRST]);
+        let (projected, swaps) = derive(&seed, &selected, &requested).unwrap();
+        let rows = swaps.as_arr().unwrap();
+        let sources: Vec<_> = rows.iter().map(|r| r.get("source").unwrap().as_str().unwrap()).collect();
+        assert_eq!(sources, [FIRST, FOLLOW_UP[0], FOLLOW_UP[1]]);
+        let donors: BTreeSet<_> = rows.iter().map(|r| r.get("donor").unwrap().as_str().unwrap()).collect();
+        assert_eq!(donors.len(), 3);
+        assert!(donors.iter().all(|name| projected.placements[*name] == "Bomb Bag"));
+        assert!(slice::tier_order::fixed_actors(&data, &projected).unwrap().bad.is_empty());
+        assert_eq!(inventory(&projected), inventory(&seed));
+        assert_eq!(derive(&seed, &selected, &requested).unwrap(), (projected, swaps));
+        assert_eq!(seed.to_json(), frozen);
+    }
+
+    #[test]
+    fn cascade_requires_an_initial_diagnosis_and_ap_coverage_for_every_follow_up() {
+        let seed = cascade();
+        let without = |skip: &str| Json::strs(seed.placements.keys().map(String::as_str).filter(|n| *n != skip));
+        for (selected, requested) in [(names(&seed), empty()), (without(FOLLOW_UP[1]), Json::strs([FIRST]))] {
+            let error = derive(&seed, &selected, &requested).unwrap_err().to_string();
+            assert!(error.contains("native upgrade-tier validation still fails"), "{error}");
+            assert!(error.contains(FOLLOW_UP[1]), "{error}");
+        }
+        let error = derive(&seed, &without("KF Midos Top Right Chest"), &Json::strs([FIRST])).unwrap_err();
+        assert!(error.to_string().contains("no selected native AP chest with a safe filler"), "{error}");
+    }
+
+    #[test]
+    fn an_early_donor_can_invalidate_a_previously_valid_tier() {
+        let mut seed = cascade();
+        seed.placements.remove(FIRST);
+        seed.placements.remove(FOLLOW_UP[1]);
+        let late = "GC GS Boulder Maze";
+        seed.placements.insert(late.into(), "Bomb Bag".into());
+        let selected = names(&seed);
+        let data = Data::load().unwrap();
+        // The native logic needs the first bag to reach the second. The
+        // constructor's replacement chest can be opened in either order.
+        assert_eq!(derive(&seed, &selected, &empty()).unwrap(), (seed.clone(), empty()));
+        let mut interim = seed.clone();
+        interim.placements.insert(late.into(), "Rupees (5)".into());
+        interim.placements.insert("KF Midos Top Left Chest".into(), "Bomb Bag".into());
+        assert_eq!(slice::tier_order::fixed_actors(&data, &interim).unwrap().at, [FOLLOW_UP[0]]);
+        let (projected, swaps) = derive(&seed, &selected, &Json::strs([late])).unwrap();
+        let rows = swaps.as_arr().unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[1].get("source").and_then(Json::as_str), Some(FOLLOW_UP[0]));
+        assert!(slice::tier_order::fixed_actors(&data, &projected).unwrap().bad.is_empty());
+    }
 
     #[test]
     fn physical_progressive_rewards_use_only_selected_flow_chests_with_counts_intact() {

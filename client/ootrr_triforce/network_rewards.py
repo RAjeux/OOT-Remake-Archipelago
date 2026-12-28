@@ -10,6 +10,11 @@ from .catalog import ITEM_DATA, ITEM_IDS
 from .network_catalog import SOURCES, callback_sources, flag_name, source_flags
 
 
+def pickup_actor(actor, kind):
+    """Container drops fall and use touch collection. Fixed and wall pickups stay put."""
+    return "Obj_" + actor[5:] + ("_GS" if kind == "container" else "_GH")
+
+
 def source_records(roster, settings):
     from oot_rando.patching import ap_item
     records = []
@@ -20,7 +25,7 @@ def source_records(roster, settings):
         item, player = reward["item"], reward["player"]
         actor = ap_item.ap_actor(ap_item.ap_item(json.dumps([name, item, player], ensure_ascii=False)))
         variants = metadata["variants"]
-        record = dict(name=name, actor=actor, pickup="Obj_" + actor[5:] + "_GH",
+        record = dict(name=name, actor=actor, pickup=pickup_actor(actor, metadata["kind"]),
                       flag_name=flag_name(name), flag_hash=source_flags(name)[0],
                       hash=variants[0]["actor"] if variants else "flow:" + name,
                       files=sorted({row["file"] for row in variants}),
@@ -63,9 +68,19 @@ def prepare_network_rewards(romfs, mod, roster, settings):
     physical = [record for record in records if record["metadata"]["kind"] in {"pickup", "container", "skull"}]
     if physical:
         print(run_engine("sources", {"sources": physical}, Path(romfs), Path(mod)).strip(), flush=True)
+        from .ground_medals import prepare_ground_medals
+        prepare_ground_medals(romfs, mod, physical)
         from .network_containers import prepare_network_containers, prepare_network_presence
         prepare_network_containers(romfs, mod, physical)
         prepare_network_presence(romfs, mod, physical)
+        if settings.get("underwater_item_glow", True):
+            from .water_glow import prepare_water_glow
+            prepare_water_glow(romfs, mod, physical)
+        from .container_respawn import prepare_respawn
+        prepare_respawn(romfs, mod, physical)
+        if settings.get("container_colors") is True:
+            from .container_colors import prepare_colors
+            prepare_colors(romfs, mod, physical)
     callbacks = prepare_pickup_callbacks(romfs, mod, records)
     from .network_flows import prepare_flow_rewards
     prepare_flow_rewards(romfs, mod, records, settings, callbacks["effects"])

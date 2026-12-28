@@ -134,6 +134,23 @@ class QueuedSourceRun:
 
 
 class NetworkRewardTests(unittest.TestCase):
+    def test_only_container_rewards_use_the_dynamic_drop_kit(self):
+        examples = {next(name for name, row in SOURCES.items()
+                         if row["kind"] == "container" and row["native_kind"] == kind)
+                    for kind in ("pot", "crate", "flying_pot", "beehive", "rock", "grass")}
+        examples.update(names(kind)[0] for kind in ("pickup", "skull", "flow"))
+        for item in (reward(), reward("Bow")):
+            roster = {name: item for name in examples}
+            records = network_rewards.source_records(roster, settings(roster))
+            self.assertEqual(len(records), len(examples))
+            for record in records:
+                falling = record["metadata"]["kind"] == "container"
+                prefix = "Obj_" + record["actor"][5:]
+                self.assertEqual(record["pickup"], prefix + ("_GS" if falling else "_GH"))
+                ap_skulls._records([record])
+                with self.assertRaises(ValueError):
+                    ap_skulls._records([dict(record, pickup=prefix + ("_GH" if falling else "_GS"))])
+
     def test_new_sources_use_location_flags_and_legacy_adapters_keep_their_identities(self):
         generic = [names(kind)[0] for kind in ("container", "pickup", "skull", "flow")]
         chest, shop, trade = next(iter(CHESTS)), next(iter(SHOP_CHECKS)), "LW Trade Cojiro"

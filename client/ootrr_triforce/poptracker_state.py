@@ -15,7 +15,7 @@ from .access_logic import AccessLogic, Ctx, Search, ev
 from .catalog import CHESTS, ITEM_DATA, LOCATION_IDS, SHOP_CHECKS
 from .network_catalog import murmur3
 from .room_identity import token as room_token
-from .save_bridge import Snapshot, caption_time, save_path
+from .save_bridge import COMPLETE, Snapshot, caption_time, save_path
 from . import well_water
 
 
@@ -60,12 +60,40 @@ BOTTLE_ITEMS = {
 BOTTLE_HASHES = {murmur3(name): name for name in BOTTLE_ITEMS}
 AMMO = {"bombs": "Item_Bomb", "bombchus": "Item_Bombchu", "arrows": "Item_Arrow_Normal",
         "seeds": "Item_DekuSeed", "sticks": "Item_DekuStick", "nuts": "Item_DekuNut"}
+GRAVEYARD_BEAN = "IsPlantedMagicBean_SmallFarm.17500344509500247365"
+GRAVEYARD_LEDGE = "Graveyard Freestanding PoH"
+KOKIRI_CENTER_ROCK = "KF Child Rock 11"
+COW_GROTTO_LEFT_POT = "LLR Talons House Pot 1"
+JABU_SWITCH_CRATE = "Jabu Jabus Belly Before Boss Remake Crate 1"
+JABU_SWITCH_SOLVED = "Insidejabujabu_Room1_Cleared"
+DEKU_QUEST_STEP = "Step_Get_StoneOfForest"
+SLINGSHOT_GRASS = frozenset(f"Deku Tree Grass {i}" for i in (6, 10, 11))
+SLINGSHOT_ROOM = "Deku Tree Slingshot Room"
+WINDMILL_LEDGE = "Kak Windmill Freestanding PoH"
+STORMS_POTS = {f"Zora River {label} Remake Pot {n}": age
+               for age, label in enumerate(("Adult", "Child")) for n in range(1, 5)}
+DMT_STORMS_RUPEES = frozenset({"DMT Rock Red Rupee", *(f"Death Mountain Remake Rupee {i}" for i in range(1, 6))})
+FIELD_GROTTO_RUPEES = frozenset(f"Lake Hylia Remake Rupee {i}" for i in range(1, 4))
+FIELD_GROTTO_COVER = 5432128860529907978  # Shared NoRespawn key of the cracked cover near Zora River.
+FIELD_POOL_CRATES = {f"Lon Lon Ranch {label} Remake Crate {n}": age
+                     for age, (label, count) in enumerate((("Adult", 2), ("Child", 3)))
+                     for n in range(1, count + 1)}
+FIELD_POOL_COVER = 18359593268860138712  # Storms grotto west of the market, shared across ages.
+RANCH_GROTTO_POTS = frozenset({"LLR Front Pot 4", *(f"LLR Rain Shed Pot {i}" for i in range(1, 4))})
+RANCH_GROTTO_COVER = 6389410949530488865  # Child-only grotto with three Business Scrubs.
+# These exact actors are submerged. Several other "LH Lab" rupees are
+# physically in Hyrule Field or on an island, outside the laboratory pool.
+LAB_POOL = frozenset({"LH Lab Remake Rupee 1", "LH Lab Remake Rupee 2",
+                      "Lake Hylia Child Remake Crate 1", "LH Lab Adult Remake Crate 1"})
+LAKE_DIVE = frozenset({"Lake Hylia Child Remake Rupee 7", "Lake Hylia Child Remake Rupee 8"})
+DARUNIA_DOOR = "DarniaDoor_Opened"  # Native spelling, set by the child shutter.
 
 
 class _Save:
     def __init__(self, data):
         parsed = Snapshot(data)
         self.data = bytes(data)
+        self.actor_keys = parsed.actor_keys
         self.values = {flag: struct.unpack_from("<I", data, at)[0] for flag, at in parsed.offsets.items()}
 
     def has(self, name):
@@ -309,6 +337,35 @@ def _scrub_child_access(search, loc, save, can_visit):
     return ev(w.loc_rule[loc], Ctx(counts, 1, 0, w.loc_region[loc], search))
 
 
+def _goron_pots(result, search, age, save, items):
+    """Match the nine placements to the remake's rooms, keeping their AP names."""
+    regions = search.w.region_name
+    if "Goron City" not in regions:
+        return
+    child = age == 1
+    city = search.reached[age][regions.index("Goron City")] and (child or search.adult_allowed)
+    # An adult route through the crater cannot open the child's shutter.
+    # Only use songs already in the save, even if a fixed reward is reachable.
+    chamber = child and (save.val(DARUNIA_DOOR) == 1 or (
+        items.get("Ocarina", 0) > 0 and items.get("Zeldas Lullaby", 0) > 0))
+    # The pot behind the cracked walls is named Upper Staircase Pot 3.
+    medigoron = (items.get("Progressive Strength Upgrade", 0) > 0 or items.get("Bomb Bag", 0) > 0
+                 or (not child and items.get("Megaton Hammer", 0) > 0))
+    for name, allowed in (
+        ("GC Darunia Pot 1", chamber),
+        ("GC Upper Staircase Pot 1", chamber),
+        ("GC Upper Staircase Pot 2", chamber),
+        ("GC Darunia Pot 2", True),
+        ("GC Darunia Pot 3", child),
+        ("GC Lower Staircase Pot 2", not child),
+        ("GC Lower Staircase Pot 1", True),
+        ("GC Medigoron Pot", True),
+        ("GC Upper Staircase Pot 3", medigoron),
+    ):
+        if name in result:
+            result[name] = city and allowed
+
+
 def _access(manifest, save, items):
     raw = manifest.get("access_logic")
     if raw is None:
@@ -318,6 +375,21 @@ def _access(manifest, save, items):
         raise ValueError("The access graph does not cover this room's selected sources.")
     world = logic.world
     _native_key_routes(world, save)
+    # The left pot behind the southeast web uses a ranch AP identifier in
+    # existing rooms. Borrow only the grotto route, never its pickup flag.
+    if COW_GROTTO_LEFT_POT in logic.routes:
+        for pot in ("HF Cow Grotto Pot 1", "HF Cow Grotto Pot 2"):
+            loc = world.loc_ix.get(pot)
+            if loc is not None and world.region_name[world.loc_region[loc]] == "HF Cow Grotto":
+                logic.routes[COW_GROTTO_LEFT_POT] = [loc]
+                break
+    # Room B is the scrub encounter. Its shutter stays open even if the
+    # shield used there has since burned away.
+    slingshot_room = world.region_name.index(SLINGSHOT_ROOM) if SLINGSHOT_ROOM in world.region_name else None
+    if slingshot_room is not None and save.val("InsideTheDekuTree_RoomB_Cleared") == 1:
+        for index, dest in enumerate(world.exit_to):
+            if dest == slingshot_room and world.region_name[world.exit_from[index]] == "Deku Tree Lobby":
+                world.exit_rule[index] = True
     if logic.master_sword and not any(items.get(name) for name in
                                       ("Master Sword", "Biggoron Sword", "Giants Knife", "Megaton Hammer")):
         _unarmed_adult_rules(world)
@@ -346,21 +418,113 @@ def _access(manifest, save, items):
     combined = _adult_search(logic, save, child, counts, fixed)
     can_visit = combined.adult_allowed and all(
         name in world.item_ix and combined.cnt[world.item_ix[name]] > 0 for name in SCRUB_STEPS)
+    river_storms = world.region_name.index("ZR Storms Grotto") if "ZR Storms Grotto" in world.region_name else None
+    trail_storms = world.region_name.index("DMT Storms Grotto") if "DMT Storms Grotto" in world.region_name else None
+    field = world.region_name.index("Hyrule Field") if "Hyrule Field" in world.region_name else None
+    field_open = FIELD_GROTTO_COVER in save.actor_keys
+    ranch_open = RANCH_GROTTO_COVER in save.actor_keys
+    explosives = bool(items.get("Bomb Bag") or save.stock("Item_Bombchu"))
+    # A song or instrument reachable in a later search sphere is not yet playable.
+    can_play_storms = bool(items.get("Ocarina") and items.get("Song of Storms"))
+    field_pool_open = can_play_storms or FIELD_POOL_COVER in save.actor_keys
+    scale = items.get("Progressive Scale", 0)
 
     def reached(search, age):
+        # Use the saved equipment rather than rewards reachable later in the
+        # search. The laboratory dive challenge has its own gold-only rule.
+        pool_bottom = scale >= 2 or (age == 0 and items.get("Iron Boots", 0) > 0)
+
         def route(name, loc):
             region = world.loc_region[loc]
+            if name in FIELD_POOL_CRATES:
+                # The ranch labels refer to crates 7.9–8 m below the water
+                # in Hyrule Field. Keep each age's original crate rule.
+                if age != FIELD_POOL_CRATES[name] or not field_pool_open or not pool_bottom:
+                    return False
+                if field is None:
+                    return None
+                region = field
+            if name in FIELD_GROTTO_RUPEES:
+                # The shallow pool is inside HF Grotto Near Zora River. The
+                # lake routes miss the cover, and an opened hole stays usable
+                # across ages even after spending the last Bombchu.
+                if age == 0 and not search.adult_allowed:
+                    return False
+                if not (field_open or explosives or (age == 0 and items.get("Megaton Hammer"))):
+                    return False
+                return search.reached[age][field] if field is not None else None
+            if name in DMT_STORMS_RUPEES:
+                # All six lie on the same grotto floor in both layouts.
+                # Older rooms put five on the trail, two behind child-only bombs.
+                if not can_play_storms or (age == 0 and not search.adult_allowed):
+                    return False
+                return search.reached[age][trail_storms] if trail_storms is not None else None
+            # The floor of the bridge pit belongs to the slingshot room.
+            # Older room graphs put these plants in the lobby. Keep the
+            # original cutting rule after checking the actual room.
+            if name in SLINGSHOT_GRASS and world.region_name[region] == "Deku Tree Lobby":
+                if slingshot_room is None:
+                    return None
+                region = slingshot_room
             if not search.reached[age][region] or age == 0 and not search.adult_allowed:
+                return False
+            # The room graph only checks the child's access to the ranch.
+            # All four pots are below a separate breakable cover in the remake.
+            if name in RANCH_GROTTO_POTS and (age != 1 or not (ranch_open or explosives)):
                 return False
             if loc in maze_routes and maze_routes[loc]["reachable"] is None:
                 return None if age == 0 else False
             if name == FIELD_SCRUB and age == 1:
                 return _scrub_child_access(search, loc, save, can_visit)
+            if name == JABU_SWITCH_CRATE:
+                # Room 17's prefab 25e3 checks this when it loads. Standing
+                # on the switch can open the door without solving the puzzle.
+                if not save.has(JABU_SWITCH_SOLVED):
+                    return None
+                if save.val(JABU_SWITCH_SOLVED) != 1:
+                    return False
+            if name == KOKIRI_CENTER_ROCK:
+                # KokiriForest_Child_Level_All_02_6960 swaps the NPC's rock for
+                # the pickup only when Get_StoneOfForest_IsCompleted_Exp is true.
+                if age != 1:
+                    return False
+                if not save.has(DEKU_QUEST_STEP):
+                    return None
+                if save.val(DEKU_QUEST_STEP) != COMPLETE:
+                    return False
+            if name == GRAVEYARD_LEDGE:
+                # The child model exists, but only the grown plant carries Link
+                # to this ledge. Stock and the ability to plant are insufficient.
+                if age != 0:
+                    return False
+                return save.val(GRAVEYARD_BEAN) == 1 if save.has(GRAVEYARD_BEAN) else None
+            if name == "Graveyard Heart Piece Grave Chest" and world.region_name[region] == "Graveyard Heart Piece Grave":
+                # The remake chest is already present inside the tomb. Keep the
+                # graph's entrance/night requirement, drop the vanilla Sun's Song.
+                return True
+            # Dampé's global event can leak into the combined child search.
+            # Keep the room's own route (including any adult trick settings).
+            if name == WINDMILL_LEDGE and age != 0:
+                return False
+            # Only the child layout has the replacement crate. The maze
+            # chests also exist as adult and keep their hammer route.
+            if name == "GC Boulder Maze Crate" and age != 1:
+                return False
+            if name in LAB_POOL and not pool_bottom:
+                return False
+            if name in LAKE_DIVE and (age != 1 or scale < 1):
+                return False
+            if name in STORMS_POTS:
+                # Older rooms attach all eight underground pots to the river.
+                if (age != STORMS_POTS[name] or not can_play_storms
+                        or (river_storms is not None and not search.reached[age][river_storms])):
+                    return False
             return search._test(world.loc_rule[loc], age, region)
         result = {}
         for name, routes in logic.routes.items():
             values = [route(name, loc) for loc in routes]
             result[name] = True if True in values else None if None in values else False
+        _goron_pots(result, search, age, save, items)
         well_water.apply(result, search, age, save, items)
         return result
     as_child, as_adult = reached(child, 1), reached(combined, 0)
@@ -435,7 +599,9 @@ def state_from_bytes(data, manifest, session, journal=None, *, caption=None, pro
                 "reachable_child_combined": (False if visited else combined_child.get(name, False)) if has_logic else None,
                 "visited_unconfirmed": visited,
                 "reason": "native_event_consumed_without_ap_confirmation" if visited else
-                    ("native_door_state_unavailable" if has_logic and adult.get(name, False) is None else
+                    ("native_bean_state_unavailable" if name == GRAVEYARD_LEDGE and has_logic and adult.get(name) is None else
+                     "native_quest_state_unavailable" if name in (KOKIRI_CENTER_ROCK, JABU_SWITCH_CRATE) and has_logic and child.get(name) is None else
+                     "native_door_state_unavailable" if has_logic and adult.get(name, False) is None else
                      "" if has_logic else "native_access_graph_unavailable")}
         _apply_review(locations, review, manifest["token"], save)
         # Already-generated rooms cannot acquire another AP address. A

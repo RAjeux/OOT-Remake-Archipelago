@@ -16,7 +16,7 @@ from .mod_codec import Codec
 REST = "System/Resource/ResourceSizeTable.Product.111.Nin_Ounce_NVN2.rsizetable.zs"
 GET = ("Dm_SY_GetInEvent", "GetInEvent_NotTurn_NotNpc")
 CHEST_ENTRY = "Success_"
-REVISION = 32
+REVISION = 36
 
 
 def chest_flows(raw, records, *, native_pouch=None, small_raw=None):
@@ -298,6 +298,21 @@ def localize_mod(romfs, mod, seed_settings):
         print(result, flush=True)
 
 
+def _prepare_zora_areas(mod, settings, roster):
+    """Apply local fixes to fresh builds and previously prepared rooms alike."""
+    from .zora_maps import prepare_zora_maps
+    romfs = settings.get("romfs")
+    if not romfs or not settings.get("network_sources_schema"):
+        return
+    prepare_zora_maps(romfs, mod)
+    if roster:
+        from .jabu_crates import MAIN, BEFORE, prepare_jabu_crates
+        from .network_rewards import source_records
+        crates = {name: roster[name] for name in (MAIN, BEFORE) if name in roster}
+        if crates:
+            prepare_jabu_crates(romfs, mod, source_records(crates, settings))
+
+
 def prepare(root, settings, roster, moved):
     from .well_skull import prepare_wall_skulls
     if settings.get("adult_trade_shuffle") and not roster:
@@ -323,12 +338,20 @@ def prepare(root, settings, roster, moved):
     if roster and "LH Underwater Item" in roster:
         # Rebuild earlier overlays whose lake actor vanished on receiving Ruto's letter.
         payload += "/lake-pickup-v1"
+    if settings.get("container_colors") is True:
+        # A visual choice can change without changing the gameplay seed.
+        payload += "/container-colors-v1"
+    if roster and settings.get("network_sources_schema") and settings.get("underwater_item_glow", True):
+        from .water_glow import SUBMERGED
+        if not SUBMERGED.isdisjoint(roster):
+            payload += "/underwater-glow-v1"
     digest = hashlib.sha256(payload.encode()).hexdigest()
     home = root / "v14"
     home.mkdir(exist_ok=True)
     dest = home / digest[:16]
     if (dest / "mods" / "Archipelago" / "romfs").is_dir():
         prepare_wall_skulls(settings.get("romfs", ""), dest / "mods" / "Archipelago" / "romfs", settings, roster)
+        _prepare_zora_areas(dest / "mods" / "Archipelago" / "romfs", settings, roster)
         return dest / "mods"
     print(tr("Preparing this room's medals and text…"), flush=True)
     with tempfile.TemporaryDirectory(dir=home, prefix="construction-") as tmp:
@@ -382,6 +405,7 @@ def prepare(root, settings, roster, moved):
             from .trade_receipts import finalize_trade_receipts
             finalize_trade_receipts(romfs, mod, settings["_ap_token"])
         prepare_wall_skulls(romfs, mod, settings, roster)
+        _prepare_zora_areas(mod, settings, roster)
         if full_rewards and local_items:
             from .quick_receipts import prepare_quick_receipts
             prepare_quick_receipts(romfs, mod)

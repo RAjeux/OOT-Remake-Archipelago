@@ -61,12 +61,19 @@ fn jobs(input: &Json) -> Result<Vec<Job>> {
         }
         let actor = field(record, "actor")?;
         let pickup = field(record, "pickup")?;
+        // The kit uses the suffix to select its physical body. Broken holders
+        // release a falling item, while placed pickups and skulls stay put.
+        let suffix = if kind == "container" { kit::SUFFIX } else { kit::HANG };
+        let id = actor.strip_prefix("Item_AP_").filter(|id| !id.is_empty())
+            .ok_or("invalid native network item actor")?;
+        if pickup != format!("Obj_AP_{id}{suffix}") {
+            return Err(format!("network pickup for {name} has the wrong identity or physics").into());
+        }
         let display = field(record, "display_actor")?;
         let flag = field(record, "flag_name")?;
         let flag_hash = record.get("flag_hash").and_then(Json::as_i64).and_then(|v| u32::try_from(v).ok())
             .ok_or("network source has no collection flag hash")?;
-        if !actor.starts_with("Item_AP_") || !pickup_pack::is_actor_name(actor)
-            || !pickup.starts_with("Obj_AP_") || !pickup.ends_with("_GH") || !pickup_pack::is_actor_name(pickup)
+        if !pickup_pack::is_actor_name(actor) || !pickup_pack::is_actor_name(pickup)
             || !pickup_pack::is_actor_name(display) || flag.is_empty() || flag.len() > 256
             || !flag.starts_with("Archipelago.Source.") || murmur::murmur3_32(flag.as_bytes(), 0) != flag_hash
             || !seen_names.insert(name.to_string()) || !seen_actors.insert(actor.to_string())
@@ -226,11 +233,13 @@ mod tests {
     use super::*;
     fn record(name: &str) -> Json {
         let catalogue = network_sources::source_map(&Data::load().unwrap()).unwrap();
+        let metadata = catalogue.get(name).unwrap();
+        let pickup = if field(metadata, "kind").unwrap() == "container" { "Obj_AP_Source_123_GS" } else { "Obj_AP_Source_123_GH" };
         let flag = "Archipelago.Source.123";
         Json::obj().with("name", name.into()).with("actor", "Item_AP_Source_123".into())
-            .with("pickup", "Obj_AP_Source_123_GH".into()).with("display_actor", "Item_AP_Source_123".into())
+            .with("pickup", pickup.into()).with("display_actor", "Item_AP_Source_123".into())
             .with("flag_name", flag.into()).with("flag_hash", (murmur::murmur3_32(flag.as_bytes(), 0) as i64).into())
-            .with("metadata", catalogue.get(name).unwrap().clone())
+            .with("metadata", metadata.clone())
     }
     fn input(records: Vec<Json>) -> Json { Json::obj().with("records", Json::Arr(records)) }
 
@@ -245,16 +254,35 @@ mod tests {
     }
 
     #[test]
+    fn only_container_drops_fall_and_each_pickup_matches_its_item_actor() {
+        for (name, falls) in [
+            ("KF House of Twins Pot 1", true), ("DMC Upper Local Child Remake Crate 1", true),
+            ("Hideout Break Room Adult Remake Flying Pot 1", true), ("Kak Hole Beehive 1", true),
+            ("Colossus Adult Rock 1", true), ("Bottom of the Well Grass 1", true),
+            ("Colossus GS Tree", false), ("Deku Tree Queen Gohma Heart", false),
+        ] {
+            let row = record(name);
+            let job = jobs(&input(vec![row.clone()])).unwrap().remove(0);
+            assert_eq!(kit::hangs(&job.pickup), !falls, "{name}");
+            let wrong = if falls { "Obj_AP_Source_123_GH" } else { "Obj_AP_Source_123_GS" };
+            assert!(jobs(&input(vec![row.clone().with("pickup", wrong.into())])).is_err(), "{name}");
+            assert!(jobs(&input(vec![row.with("actor", "Item_AP_Other".into())])).is_err(), "{name}");
+        }
+    }
+
+    #[test]
     fn breaking_container_replacement_never_writes_a_collection_flag() {
         let job = jobs(&input(vec![record("KF House of Twins Pot 1")])).unwrap().remove(0);
         let variant = &job.variants[0];
         let flag = Node::Map(vec![("Gyaml".into(), Node::Str("Obj_Pot_A_01".into())),
-            ("Hash".into(), Node::U64(variant.hash)), ("Dynamic".into(), Node::Map(vec![("Keep".into(), Node::Bool(true))]))]);
+            ("Hash".into(), Node::U64(variant.hash)), ("Dynamic".into(), Node::Map(vec![
+                ("Keep".into(), Node::Bool(true)), ("Drop__DropActor_Substitute".into(), Node::Str("Obj_Heart".into()))]))]);
         let mut y = Byml { root: Node::Map(vec![("Actors".into(), Node::Arr(vec![flag]))]), version: 2, big: false };
         validate_original(&mut y, &job, variant).unwrap();
         replace(&mut y, &job, variant).unwrap();
         let actor = map_actor(&mut y, variant.hash).unwrap();
         assert_eq!(actor.get("Dynamic").unwrap().get("Drop__DropActor").and_then(Node::as_str), Some(job.pickup.as_str()));
+        assert_eq!(actor.get("Dynamic").unwrap().get("Drop__DropActor_Substitute").and_then(Node::as_str), Some("Obj_AP_Source_123_GS"));
         assert_eq!(actor.get("Dynamic").unwrap().get("Keep"), Some(&Node::Bool(true)));
         assert!(actor.get("Presence").is_none());
         assert!(!format!("{actor:?}").contains("Archipelago.Source"));

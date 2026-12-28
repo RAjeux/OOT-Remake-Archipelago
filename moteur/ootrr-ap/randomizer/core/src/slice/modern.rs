@@ -29,7 +29,7 @@ fn count(features: &Json, name: &str, maximum: i64) -> Res<i64> {
     Ok(n)
 }
 
-fn replace_location(spec: &mut Spec, name: &str, rule: &str) {
+fn edit_locations(spec: &mut Spec, mut edit: impl FnMut(&mut Vec<(String, RuleJson)>)) {
     for file in &mut spec.regions {
         let RuleJson::Arr(regions) = file else { continue };
         for region in regions {
@@ -37,12 +37,18 @@ fn replace_location(spec: &mut Spec, name: &str, rule: &str) {
             for (key, value) in fields {
                 if key != "locations" { continue; }
                 let RuleJson::Obj(locations) = value else { continue };
-                for (location, value) in locations {
-                    if location == name { *value = RuleJson::Str(rule.to_string()); }
-                }
+                edit(locations);
             }
         }
     }
+}
+
+fn replace_location(spec: &mut Spec, name: &str, rule: &str) {
+    edit_locations(spec, |locations| {
+        for (location, value) in locations {
+            if location == name { *value = RuleJson::Str(rule.to_string()); }
+        }
+    });
 }
 
 pub fn apply_features(spec: &mut Spec, features: &Json) -> Res<()> {
@@ -102,6 +108,14 @@ pub fn rebuild(seed: &SeedFile, features: &Json) -> Res<(World, Placement)> {
     let shop_data = layout.as_ref().map(|l| crate::shops::logic::data_with(data, l)).transpose()?;
     let data = shop_data.as_ref().unwrap_or(data);
     let mut spec = logic::spec_for(data, &plan.logic(), true)?;
+    // The historical catalogue assigned placeholder rewards to switch
+    // weights. Only a seed with an actual legacy check needs that route.
+    edit_locations(&mut spec, |locations| {
+        locations.retain(|(location, _)| {
+            let name = location.split(crate::slice::data::SEP).next().unwrap();
+            !crate::pot_slice::pick::SWITCH_CRATES.contains(&name) || seed.placements.contains_key(name)
+        });
+    });
     apply_features(&mut spec, features)?;
     if let Some(layout) = &layout { crate::shops::logic::patch(&mut spec, layout)?; }
     let mut world = logic::world_from(spec)?;

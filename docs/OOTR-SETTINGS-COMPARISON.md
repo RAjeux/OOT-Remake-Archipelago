@@ -9,8 +9,8 @@ not be compared directly with the remake's 118 native setting keys.
 
 The [native compatibility table](SETTINGS-COMPATIBILITY.md) accounts for all 118
 keys: 94 are exposed, and each omitted key has a specific implementation or
-compatibility reason. The 54 integration controls include early items, adult trades, the
-Master Sword, DeathLink, shop hours and the [selective upstream additions](UPSTREAM-INTEGRATION.md).
+compatibility reason. The 56 integration controls include early items, adult trades, the
+Master Sword, DeathLink, shop hours, container colours, underwater glow and the [selective upstream additions](UPSTREAM-INTEGRATION.md).
 Some concepts have different names or narrower scopes:
 
 | Concept | Integration control or scope |

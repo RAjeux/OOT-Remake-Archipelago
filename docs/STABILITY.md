@@ -277,10 +277,18 @@ default configuration has 169. Fixed and unselected rewards stay native.
 
 All 100 selected Skulltulas and all 64 purchases in an enabled shop shuffle are
 networked. Their previous reward is replaced, not granted alongside an AP item.
-Collection commits the check; killing an enemy or breaking a container does
-not. Uncollected containers reset on an area change so their dropped reward
-can be retried. A collected source stays hidden through its saved AP presence
-flag, including supported age/layout variants and old-save restoration.
+Only collecting the reward commits the check. Items released by breakable
+containers fall and can be collected by touch. Wall tokens and placed items
+keep their original positions. If you miss a drop, reload the save or re-enter
+the area to retry the container. Renewable containers use the saved AP pickup
+flag to stay hidden after collection across age and layout variants.
+
+Each player's YAML can enable `container_colors: true` to highlight shuffled
+pots (including flying pots), crates, grass and rocks in turquoise. Ordinary
+scenery and beehives keep their native appearance. The generated player file
+stores this choice. Older player files default to the original colours. The
+prepared mod cache distinguishes both variants while the room identity,
+location list, rewards and save flags stay the same.
 
 Native filler-only restrictions are preserved for 35 possible sources: 23
 Skulltulas, nine chests and three ground pickups. Their final AP contents cannot
@@ -297,8 +305,8 @@ AP fill, including when the candidate location belongs to another game.
 AP's standard prefill reserves these narrow pools before unrestricted rewards;
 compatible songs and dungeon rewards can cross between Zelda players.
 
-The application adds an English/French editor driven by the same 97-control
-schema as YAML/APWorld. Applied values and the UI language are used for export.
+The English/French editor uses the same settings as the YAML and APWorld.
+Applied values and the UI language are used for export.
 `shops_always_open` opens the eight item shops and Mask Shop at either time of
 day, while retaining quest requirements and minigame hours. Native enum values
 and all previous defaults remain intact. The 0.10 title and cinematic behavior
@@ -492,6 +500,14 @@ Use the official portable 0.8.1 builder selected during configuration. The
 configuration checks its settings protocol before a build. The 0.8.2 builder
 renames some locations and can assign the same old seed name to another actor;
 it must not silently interpret this integration's frozen seed catalogue.
+
+If the portable builder reports an upgrade tier conflict for an AP pickup,
+retry the same player file with the updated launcher. During construction,
+the launcher checks for further conflicts after each group of temporary
+exchanges with AP chests. Each exchange requires a selected physical AP
+reward and a distinct AP chest containing a safe filler. The launcher
+restores the original geometry and uses the room's item assignments.
+The player file and the room stay unchanged.
 
 ## Validation boundaries
 

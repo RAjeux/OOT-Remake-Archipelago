@@ -14,11 +14,16 @@ spec = importlib.util.spec_from_file_location('ootrr_map_geometry',
     Path(__file__).resolve().parents[1] / 'tools/poptracker_map_data.py')
 maps = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(maps)
+sys.path.insert(0, str(maps.ROOT / 'client'))
 
 spec = importlib.util.spec_from_file_location('ootrr_map_renderer',
     Path(__file__).resolve().parents[1] / 'tools/poptracker_maps.py')
 renderer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(renderer)
+
+TRAIL_RUPEES = ('DMT Rock Red Rupee', *(f'Death Mountain Remake Rupee {n}' for n in range(1, 6)))
+FIELD_RUPEES = tuple(f'Lake Hylia Remake Rupee {n}' for n in range(1, 4))
+RANCH_POTS = ('LLR Rain Shed Pot 2', 'LLR Rain Shed Pot 1', 'LLR Rain Shed Pot 3', 'LLR Front Pot 4')
 
 
 class GeographicMapTests(unittest.TestCase):
@@ -74,8 +79,138 @@ class GeographicMapTests(unittest.TestCase):
                           * 512 * gobs * ((width + 3) // 4))
             self.assertLessEqual(max(addresses) + 16, allocation)
 
+    def test_surface_entrances_use_the_matching_age_and_distinct_graves_and_grottos(self):
+        names = ('Graveyard Shield Grave Chest', 'Graveyard Heart Piece Grave Chest', 'ZR Open Grotto Chest')
+        cow_grotto = ('HF Cow Grotto Cow', 'HF Cow Grotto Pot 2', 'LLR Talons House Pot 1')
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            game = root/'game'
+            docs = {maps.CAPTURE: {'MapCaptureParamArray': []}, maps.MENU: {'MapMenuParamArray': []},
+                    maps.PARAM: {}}
+            sources = json.loads(maps.SOURCE.read_bytes())['sources']
+            expected = {}
+            for age in ('Child', 'Adult'):
+                pots = tuple(f'Zora River {age} Remake Pot {n}' for n in range(1, 5))
+                groups = [(name,) for name in names] + [pots, cow_grotto, TRAIL_RUPEES, FIELD_RUPEES]
+                pool = tuple(f'Lon Lon Ranch {age} Remake Crate {n}'
+                             for n in range(1, 4 if age == 'Child' else 3))
+                groups.append(pool)
+                if age == 'Child':
+                    groups.append(RANCH_POTS)
+                for i, group in enumerate(groups):
+                    pos = [i * 3, 100, int(age == 'Adult')]
+                    for name in group:
+                        variant, = (v for v in sources[name]['variants'] if '_' + age in v['file'])
+                        file = variant['file']
+                        docs.setdefault(file, {'Actors': []})['Actors'].append(
+                            {'Hash': int(variant['actor']), 'Gyaml': 'Reward', 'Translate': [0, 80, 0]})
+                        expected[name, age.lower()] = pos
+                    static = file.replace('_Dynamic.bcett', '_Static.bcett')
+                    if group == TRAIL_RUPEES:
+                        anchor = '6854357539893764747' if age == 'Child' else '16532786447176481332'
+                    elif group == FIELD_RUPEES:
+                        anchor = '7887082139448367154' if age == 'Child' else '15815128506208790747'
+                    elif group == RANCH_POTS:
+                        anchor = '10956081412177794257'
+                    elif group == pool:
+                        anchor = '4214786986057507022' if age == 'Child' else '5725189644076114201'
+                    else:
+                        anchor = maps.SURFACE_ENTRANCES[group[0]][maps._map_id(static)]
+                    docs.setdefault(static, {'Actors': []})['Actors'].append(
+                        {'Hash': int(anchor), 'Gyaml': 'DestinationAnchor',
+                         'Name': 'HidingHole_FieldEntranceGo', 'Translate': pos})
+            for file in docs:
+                path = game/file
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            with patch.object(maps, '_codec', return_value=object()), \
+                    patch.object(maps, '_read', side_effect=lambda game, codec, path: docs[path]):
+                pins = maps.extract(game, root/'cache', native_art=False)['locations']
+            for (name, age), pos in expected.items():
+                pin, = (p for p in pins[name] if p['age'] == age)
+                self.assertEqual(pin['provenance'], 'grotto_entrance')
+                self.assertEqual(pin['pos'], pos)
+
+    def test_field_grass_overlapping_inset_cameras_stays_on_the_field(self):
+        examples = {
+            'HF Child Grass 19': ('HyruleField_Child', 44.53, 142.72),
+            'HF Child Grass 20': ('HyruleField_Child', 44.64, 144.40),
+            'HF Adult Grass 10': ('HyruleField_Adult', -151.96, 330.33),
+            'HF Adult Grass 12': ('HyruleField_Adult', 3.90, 358.56),
+            'HF Child Grass 2': ('LakeHylia_Child', -232.54, 577.06),
+            'LLR Rain Shed Pot 1': ('LonLonRanch_Child', -47.50, 306.11),
+        }
+        captures, menu = [], []
+        for area, x, z, height in (('HyruleField', -23, 197, 736), ('LonLonRanch', -86, 239, 276),
+                                   ('LakeHylia', -200, 490, 422)):
+            captures.append({'CameraPos': {'X': x, 'Z': z}, 'Height': height})
+            menu.append({'LocationName': area, 'BancName': [area + '_Child', area + '_Adult']})
+        docs = {maps.CAPTURE: {'MapCaptureParamArray': captures},
+                maps.MENU: {'MapMenuParamArray': menu}, maps.PARAM: {}}
+        sources = json.loads(maps.SOURCE.read_bytes())['sources']
+        for name, (_, x, z) in examples.items():
+            variant, = sources[name]['variants']
+            docs.setdefault(variant['file'], {'Actors': []})['Actors'].append(
+                {'Hash': int(variant['actor']), 'Gyaml': 'Plant', 'Translate': [x, 150, z]})
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for name in docs:
+                path = root/'game'/name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            with patch.object(maps, '_codec', return_value=object()), \
+                    patch.object(maps, '_read', side_effect=lambda game, codec, path: docs[path]):
+                native = maps.extract(root/'game', root/'cache', native_art=False)
+            for name, (area, _, _) in examples.items():
+                pin, = native['locations'][name]
+                self.assertEqual(pin['map'], area, name)
+                self.assertFalse(pin['tray'], name)
+            tree = ['HF Child Grass 19', 'HF Child Grass 20']
+            grouped = {'field': {'Test': [(n, i, {}, 'grass') for i, n in enumerate(tree)]}, 'ranch': {}}
+            regions = [('field', 'Plaine', 'Field', 'Test'), ('ranch', 'Ranch', 'Ranch', 'Test')]
+            with patch.object(renderer, 'overview', return_value={}):
+                _, _, nodes, _, _ = renderer.render_maps(root, grouped, regions, native)
+            self.assertFalse(nodes['ranch'])
+            marker, = nodes['field']
+            pin, = marker['map_locations']
+            self.assertEqual((pin['map'], pin['x'], pin['y']), ('field__1_0', 672, 391))
+            self.assertIn('arbre isolé', marker['name'])
+            self.assertEqual([s['ref'] for s in marker['sections']], ['Plaine/Test/' + n for n in tree])
+            self.assertIn('nord', marker['sections'][0]['name'])
+            self.assertIn('sud', marker['sections'][1]['name'])
+
+    def test_deku_slingshot_pit_grass_uses_its_room_map_without_moving_lobby_grass(self):
+        scene = 'InsideTheDekuTree'
+        floors = [45, 73, 93.5, 106.5, 118]
+        pit, lobby = (6, 10, 11), (16, 17, 18)
+        sources = json.loads(maps.SOURCE.read_bytes())['sources']
+        docs = {
+            maps.CAPTURE: {'MapCaptureParamArray': [{'CameraPos': {'X': 0, 'Z': 0}, 'Height': 125}]},
+            maps.MENU: {'MapMenuParamArray': [{'LocationName': scene, 'BancName': [scene]}]},
+            maps.PARAM: {scene: {'MinFloor': -2, 'Floor': [{'TransY': y} for y in floors],
+                                'Room': [{'Floor': [0, 1, 2]}, {'Floor': [1]}, {'Floor': [1]}]}},
+        }
+        for i in pit + lobby:
+            variant, = sources[f'Deku Tree Grass {i}']['variants']
+            y = 104.9 if i in pit else 100.0
+            docs.setdefault(variant['file'], {'Actors': []})['Actors'].append(
+                {'Hash': int(variant['actor']), 'Gyaml': 'Grass', 'Translate': [i, y, 0]})
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            game = root/'game'
+            for name in docs:
+                path = game/name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            with patch.object(maps, '_codec', return_value=object()), \
+                    patch.object(maps, '_read', side_effect=lambda _game, _codec, path: docs[path]):
+                pins = maps.extract(game, root/'cache', native_art=False)['locations']
+        for i in pit + lobby:
+            pin, = pins[f'Deku Tree Grass {i}']
+            self.assertEqual((pin['map'], pin['floor'], pin['provenance']),
+                             (scene, 3 if i in pit else 2, 'variant'))
+
     def test_scanner_uses_confirmed_room_and_keeps_game_files_read_only(self):
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'client'))
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             game, cache = root/'game', root/'cache'
@@ -110,7 +245,6 @@ class GeographicMapTests(unittest.TestCase):
 
 
     def test_key_based_target_keeps_its_child_and_adult_physical_actors(self):
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'client'))
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             game, cache = root/'game', root/'cache'
@@ -141,6 +275,179 @@ class GeographicMapTests(unittest.TestCase):
 
 
 class MapPresentationTests(unittest.TestCase):
+    def test_ranch_pots_share_the_child_entrance_in_left_to_right_order(self):
+        names = sorted(RANCH_POTS)
+        grouped = {'ranch': {'Pots': [(name, i, {}, 'test') for i, name in enumerate(names)]}}
+        native = {'maps': [{'id': f'LonLonRanch_{age.title()}', 'age': age, 'art': []}
+                           for age in ('child', 'adult')],
+                  'locations': {n: [{'map': 'LonLonRanch_Child', 'floor': None, 'u': .68, 'v': .76,
+                                     'provenance': 'grotto_entrance'}] for n in names}}
+        with tempfile.TemporaryDirectory() as temp, patch.object(renderer, 'overview', return_value={}):
+            _, _, nodes, _, _ = renderer.render_maps(
+                Path(temp), grouped, [('ranch', 'Ranch', 'Ranch', 'Test')], native)
+        marker, = nodes['ranch']
+        self.assertIn('sol à bombarder', marker['name'])
+        pin, = marker['map_locations']
+        self.assertEqual((pin['map'], pin['x'], pin['y']), ('ranch__1_0', 760, 651))
+        self.assertEqual([s['ref'] for s in marker['sections']], ['Ranch/Pots/' + n for n in RANCH_POTS])
+        labels = [s['name'] for s in marker['sections']]
+        self.assertTrue(all('gauche' in name for name in labels[:2]))
+        self.assertTrue(all('droite' in name for name in labels[2:]))
+        self.assertEqual(len(set(labels)), 4)
+
+    def test_trail_storms_grotto_has_one_pin_per_age_separate_from_surface_rocks(self):
+        rock = 'DMT Surface Rock'
+        names = TRAIL_RUPEES + (rock,)
+        grouped = {'trail': {'Test': [(name, i, {}, 'test') for i, name in enumerate(names)]}}
+        surfaces = [{'id': f'DeathMountainTrail_{age.title()}', 'age': age, 'art': []} for age in ('child', 'adult')]
+        native = {'maps': surfaces, 'locations': {
+            name: [{'map': s['id'], 'floor': None, 'u': .55, 'v': .535,
+                    'provenance': 'variant' if name == rock else 'grotto_entrance'} for s in surfaces]
+            for name in names}}
+        with tempfile.TemporaryDirectory() as temp, patch.object(renderer, 'overview', return_value={}):
+            _, _, nodes, _, _ = renderer.render_maps(
+                Path(temp), grouped, [('trail', 'Sentier', 'Trail', 'Test')], native)
+        for surface, age in (('trail__1_0', 'Enfant'), ('trail__0_0', 'Adulte')):
+            pins = [node for node in nodes['trail'] if node['map_locations'][0]['map'] == surface]
+            self.assertEqual(len(pins), 2)
+            grotto, = (node for node in pins if 'Grotte du Chant des Tempêtes · six rubis · ' + age == node['name'])
+            self.assertCountEqual([s['ref'] for s in grotto['sections']], ['Sentier/Test/' + n for n in TRAIL_RUPEES])
+            other, = (node for node in pins if node != grotto)
+            self.assertEqual(other['sections'], [{'ref': 'Sentier/Test/' + rock}])
+            a, b = (node['map_locations'][0] for node in pins)
+            self.assertGreaterEqual(max(abs(a[k] - b[k]) for k in ('x', 'y')), renderer.MARKER_GAP)
+
+    def test_jabu_floor_pickups_keep_their_own_pins_and_original_crate_paths(self):
+        main = 'Jabu Jabus Belly Main Remake Crate 1'
+        switch = 'Jabu Jabus Belly Before Boss Remake Crate 1'
+        spider = 'Jabu Jabus Belly GS Near Boss'
+        positions = {main: (578, 640), switch: (609, 588), spider: (700, 595)}
+        grouped = {'jabu': {'Test': [(name, i, {}, 'test') for i, name in enumerate(positions)]}}
+        scene = 'InsideJabuJabuBelly'
+        native = {'maps': [{'id': scene, 'age': None, 'floors': {'min': -1, 'ys': [66, 88, 96]}, 'art': []}],
+                  'locations': {name: [{'map': scene, 'floor': 2, 'u': (x-80)/1000, 'v': (y-104)/720}]
+                                for name, (x, y) in positions.items()}}
+        with tempfile.TemporaryDirectory() as temp, patch.object(renderer, 'overview', return_value={}):
+            _, _, nodes, _, _ = renderer.render_maps(
+                Path(temp), grouped, [('jabu', 'Jabu', 'Jabu', 'Test')], native)
+        self.assertEqual(len(nodes['jabu']), 3)
+        titles, labels = {}, {}
+        for node in nodes['jabu']:
+            section, = node['sections']
+            key = section['ref'].removeprefix('Jabu/Test/')
+            pin, = node['map_locations']
+            self.assertEqual((pin['map'], pin['x'], pin['y']), ('jabu__0_2', *positions[key]))
+            titles[key] = node['name']
+            labels[key] = section.get('name')
+        self.assertIn('Au sud · objet au sol dès l’entrée', titles[main])
+        self.assertIn('Objet au sol · active l’interrupteur puis reviens', titles[switch])
+        self.assertEqual(labels[main], 'Au sud · objet au sol, même après activation')
+        self.assertEqual(labels[switch], 'Près de l’interrupteur · objet au sol au retour')
+        self.assertIsNone(labels[spider])
+        self.assertTrue(titles[spider].startswith('Repère '))
+        self.assertTrue(all('Étage 1' in titles[key] for key in (main, switch)))
+
+    def test_cow_grotto_pots_share_a_field_pin_separate_from_cow_and_surface_rocks(self):
+        cow, pot, ranch = 'HF Cow Grotto Cow', 'HF Cow Grotto Pot 2', 'LLR Talons House Pot 1'
+        rock = 'HF Surface Rock'
+        regions = [('field', 'Plaine', 'Field', 'Test'), ('ranch', 'Ranch', 'Ranch', 'Test')]
+        grouped = {'field': {'Test': [(name, i, {}, 'test') for i, name in enumerate((cow, pot, rock))]},
+                   'ranch': {'Test': [(ranch, 3, {}, 'test')]}}
+        surfaces = [{'id': f'HyruleField_{age.title()}', 'age': age, 'art': []} for age in ('child', 'adult')]
+        native = {'maps': surfaces, 'locations': {
+            name: [{'map': s['id'], 'floor': None, 'u': .18, 'v': .3899 if name == rock else .39,
+                    'provenance': 'variant' if name == rock else 'grotto_entrance'} for s in surfaces]
+            for name in (cow, pot, ranch, rock)}}
+        with tempfile.TemporaryDirectory() as temp, patch.object(renderer, 'overview', return_value={}):
+            _, _, nodes, _, _ = renderer.render_maps(Path(temp), grouped, regions, native)
+        for surface in ('field__0_0', 'field__1_0'):
+            pins = [node for node in nodes['field'] if node['map_locations'][0]['map'] == surface]
+            self.assertEqual(len(pins), 3)
+            pots, = (node for node in pins if 'toile sud-est' in node['name'])
+            self.assertEqual({s['ref'] for s in pots['sections']}, {'Plaine/Test/' + pot, 'Ranch/Test/' + ranch})
+            animal, = (node for node in pins if 'galerie nord' in node['name'])
+            self.assertEqual(animal['sections'], [{'ref': 'Plaine/Test/' + cow}])
+            rocks, = (node for node in pins if node not in (animal, pots))
+            y = rocks['map_locations'][0]['y']
+            self.assertLessEqual(animal['map_locations'][0]['y'], y - renderer.MARKER_GAP)
+            self.assertGreaterEqual(pots['map_locations'][0]['y'], y + renderer.MARKER_GAP)
+
+    def test_goron_crate_hint_is_separate_from_the_spider_and_center_chest(self):
+        crate, spider, chest = 'GC Boulder Maze Crate', 'GC GS Boulder Maze', 'GC Maze Center Chest'
+        positions = {crate: (303, 414), spider: (303, 414), chest: (309, 431)}
+        grouped = {'goron': {'Test': [(name, i, {}, 'test') for i, name in enumerate(positions)]}}
+        native = {'maps': [{'id': 'GoronCity_Child', 'age': 'child', 'art': []}], 'locations': {
+            name: [{'map': 'GoronCity_Child', 'floor': None, 'u': (x-80)/1000, 'v': (y-104)/720}]
+            for name, (x, y) in positions.items()}}
+        with tempfile.TemporaryDirectory() as temp, patch.object(renderer, 'overview', return_value={}):
+            _, _, nodes, _, _ = renderer.render_maps(
+                Path(temp), grouped, [('goron', 'Goron', 'Goron', 'Test')], native)
+        self.assertEqual(len(nodes['goron']), 3)
+        pins = {}
+        for node in nodes['goron']:
+            section, = node['sections']
+            key = section['ref'].split('/')[-1]
+            pins[key], = node['map_locations']
+            if key == crate:
+                self.assertIn('Skulltula', node['name'])
+                self.assertIn('revenir', node['name'])
+        self.assertEqual(set(pins), set(positions))
+        for key in (spider, chest):
+            self.assertGreaterEqual(max(abs(pins[crate][k] - pins[key][k]) for k in ('x', 'y')),
+                                    renderer.MARKER_GAP)
+
+    def test_lab_and_lake_pins_separate_submerged_rewards_from_neighbours(self):
+        for age in ('child', 'adult'):
+            surface = 'LakeHylia_' + age.title()
+            crate = 'Lake Hylia Child Remake Crate 1' if age == 'child' else 'LH Lab Adult Remake Crate 1'
+            pool = {'LH Lab Remake Rupee 1', 'LH Lab Remake Rupee 2'}
+            shallows = {f'Lake Hylia Child Remake Rupee {n}' for n in (7, 8)}
+            neighbours = {'LH Lab Dive', 'LH Freestanding PoH'}
+            coords = {name: (.55, .27) for name in sorted(pool | neighbours | {crate})}
+            if age == 'child':
+                coords.update({name: (.62, .39) for name in sorted(shallows | {'LH Underwater Item'})})
+            native = {'maps': [{'id': surface, 'age': age, 'art': []}], 'locations': {
+                name: [{'map': surface, 'floor': None, 'u': u, 'v': v}] for name, (u, v) in coords.items()}}
+            grouped = {'lake': {'Test': [(name, i, {}, 'heart') for i, name in enumerate(coords)]}}
+            with tempfile.TemporaryDirectory() as temp, patch.object(renderer, 'overview', return_value={}):
+                _, _, nodes, _, _ = renderer.render_maps(
+                    Path(temp), grouped, [('lake', 'Lake', 'Lake', 'Test')], native)
+            groups = [{s['ref'].split('/')[-1] for s in n['sections']} for n in nodes['lake']]
+            self.assertIn(pool, groups)
+            self.assertIn({crate}, groups)
+            if age == 'child':
+                self.assertIn(shallows, groups)
+                self.assertIn({'LH Underwater Item'}, groups)
+            pins = [node['map_locations'][0] for node in nodes['lake']]
+            for i, pin in enumerate(pins):
+                for other in pins[i+1:]:
+                    self.assertGreaterEqual(max(abs(pin[k] - other[k]) for k in ('x', 'y')), renderer.MARKER_GAP)
+
+    def test_storms_pots_share_one_entrance_but_never_a_surface_rock(self):
+        rocks = {(x, y): [str((x, y))] for x in (204, 215) for y in (451, 463)}
+        pots = [f'Pot {i}' for i in range(1, 5)]
+        groups = renderer.surface_markers(rocks, {(209, 457): pots})
+        self.assertEqual(len(groups), 5)
+        self.assertEqual([anchor for _, refs, anchor in groups if refs == pots], [(209, 457)])
+        for i, ((x, y), _, _) in enumerate(groups):
+            for (a, b), _, _ in groups[i+1:]:
+                self.assertGreaterEqual(max(abs(x - a), abs(y - b)), renderer.MARKER_GAP)
+
+    def test_shared_actors_do_not_put_adult_checks_on_child_maps_in_both_age_mode(self):
+        for rid, scene, name in (('kakariko', 'KakarikoVillage', 'Kak Windmill Freestanding PoH'),
+                                 ('graveyard', 'Graveyard', 'Graveyard Freestanding PoH')):
+            surfaces = [{'id': f'{scene}_{a.title()}', 'age': a, 'art': []} for a in ('child', 'adult')]
+            native = {'maps': surfaces, 'locations': {name: [
+                {'map': s['id'], 'floor': None, 'u': .25, 'v': .5} for s in surfaces]}}
+            grouped = {rid: {'Hearts': [(name, 1, {}, 'heart')]}}
+            with tempfile.TemporaryDirectory() as temp, patch.object(renderer, 'overview', return_value={}):
+                _, _, nodes, _, info = renderer.render_maps(
+                    Path(temp), grouped, [(rid, 'Test', 'Test', 'Test')], native)
+            self.assertEqual(info[rid]['positioned'], 1)
+            self.assertEqual(len(nodes[rid]), 1)
+            self.assertEqual(nodes[rid][0]['map_locations'][0]['map'], rid + '__0_0')
+            self.assertEqual(nodes[rid][0]['sections'], [{'ref': 'Test/Hearts/' + name}])
+
     def test_trays_use_four_readable_columns_and_wide_slots_for_long_labels(self):
         draw = ImageDraw.Draw(Image.new('RGB', (renderer.W, renderer.H)))
         categories = [('Achats', ['a']), ('Coffres', ['b']), ('Contenants et décor', list(range(45))),

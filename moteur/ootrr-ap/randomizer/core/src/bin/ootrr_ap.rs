@@ -334,6 +334,10 @@ mod network_flow_base;
 mod access_logic;
 #[path = "ootrr_ap/cosmetics.rs"]
 mod ap_cosmetics;
+#[path = "ootrr_ap/container_colors.rs"]
+mod container_colors;
+#[path = "ootrr_ap/water_glow.rs"]
+mod water_glow;
 #[path = "ootrr_ap/additional_sources.rs"]
 mod additional_sources;
 
@@ -388,7 +392,9 @@ fn run() -> Result<()> {
         Some("skulls") => ap_skulls::run(&j),
         Some("features") => upstream_features(&j),
         Some("cosmetics") => ap_cosmetics::run(&j),
-        _ => Err("expected generate, catalog, sources, network-flow-base, base-seed, portable-seed, portable-geometry, settings, localize, patch, shops or skulls".into()),
+        Some("container-colors") => container_colors::run(&j),
+        Some("water-glow") => water_glow::run(),
+        _ => Err("expected generate, catalog, sources, network-flow-base, base-seed, portable-seed, portable-geometry, settings, localize, patch, shops, skulls, features, cosmetics, container-colors or water-glow".into()),
     }
 }
 fn main() {

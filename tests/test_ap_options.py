@@ -167,6 +167,22 @@ class APChoiceContractTests(unittest.TestCase):
         self.assertEqual(len(grouped), len(settings.OPTION_SPECS))
         self.assertEqual(set(grouped), set(self.world.OPTION_TYPES.values()))
 
+    def test_visual_options_are_ap_toggles_outside_the_native_settings(self):
+        default = self.world.option_values(types.SimpleNamespace())
+        for key, initial in (("container_colors", False), ("underwater_item_glow", True)):
+            with self.subTest(key=key):
+                option = self.world.OPTION_TYPES[key]
+                self.assertTrue(issubclass(option, self.ap.Toggle))
+                self.assertIs(self.world.RemakeOptions.__annotations__[key], option)
+                self.assertEqual(option.default, int(initial))
+                self.assertIn(key, settings.AP_ONLY)
+                self.assertIs(default[key], initial)
+                for enabled in (False, True):
+                    rolled = types.SimpleNamespace(**{key: option.from_any(enabled)})
+                    values = self.world.option_values(rolled)
+                    self.assertIs(values[key], enabled)
+                    self.assertEqual(settings.engine_settings(values), settings.engine_settings(default))
+
     def test_every_exposed_choice_loads_with_reserved_key_checks_enabled(self):
         for name, option in self.world.OPTION_TYPES.items():
             with self.subTest(option=name):
@@ -305,6 +321,19 @@ class PrimaryAPChoiceTests(APChoiceContractTests):
         for prefix in ("option_", "alias_"):
             with self.assertRaises(AssertionError):
                 type("ForbiddenReservedValue", (self.ap.Choice,), {prefix + "random": 1})
+
+    def test_missing_and_boolean_visual_options_leave_the_generator_rng_unchanged(self):
+        worlds = types.ModuleType("worlds")
+        worlds.AutoWorldRegister = types.SimpleNamespace(world_types={GAME: types.SimpleNamespace()})
+        for key, initial in (("container_colors", False), ("underwater_item_glow", True)):
+            option = self.world.OPTION_TYPES[key]
+            for document in ({}, {key: False}, {key: True}):
+                with self.subTest(key=key, yaml=document), patch.dict(sys.modules, {"worlds": worlds}):
+                    rolled = argparse.Namespace(game=GAME, name="ContractTest")
+                    state = random.getstate()
+                    self.generator.handle_option(rolled, document, key, option, None)
+                    self.assertEqual(random.getstate(), state)
+                    self.assertIs(self.world.option_values(rolled)[key], document.get(key, initial))
 
     def test_actual_generator_rolls_scalar_weighted_and_list_inputs_before_native_mapping(self):
         option = self.world.OPTION_TYPES["shuffle_shops"]

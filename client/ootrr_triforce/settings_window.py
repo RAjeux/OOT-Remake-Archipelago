@@ -13,6 +13,15 @@ from .settings_labels import (GROUP_ORDER, active_reason, choice_description, ch
 from .ui_theme import apply_theme, COLORS
 
 
+# These reusable weights still have AP identities in older rooms. Keep
+# imported rows visible and removable, but never offer them for a new plan.
+LEGACY_SWITCH_CRATES = frozenset({
+    "Jabu Jabus Belly Main Remake Crate 1",
+    "Jabu Jabus Belly Before Boss Remake Crate 1",
+    "Fire Temple Flame Maze Remake Crate 1",
+})
+
+
 def search_text(value):
     """Match English/French text and YAML IDs without case or accent sensitivity."""
     return "".join(char for char in unicodedata.normalize("NFKD", str(value)).casefold()
@@ -711,7 +720,7 @@ class MappingEditor:
             selected_values = (self._text("Original", "D'origine"), self._text("Random", "Aléatoire"))
         else:
             from .catalog import ITEM_IDS, LOCATION_IDS
-            self.key_labels = {key: key for key in sorted(LOCATION_IDS)}
+            self.key_labels = {key: key for key in sorted(LOCATION_IDS) if key not in LEGACY_SWITCH_CRATES}
             keys, selected_values = tuple(self.key_labels), tuple(sorted(ITEM_IDS))
         self.key_box = ttk.Combobox(editor, textvariable=self.key_var, values=keys,
                                    state="readonly" if self.colors else "normal", width=42)
@@ -783,6 +792,11 @@ class MappingEditor:
     def add(self):
         key = self.key_labels.get(self.key_var.get(), self.key_var.get())
         value = self.value_var.get()
+        if self.name == "item_plando" and key in LEGACY_SWITCH_CRATES:
+            self.status.configure(text=self._text(
+                "This switch block no longer holds an item in new games. Choose another location.",
+                "Ce cube d’interrupteur ne contient plus d’objet dans les nouvelles parties. Choisis un autre emplacement."))
+            return
         if self.colors:
             if value == self._text("Original", "D'origine"):
                 value = "original"

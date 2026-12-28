@@ -14,6 +14,7 @@ import tempfile
 
 from .app_runtime import resource_root, spawn_process
 from .i18n import tr
+from .native_lifecycle import SWIMMING_BUILD_MARK
 from .save_bridge import atomic
 
 HOST_SHA = "0aef69b2bc613835a510b42528b849d0ca980987d0c7cf319fb0019e3c6d0b26"
@@ -254,6 +255,7 @@ def compiled_executable(romfs, tools=None):
                 continue
             with executable.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
                 if (data.find(b"OOTRR-AP native ABI 1") < 0 or data.find(expected) < 0
+                        or data.find(SWIMMING_BUILD_MARK) < 0
                         or data.find("OOTRR_AP_BASE".encode("utf-16-le")) < 0):
                     continue
             with renderer.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:

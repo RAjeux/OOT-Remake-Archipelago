@@ -27,8 +27,8 @@ from .save_bridge import atomic, exclusive, history_cursor, write_json
 
 # Shop selection identities and presentation transforms must be regenerated
 # alongside the NPC handover, menu, opening, fish entrance, Goron cell,
-# Lake Hylia pickup and one-time Gerudo rescue repairs.
-PREPARED_RESOURCE_REVISION = 18
+# Lake Hylia pickup, Gerudo rescue and first-clear boss warp rewards.
+PREPARED_RESOURCE_REVISION = 22
 PREPARED_RESOURCE_MARKER = Path("Archipelago/prepared-v1.json")
 
 

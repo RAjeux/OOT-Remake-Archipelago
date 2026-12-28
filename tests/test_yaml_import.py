@@ -50,6 +50,26 @@ class PlayerYamlImportTests(unittest.TestCase):
         self.assertFalse(imported.invalid_options)
         self.assertEqual(rendered(imported), yaml.safe_load(text))
 
+    def test_container_colors_imports_and_edits_preserve_existing_shuffles(self):
+        old = {"shuffle_rocks": "overworld", "shuffle_pots": "dungeons"}
+        imported = parse_yaml(document(old))
+        self.assertIs(imported.values["container_colors"], False)
+        self.assertEqual(rendered(imported)[GAME], old)
+        enabled = rendered(imported, {"container_colors": True})[GAME]
+        self.assertEqual(enabled, dict(old, container_colors=True))
+        restored = parse_yaml(document(enabled))
+        self.assertIs(restored.values["container_colors"], True)
+        self.assertEqual(rendered(restored, {"container_colors": False})[GAME], dict(old, container_colors=False))
+
+    def test_old_yaml_defaults_to_underwater_glow_without_inserting_it_until_edited(self):
+        old = {"shuffle_freestanding_items": "overworld", "container_colors": True}
+        imported = parse_yaml(document(old))
+        self.assertIs(imported.values["underwater_item_glow"], True)
+        self.assertEqual(rendered(imported)[GAME], old)
+        edited = rendered(imported, {"underwater_item_glow": False})[GAME]
+        self.assertEqual(edited, dict(old, underwater_item_glow=False))
+        self.assertIs(parse_yaml(document(edited)).values["underwater_item_glow"], False)
+
     def test_weights_random_and_aliases_are_not_rolled_or_replaced(self):
         raw = {"shuffle_shops": {"off": "10", "shuffle": 90.9},
                "starting_hearts": "random-range-low-3-8", "death_link": "random",
