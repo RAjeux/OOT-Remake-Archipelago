@@ -301,7 +301,9 @@ mod tests {
     fn shop_deals_give_back_the_copies_pots_took_before_the_chest_count_is_cut() {
         let d: Data = Data::load().unwrap();
         let s: Settings = Settings::decode(DEALS_AND_POTS).unwrap().settings;
-        let g = generate(&s, "auditb12").unwrap();
+        // With switch weights excluded this roll moves four copies into pots
+        // and returns four from shop deals, leaving one chest copy.
+        let g = generate(&s, "auditb13").unwrap();
         let item: &str = "Bombs (20)";
         let f: &SeedFile = &g.seed_file;
         assert!(crate::pot_slice::targets::delta(&d, f, item) < 0);

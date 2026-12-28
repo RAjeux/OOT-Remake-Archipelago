@@ -1372,7 +1372,7 @@ mod tests {
             f.settings_string = old.to_string();
             got.insert(format!("{old} {seed}"), f.checksum());
         }
-        crate::slice::pins::verify("ap_dungeon_logic_v2/rewards_off_and_stones", &got);
+        crate::slice::pins::verify("ap_switch_crates_v1/rewards_off_and_stones", &got);
     }
 
     #[test]
@@ -1411,7 +1411,7 @@ mod tests {
             assert_eq!(f.placements.keys().filter(|k| k.starts_with("Kak Hole")).count(), 7);
             got.insert(format!("{name} {seed}"), f.checksum());
         }
-        crate::slice::pins::verify("ap_dungeon_logic_v2/beehives", &got);
+        crate::slice::pins::verify("ap_switch_crates_v1/beehives", &got);
     }
 
     #[test]
