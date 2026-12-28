@@ -2,11 +2,10 @@
 
 Play Ocarina of Time Remake in an Archipelago multiworld with a single Windows application. It prepares the mod, manages the connection and launches your compatible game host.
 
-**Current release · 0.10.4-alpha.20** adds early item placement, three enemy
-randomization modes and a shuffle option for the Gerudo Membership Card.
-It also fixes repeat fortress rewards and improves PopTracker's dungeon
-tracking. See the [release notes](docs/RELEASE-NOTES-0.10.4-alpha.20.md)
-for new YAML examples and instructions for existing rooms.
+**Current release · 0.10.4-alpha.21** removes unbreakable switch blocks
+from new rooms and improves blue boss portal rewards. Shuffled pickups are
+easier to see and recover. Read the [release notes](docs/RELEASE-NOTES-0.10.4-alpha.21.md)
+for instructions on updating an existing room.
 
 The 0.10.4 selective upstream integration adds
 current AP access rules, 17 physical sources and optional gameplay, cosmetic
@@ -16,7 +15,7 @@ the matching APWorld and a newly generated room with its own save.
 
 ## Download the current version
 
-**[Download the Windows launcher · 0.10.4-alpha.20](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.20/OOT-Remake-Archipelago-0.10.4-alpha.20.exe)** · [Release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.20) · [Installation en français](docs/INSTALLATION.fr.md)
+**[Download the Windows launcher · 0.10.4-alpha.21](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.21/OOT-Remake-Archipelago-0.10.4-alpha.21.exe)** · [Release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.21) · [Installation en français](docs/INSTALLATION.fr.md)
 
 The Releases list can display older alpha versions first. Use this download
 link for the current supported version; releases marked **ARCHIVE** are kept

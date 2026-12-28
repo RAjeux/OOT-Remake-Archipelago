@@ -4,9 +4,9 @@
 
 ## Download the current launcher
 
-**[Download OOT-Remake-Archipelago-0.10.4-alpha.20.exe](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.20/OOT-Remake-Archipelago-0.10.4-alpha.20.exe)**
+**[Download OOT-Remake-Archipelago-0.10.4-alpha.21.exe](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.21/OOT-Remake-Archipelago-0.10.4-alpha.21.exe)**
 
-The [versioned release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.20) contains the release notes and other assets. A player needs only the EXE; its AP client, Python, Node.js and APWorld are included. The compatible OOTRR 0.8.1 builder is downloaded when preparation first needs it.
+The [versioned release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.21) contains the release notes and other assets. A player needs only the EXE; its AP client, Python, Node.js and APWorld are included. The compatible OOTRR 0.8.1 builder is downloaded when preparation first needs it.
 
 For the tracker, install PopTracker separately and choose **Home → PopTracker**.
 The launcher updates its pack and generates maps and icons from your local game.

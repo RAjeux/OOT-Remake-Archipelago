@@ -1,8 +1,8 @@
 # Updating the launcher and APWorld
 
-**[Download the current Windows launcher, 0.10.4-alpha.20](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.20/OOT-Remake-Archipelago-0.10.4-alpha.20.exe)**
+**[Download the current Windows launcher, 0.10.4-alpha.21](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.21/OOT-Remake-Archipelago-0.10.4-alpha.21.exe)**
 if your older launcher does not have an update button. The [versioned release
-page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.20)
+page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.21)
 identifies the supported native release. Prepared rooms, connection preferences
 and saves remain in LocalAppData when the executable is replaced.
 
@@ -27,6 +27,16 @@ or [the French quickstart](INSTALLATION.fr.md).
 | Your player file belongs to Full 0.11/0.12 | Export a fresh YAML in the current editor and generate a new room with the current APWorld; it is not an in-place conversion. |
 
 ## Update the launcher
+
+Version 0.10.4-alpha.21 excludes three switch blocks from new rooms. The
+organizer should install the matching APWorld and restart Archipelago before
+generating. If your YAML assigns an item to one of these blocks, change
+that placement first. Other YAML files need no edits.
+
+To keep playing your current room, save and close Zelda, then use **Install
+and prepare** with the **same native player file**. Let Triforce rebuild when
+prompted. Open **Home → PopTracker** to install pack 0.4.1.
+[Read about the two older Jabu-Jabu checks and the portal changes](RELEASE-NOTES-0.10.4-alpha.21.md).
 
 Version 0.10.4-alpha.20 fixes repeat Gerudo rewards, the shuffled fish
 entrance at Jabu and several dungeon checks. Save and close Zelda, then
