@@ -1,5 +1,14 @@
 # Stability fixes and upgrade scope
 
+## 0.10.4-beta.1 — First public beta
+
+Before the promotion, one player reported completing a seed without major
+problems. The same player's next seed was still in progress, with inaccurate
+tracker indications and no reported progression blocker. The exact builds
+and option sets for those runs were not recorded as controlled test cases.
+The [first beta](RELEASE-NOTES-0.10.4-beta.1.md) keeps the gameplay from
+alpha.21. Other configurations still need in-game coverage.
+
 ## 0.10.4-alpha.9: large catalogues, native rewards and lifecycle
 
 Long AP pickup selectors now use local function boundaries after each group of
@@ -169,8 +178,8 @@ and receipt/recovery system remain in place. Existing native 0.10 rooms retain
 their player files, saves and generated catalogue. New options and checks need
 the matching APWorld and a newly generated room with a dedicated save.
 
-This remains an alpha; new difficulty settings are experimental and Longshot
-is not a supported launcher host. See the
+The new difficulty settings in alpha.1 were experimental. Longshot
+was outside the launcher's supported hosts. See the
 [release notes](RELEASE-NOTES-0.10.4-alpha.1.md) and
 [scoped validation results](UPSTREAM-VALIDATION.md). Historical records follow.
 

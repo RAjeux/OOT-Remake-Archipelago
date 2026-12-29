@@ -48,7 +48,7 @@ the versioned tag links.
 Commit the version, source changes, release notes and new reference. Let normal
 CI pass, then create an annotated `v<version>` tag on that exact commit. Push
 the tag and wait for its release-reference check and other checks to pass
-before publishing the release. Alpha versions remain GitHub prereleases.
+before publishing the release. Both alpha and beta versions are GitHub prereleases.
 
 The launcher updater expects these three assets together:
 
@@ -71,11 +71,11 @@ Do not overwrite published assets or move a published tag to another commit.
 
 ## Keep the current download clear
 
-GitHub's Releases list is not a reliable chronological order for alpha tags.
+GitHub's Releases list can show older prereleases first.
 Keep the README's **Download the current version** section as the stable public
 entry point, linking to the reviewed version's exact EXE and release page.
-Do not use `/releases/latest` for the alpha channel: GitHub excludes prereleases
-from that endpoint, and alpha releases must retain their prerelease status.
+Use explicit links for alpha and beta releases. GitHub excludes prereleases
+from `/releases/latest`.
 
 After the new release is public and verified, update the public README and
 installation-guide download links, then mark its title **CURRENT /

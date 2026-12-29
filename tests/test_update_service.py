@@ -206,7 +206,7 @@ class DownloadAndReplacementTests(unittest.TestCase):
         with patch.object(updates,'_open',side_effect=lambda url:BytesIO(self.responses[url])):
             return updates.download_update(self.release,base=self.base)
 
-    def schedule(self,download,world_target=None,target_name=None):
+    def schedule(self,download,world_target=None,target_name=None,current='1.0.0-alpha.1'):
         target=self.home/(target_name or 'Portable launcher renamed.exe')
         target.write_bytes(executable(b'old'))
         self.target=target
@@ -215,7 +215,7 @@ class DownloadAndReplacementTests(unittest.TestCase):
             updates._ready(path,plan)
             return type('Child',(),{'poll':lambda self:None})()
         with patch.object(updates,'can_replace_executable',return_value=True), \
-             patch.object(updates,'current_version',return_value='1.0.0-alpha.1'), \
+             patch.object(updates,'current_version',return_value=current), \
              patch.object(updates.sys,'executable',str(target)), \
              patch.object(updates,'_parent_processes',return_value=[dict(pid=101,created=1,image=str(target))]), \
              patch.object(updates.app_runtime,'spawn_process',side_effect=spawn) as started:
@@ -226,6 +226,27 @@ class DownloadAndReplacementTests(unittest.TestCase):
         return Path(result['plan'])
 
     def assert_save(self):self.assertEqual(self.save.read_bytes(),b'unchanged synthetic save')
+
+    def test_alpha_21_can_move_to_either_beta_and_beta_1_can_upgrade_again(self):
+        alpha,first,second='0.10.4-alpha.21','0.10.4-beta.1','0.10.4-beta.2'
+        rows=[release(version,f'2026-12-{day}T10:00:00Z')
+              for day,version in enumerate((alpha,first,second),start=20)]
+        for current,count,expected in ((alpha,2,first),(alpha,3,second),(first,3,second)):
+            with self.subTest(current=current,expected=expected):
+                self.release=checked(rows[:count],current=current)
+                self.assertTrue(self.release['include_prereleases'])
+                self.assertTrue(self.release['update_available'])
+                self.assertEqual(self.release['latest_version'],expected)
+                self.responses=rows[count-1][1]
+                with patch.object(updates,'_file_version',return_value={
+                        'ProductName':updates.PRODUCT_NAME,'ProductVersion':expected}):
+                    update=self.download()
+                    plan=self.schedule(update,current=current)
+                self.assertEqual(json.loads(plan.read_bytes())['version'],expected)
+                self.assertEqual(Path(update['executable']).name,f'OOT-Remake-Archipelago-{expected}.exe')
+                self.assertEqual(Path(update['apworld']).read_bytes(),world())
+        self.assertFalse(checked(rows,current=second)['update_available'])
+        self.assert_save()
 
     def test_verified_download_progress_does_not_execute_or_change_user_data(self):
         progress=[]
