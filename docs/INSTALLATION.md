@@ -4,9 +4,9 @@
 
 ## Download the current launcher
 
-**[Download OOT-Remake-Archipelago-0.10.4-alpha.21.exe](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.21/OOT-Remake-Archipelago-0.10.4-alpha.21.exe)**
+**[Download OOT-Remake-Archipelago-0.10.4-beta.1.exe](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-beta.1/OOT-Remake-Archipelago-0.10.4-beta.1.exe)**
 
-The [versioned release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.21) contains the release notes and other assets. A player needs only the EXE; its AP client, Python, Node.js and APWorld are included. The compatible OOTRR 0.8.1 builder is downloaded when preparation first needs it.
+The [first public beta](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-beta.1) includes the AP client, Python, Node.js and APWorld in one EXE. The launcher downloads the compatible OOTRR 0.8.1 builder on demand. If you already use alpha.21, update the launcher and keep your current setup.
 
 For the tracker, install PopTracker separately and choose **Home → PopTracker**.
 The launcher updates its pack and generates maps and icons from your local game.
@@ -27,7 +27,7 @@ A player joining a generated room does **not** need an Archipelago installation.
 
 | File | Meaning | Where it goes |
 | --- | --- | --- |
-| `OOT-Remake-Archipelago-0.10.4-alpha.18.exe` | This project's desktop application. | Keep it in a convenient folder and open it to set up or play. |
+| `OOT-Remake-Archipelago-0.10.4-beta.1.exe` | This project's desktop application. | Keep it in a convenient folder and open it to set up or play. |
 | `Player-name.yaml` | A player's options before generation. | Send it to the organizer. It is not the file selected in **Set up a room**. |
 | `ootrr_remake.apworld` | Archipelago's custom game integration. | The organizer uses this launcher's **Install APWorld** action; no separate download is needed. |
 | `AP_…_P…_name.apootrr` | The generated Zelda player file for one slot and room. | That player selects it in **Set up a room**. Keep it to prepare that room again later. |
@@ -109,4 +109,4 @@ Existing native 0.10 rooms keep their player file, save, settings and placements
 | The server cannot be reached | Check the organizer's current address, whether the room is running and whether a password was set. |
 | The launcher says the room needs preparation | Close Zelda and its builder, then prepare the same supported `.apootrr` again. Keep the same room save. |
 
-Open **Help → Open log** for details. When reporting a problem, include launcher and host versions, the failed step and the visible error. Review logs for participant names before sharing; do not attach game files or saves. This remains an alpha with the [documented gameplay validation limits](PORT-COMPATIBILITY.md).
+Open **Help → Open log** for details. When reporting a problem, include launcher and host versions, the failed step and the visible error. Remove participant names before sharing logs and keep game files and saves private. See the [beta gameplay reports](STABILITY.md) and [host compatibility](PORT-COMPATIBILITY.md).

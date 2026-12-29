@@ -1,8 +1,8 @@
 # Updating the launcher and APWorld
 
-**[Download the current Windows launcher, 0.10.4-alpha.21](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.21/OOT-Remake-Archipelago-0.10.4-alpha.21.exe)**
+**[Download the current Windows launcher, 0.10.4-beta.1](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-beta.1/OOT-Remake-Archipelago-0.10.4-beta.1.exe)**
 if your older launcher does not have an update button. The [versioned release
-page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.21)
+page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-beta.1)
 identifies the supported native release. Prepared rooms, connection preferences
 and saves remain in LocalAppData when the executable is replaced.
 
@@ -27,6 +27,13 @@ or [the French quickstart](INSTALLATION.fr.md).
 | Your player file belongs to Full 0.11/0.12 | Export a fresh YAML in the current editor and generate a new room with the current APWorld; it is not an in-place conversion. |
 
 ## Update the launcher
+
+**From alpha.21 to [beta.1](RELEASE-NOTES-0.10.4-beta.1.md)**, use
+**Help → Check for launcher updates** and continue with the same save.
+The APWorld, PopTracker pack and game resources are unchanged. Keep your
+current room and YAML.
+
+### Upgrading from earlier versions
 
 Version 0.10.4-alpha.21 excludes three switch blocks from new rooms. The
 organizer should install the matching APWorld and restart Archipelago before

@@ -2,10 +2,10 @@
 
 Play Ocarina of Time Remake in an Archipelago multiworld with a single Windows application. It prepares the mod, manages the connection and launches your compatible game host.
 
-**Current release · 0.10.4-alpha.21** removes unbreakable switch blocks
-from new rooms and improves blue boss portal rewards. Shuffled pickups are
-easier to see and recover. Read the [release notes](docs/RELEASE-NOTES-0.10.4-alpha.21.md)
-for instructions on updating an existing room.
+**First public beta · 0.10.4-beta.1** keeps the gameplay, APWorld and
+PopTracker pack from alpha.21. If you already use alpha.21, update the
+launcher and continue with your current room and save.
+[Read the beta release notes](docs/RELEASE-NOTES-0.10.4-beta.1.md).
 
 The 0.10.4 selective upstream integration adds
 current AP access rules, 17 physical sources and optional gameplay, cosmetic
@@ -15,9 +15,9 @@ the matching APWorld and a newly generated room with its own save.
 
 ## Download the current version
 
-**[Download the Windows launcher · 0.10.4-alpha.21](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-alpha.21/OOT-Remake-Archipelago-0.10.4-alpha.21.exe)** · [Release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-alpha.21) · [Installation en français](docs/INSTALLATION.fr.md)
+**[Download the Windows launcher · 0.10.4-beta.1](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-beta.1/OOT-Remake-Archipelago-0.10.4-beta.1.exe)** · [Release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-beta.1) · [Installation en français](docs/INSTALLATION.fr.md)
 
-The Releases list can display older alpha versions first. Use this download
+The Releases list can display older versions first. Use this download
 link for the current supported version; releases marked **ARCHIVE** are kept
 for existing download links and historical use. Unpublished internal drafts
 are visible only to repository collaborators with the required access.
@@ -59,7 +59,7 @@ The launcher does not generate or host the multiworld. See the [organizer instru
 
 | File | Purpose | Who uses it? |
 | --- | --- | --- |
-| `OOT-Remake-Archipelago-0.10.4-alpha.18.exe` | The desktop launcher; includes the APWorld and runtimes. | Zelda players and the organizer. |
+| `OOT-Remake-Archipelago-0.10.4-beta.1.exe` | The desktop launcher includes the APWorld and runtimes. | Zelda players and the organizer. |
 | `Player-name.yaml` | A player's settings **before generation**. | Player sends it to the organizer. |
 | `ootrr_remake.apworld` | The custom game integration loaded by Archipelago's generator. | Organizer installs it with this launcher's **Install APWorld** action. |
 | `AP_123456_P1_Link.apootrr` | Generated data for **one Zelda slot in one room**; filename shown as an example. | That Zelda player selects it in **Set up a room**. |
@@ -77,7 +77,7 @@ To reuse a configuration, open **Create YAML → Import YAML…**, select your `
 | **Fritchii 5.8.4** | RomFS overlay loading was tested; **there is no emulator AP gameplay backend**. |
 | Other hosts or Linux | Not supported by this installer. |
 
-This remains an **alpha**. The expanded catalogue has automated generation and resource coverage, but has not been manually completed in the game. New difficulty settings remain experimental. Longshot is an internal prototype, not a supported launcher host. [Release validation](docs/UPSTREAM-VALIDATION.md) and [port compatibility](docs/PORT-COMPATIBILITY.md) distinguish observed gameplay from automated checks.
+Before the **public beta**, a player reported finishing one seed without major issues. On a second seed in progress, the same player reported inaccurate tracker guidance and no progression blocker. [Gameplay reports](docs/STABILITY.md) cover specific runs. Other routes and settings still need testing. New difficulty settings remain experimental. Longshot is an internal prototype. See [automated validation](docs/UPSTREAM-VALIDATION.md) and [host compatibility](docs/PORT-COMPATIBILITY.md).
 
 ## Updates and saved games
 
@@ -94,7 +94,7 @@ Profiles, connection preferences, downloaded tools and saves live in `%LOCALAPPD
 
 A chest containing an item for Zelda shows and grants the native item assigned by Archipelago. A chest containing another player's item shows an AP medal and sends the item to that player. The chest's previous local reward is not granted a second time.
 
-Enabled network sources include supported chests, ordinary shop purchases and special deals, Skulltulas, NPCs, songs, dungeon rewards, adult trades, cows, merchants, Scrubs, minigames, boss hearts, ground pickups and destructibles. Only selected supported sources enter the room. Newly generated 0.10.4 rooms have **185 checks by default**, with tested broad coverage reaching **1,229 including the optional Master Sword**. The count depends on the selected options; older rooms retain their original catalogue.
+Enabled network sources include supported chests, ordinary shop purchases and special deals, Skulltulas, NPCs, songs, dungeon rewards, adult trades, cows, merchants, Scrubs, minigames, boss hearts, ground pickups and destructibles. The beta test rooms had **186 checks with default settings** and **1,227 with a broad set of shuffles**. The count depends on the selected options. Older rooms retain their original catalogue.
 
 Items from other worlds are delivered in order while a save is active, using the game's effects. Items sent while Zelda is closed remain on the server and are recovered after reconnection. Each grant and its received-item index are committed together; save before quitting normally.
 
