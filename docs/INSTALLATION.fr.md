@@ -4,13 +4,18 @@
 
 ## Le bon téléchargement
 
-**[Télécharger le launcher Windows 0.10.4-beta.1](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-beta.1/OOT-Remake-Archipelago-0.10.4-beta.1.exe)** · [Première bêta publique](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-beta.1)
+**[Télécharger le launcher Windows 0.10.4-beta.2](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-beta.2/OOT-Remake-Archipelago-0.10.4-beta.2.exe)** · [Notes de la bêta 2](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-beta.2)
 
 Un seul EXE suffit : le client AP, Python, Node.js et l'APWorld sont inclus. Le builder OOTRR compatible est téléchargé au premier besoin.
 
 Pour le tracker, installe PopTracker séparément puis clique sur **Accueil →
 PopTracker**. Le launcher met son pack à jour et construit les cartes et icônes
 depuis tes fichiers du jeu.
+
+Pour voir les hints de ton monde, connecte le bouton **AP** de PopTracker
+avec ton slot. Garde **UAT** actif pour connaître les accès. Survole
+**HINTS** pour lire le détail ou clique pour isoler les checks signalés.
+[Couleurs et filtres du tracker](../tracker/poptracker/README.fr.md#retrouver-un-hint).
 
 **Les anciennes versions 0.11/0.12 « Full » sont une expérimentation abandonnée.** Leur numéro plus élevé ne signifie pas qu'il faut les choisir. Leurs fichiers joueur ne sont pas convertis : exporte un nouveau YAML avec l'éditeur actuel, génère une nouvelle salle avec l'APWorld actuel et conserve les anciennes sauvegardes séparément. Les salles de la branche native 0.10 restent prises en charge.
 
@@ -69,7 +74,7 @@ Pour les sessions suivantes, ouvre le même launcher et clique sur **Jouer**. Tu
 
 Les données sont conservées dans `%LOCALAPPDATA%\OOTRR-Archipelago`, indépendamment de l'EXE. Hookshot possède un espace séparé : changer de port ne transfère pas la sauvegarde.
 
-Si tu utilises déjà l’alpha.21, mets simplement le launcher à jour depuis le menu **Aide**. La première bêta conserve le même mod, le même APWorld et le pack PopTracker 0.4.1.
+Si tu utilises déjà l’alpha.21 ou la bêta 1, ferme PopTracker, mets le launcher à jour depuis le menu **Aide** puis clique sur **Accueil → PopTracker** pour installer le pack 0.4.2. Tu peux conserver le même mod et le même APWorld.
 
 Le nouvel EXE porte le numéro de la version téléchargée. Si tu as créé un raccourci, vérifie qu’il pointe vers ce nouveau nom. Le launcher conserve l’ancien EXE dans les données privées de mise à jour.
 

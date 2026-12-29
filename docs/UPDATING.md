@@ -1,8 +1,8 @@
 # Updating the launcher and APWorld
 
-**[Download the current Windows launcher, 0.10.4-beta.1](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-beta.1/OOT-Remake-Archipelago-0.10.4-beta.1.exe)**
+**[Download the current Windows launcher, 0.10.4-beta.2](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-beta.2/OOT-Remake-Archipelago-0.10.4-beta.2.exe)**
 if your older launcher does not have an update button. The [versioned release
-page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-beta.1)
+page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-beta.2)
 identifies the supported native release. Prepared rooms, connection preferences
 and saves remain in LocalAppData when the executable is replaced.
 
@@ -28,10 +28,11 @@ or [the French quickstart](INSTALLATION.fr.md).
 
 ## Update the launcher
 
-**From alpha.21 to [beta.1](RELEASE-NOTES-0.10.4-beta.1.md)**, use
-**Help → Check for launcher updates** and continue with the same save.
-The APWorld, PopTracker pack and game resources are unchanged. Keep your
-current room and YAML.
+**From alpha.21 or beta.1 to [beta.2](RELEASE-NOTES-0.10.4-beta.2.md)**,
+close PopTracker and use **Help → Check for launcher updates**. Open
+**Home → PopTracker** to install pack 0.4.2. Connect its **AP** button
+to your slot for hints and keep **UAT** active for reachability.
+The APWorld and game resources are unchanged. Keep your room, YAML and save.
 
 ### Upgrading from earlier versions
 

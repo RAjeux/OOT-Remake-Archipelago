@@ -4,12 +4,14 @@
 
 ## Download the current launcher
 
-**[Download OOT-Remake-Archipelago-0.10.4-beta.1.exe](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-beta.1/OOT-Remake-Archipelago-0.10.4-beta.1.exe)**
+**[Download OOT-Remake-Archipelago-0.10.4-beta.2.exe](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-beta.2/OOT-Remake-Archipelago-0.10.4-beta.2.exe)**
 
-The [first public beta](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-beta.1) includes the AP client, Python, Node.js and APWorld in one EXE. The launcher downloads the compatible OOTRR 0.8.1 builder on demand. If you already use alpha.21, update the launcher and keep your current setup.
+[Beta 2](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-beta.2) includes the AP client, Python, Node.js and APWorld in one EXE. The launcher downloads the compatible OOTRR 0.8.1 builder on demand. You can continue your native 0.10 room after updating.
 
 For the tracker, install PopTracker separately and choose **Home → PopTracker**.
 The launcher updates its pack and generates maps and icons from your local game.
+Connect PopTracker's **AP** button to your slot to see existing and new hints.
+Keep UAT active for reachability. [Read the map legend](../tracker/poptracker/README.md).
 
 **Do not choose the discontinued 0.11/0.12 Full-network experiment because its version number is higher.** Its generated player files use a different format and are not converted. Export a fresh YAML with the current editor, generate a new room with the current APWorld and keep the Full saves separate. Native 0.10 rooms follow the [update guide](UPDATING.md).
 
@@ -27,7 +29,7 @@ A player joining a generated room does **not** need an Archipelago installation.
 
 | File | Meaning | Where it goes |
 | --- | --- | --- |
-| `OOT-Remake-Archipelago-0.10.4-beta.1.exe` | This project's desktop application. | Keep it in a convenient folder and open it to set up or play. |
+| `OOT-Remake-Archipelago-0.10.4-beta.2.exe` | This project's desktop application. | Keep it in a convenient folder and open it to set up or play. |
 | `Player-name.yaml` | A player's options before generation. | Send it to the organizer. It is not the file selected in **Set up a room**. |
 | `ootrr_remake.apworld` | Archipelago's custom game integration. | The organizer uses this launcher's **Install APWorld** action; no separate download is needed. |
 | `AP_…_P…_name.apootrr` | The generated Zelda player file for one slot and room. | That player selects it in **Set up a room**. Keep it to prepare that room again later. |

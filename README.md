@@ -2,10 +2,10 @@
 
 Play Ocarina of Time Remake in an Archipelago multiworld with a single Windows application. It prepares the mod, manages the connection and launches your compatible game host.
 
-**First public beta · 0.10.4-beta.1** keeps the gameplay, APWorld and
-PopTracker pack from alpha.21. If you already use alpha.21, update the
-launcher and continue with your current room and save.
-[Read the beta release notes](docs/RELEASE-NOTES-0.10.4-beta.1.md).
+**Public beta · 0.10.4-beta.2** marks hinted checks on your PopTracker
+maps. See which teammate needs the item and whether you can reach it.
+Keep your current room and save.
+[Read the beta 2 release notes](docs/RELEASE-NOTES-0.10.4-beta.2.md).
 
 The 0.10.4 selective upstream integration adds
 current AP access rules, 17 physical sources and optional gameplay, cosmetic
@@ -15,7 +15,7 @@ the matching APWorld and a newly generated room with its own save.
 
 ## Download the current version
 
-**[Download the Windows launcher · 0.10.4-beta.1](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-beta.1/OOT-Remake-Archipelago-0.10.4-beta.1.exe)** · [Release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-beta.1) · [Installation en français](docs/INSTALLATION.fr.md)
+**[Download the Windows launcher · 0.10.4-beta.2](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-beta.2/OOT-Remake-Archipelago-0.10.4-beta.2.exe)** · [Release page](https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-beta.2) · [Installation en français](docs/INSTALLATION.fr.md)
 
 The Releases list can display older versions first. Use this download
 link for the current supported version; releases marked **ARCHIVE** are kept
@@ -59,7 +59,7 @@ The launcher does not generate or host the multiworld. See the [organizer instru
 
 | File | Purpose | Who uses it? |
 | --- | --- | --- |
-| `OOT-Remake-Archipelago-0.10.4-beta.1.exe` | The desktop launcher includes the APWorld and runtimes. | Zelda players and the organizer. |
+| `OOT-Remake-Archipelago-0.10.4-beta.2.exe` | The desktop launcher includes the APWorld and runtimes. | Zelda players and the organizer. |
 | `Player-name.yaml` | A player's settings **before generation**. | Player sends it to the organizer. |
 | `ootrr_remake.apworld` | The custom game integration loaded by Archipelago's generator. | Organizer installs it with this launcher's **Install APWorld** action. |
 | `AP_123456_P1_Link.apootrr` | Generated data for **one Zelda slot in one room**; filename shown as an example. | That Zelda player selects it in **Set up a room**. |
@@ -173,6 +173,12 @@ The [OoTR comparison](docs/OOTR-SETTINGS-COMPARISON.md) distinguishes the N64 ra
 New rooms use `reward_mode: all_locations`, `local_items: true`, and `items_handling=5`: personal items are granted physically, while the network supplies remote items and AP starting inventory. Older `all_chest_rewards` and `legacy_gear` rooms keep mode `7`. Generate a new room to change modes; do not edit an existing room's flags to convert it.
 
 ## PopTracker
+
+Connect PopTracker's **AP** button to your slot for live hints. Leave **UAT**
+active for access based on your save. Pack **0.4.2** gives reachable hints a
+gold halo, blocked hints a blue-violet halo and unconfirmed hints a white halo.
+Hover **HINTS** for individual checks, items and recipients. Click it to
+show only hinted checks. [How to read the map](tracker/poptracker/README.md).
 
 Choose **Home → PopTracker** after preparing your room. PopTracker itself must
 already be installed; select its executable if the launcher cannot find it.
