@@ -49,11 +49,14 @@ function S.checked(id)
     return H.location_checked(id)
 end
 
+local function matches_ap(room, player, profile)
+    return room ~= "" and player > 0 and S.ap.room == room and S.ap.player == player
+        and (S.ap.profile == "" or S.ap.profile == profile)
+end
+
 function S.ap_matches_local()
     local local_state = S.local_state
-    return local_state ~= nil and local_state.room ~= "" and local_state.player > 0
-        and S.ap.room == local_state.room and S.ap.player == local_state.player
-        and (S.ap.profile == "" or S.ap.profile == local_state.profile)
+    return local_state ~= nil and matches_ap(local_state.room, local_state.player, local_state.profile)
 end
 
 -- Referencing the hidden provider makes changing filters/snapshots invalidate rules.
@@ -86,6 +89,8 @@ end
 function S.visible_id(id, checked)
     if not S.base_visible_id(id) then return false end
     if checked == nil then checked = S.checked(id) end
+    if S.hints_only and (checked or not S.ap.hints or not S.ap.hints[id] or
+        (S.local_state and not S.ap_matches_local())) then return false end
     if not S.options.show_completed and checked then return false end
     -- An offline tracker cannot identify the reachable subset. Keep unknown checks visible.
     if S.options.reachable_only and S.healthy() and not checked
@@ -113,7 +118,7 @@ end
 function ootrr_well_local_visible()
     Tracker:ProviderCountForCode("ootrr_refresh")
     local well = S.local_state and S.local_state.local_well
-    if not well or S.enabled(OOTRR_DATA.well_side_id) or S.age() == "adult" then return false end
+    if S.hints_only or not well or S.enabled(OOTRR_DATA.well_side_id) or S.age() == "adult" then return false end
     if well.checked then return S.options.show_completed end
     return not S.options.reachable_only or not S.healthy() or well.reachable == true
 end
@@ -157,7 +162,11 @@ function S.snapshot(store)
     end
     if S.local_state and S.local_state.profile ~= profile then
         S.local_state = nil
-        S.ap = {items = {}, checked = {}, seen = {}, enabled = nil, connected = false}
+        -- AP can finish connecting to the new room before its first save arrives.
+        if not matches_ap(H.text(read("ootrr_room")), H.number(read("ootrr_player")), profile) then
+            S.ap = {items = {}, checked = {}, seen = {}, enabled = nil, connected = false}
+        end
+        S.hints_only = false
         -- A room change resets tracked objects; viewing preferences belong to the user.
         S.focused_region = nil
         S.reset_objects()
@@ -206,6 +215,7 @@ function S.snapshot(store)
 end
 
 function S.ap_clear(slot_data)
+    S.hints_only, S.hint_page = false, 1
     S.ap = {items = {}, checked = {}, seen = {}, enabled = nil, connected = true}
     if Archipelago then
         S.ap.room = H.text(Archipelago.Seed)
@@ -311,6 +321,10 @@ function S.regional_counts()
                         else
                             counts.remaining = counts.remaining + 1
                             if reachable then counts.reachable = counts.reachable + 1 end
+                            if S.hint_lines[id] then
+                                counts.hints = counts.hints or {}
+                                counts.hints[#counts.hints + 1] = S.hint_lines[id]
+                            end
                         end
                     else counts.hidden = counts.hidden + 1 end
                 end
@@ -327,6 +341,10 @@ function S.region_counts(region_id)
 end
 
 function S.region_status(counts)
+    if counts.hints and #counts.hints > 0 then
+        return string.format("HINTS · %d   |   %d checks restants · %d masqués", #counts.hints,
+                             counts.remaining, counts.hidden), "#FFD76D"
+    end
     if counts.selected_room == 0 then
         return "Aucun check AP sélectionné · voir les autres lieux", "#A4B5C5"
     end
@@ -352,6 +370,7 @@ function S.refresh()
     if not S.dirty then return end
     S.cached_regions, S.cached_totals = nil, nil
     S.dirty = false
+    S.refresh_hints()
     if S.update_controls then S.update_controls() end
     local regional_counts, totals = S.regional_counts()
     local total, done, reachable = totals.visible, totals.done, totals.reachable
@@ -427,8 +446,13 @@ function S.refresh()
         if item and counts then
             local text, status_color = S.region_status(counts)
             H.overlay(item, text, status_color)
-            item.Name = string.format("%s\nChecks sélectionnés dans la partie : %d\nAffichés : %d · Faits : %d · Restants : %d\nMasqués par les filtres : %d\nTOUT affiche les deux âges, achats et checks terminés.",
+            local detail = string.format("%s\nChecks sélectionnés dans la partie : %d\nAffichés : %d · Faits : %d · Restants : %d\nMasqués par les filtres : %d\nTOUT affiche les deux âges, achats et checks terminés.",
                                       row.name, counts.selected_room, counts.visible, counts.done, counts.remaining, counts.hidden)
+            if counts.hints then
+                table.sort(counts.hints)
+                detail = detail .. "\n" .. table.concat(counts.hints, "\n")
+            end
+            item.Name = detail
         end
     end
 end

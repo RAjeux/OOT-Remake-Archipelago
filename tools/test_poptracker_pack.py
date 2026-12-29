@@ -109,11 +109,50 @@ end
 local function check(condition, message)
     assert(condition, "OOTRR probe: " .. message)
 end
+-- Exercise the pack's registered data-storage handlers without an AP connection.
+local hint_api
+local function start_hints(S)
+    local api = {TeamNumber = 2, PlayerNumber = 4, Seed = S.ap.room}
+    function api:AddRetrievedHandler(_, callback) self.retrieved = callback end
+    function api:AddSetReplyHandler(_, callback) self.reply = callback end
+    function api:Get(keys)
+        check(self.watched ~= nil, "fetch before subscribing to hint changes")
+        self.requested = keys
+    end
+    function api:SetNotify(keys) self.watched = keys end
+    function api:GetPlayerGame(slot) return ({[7] = "Adventure", [8] = "Quest"})[slot] end
+    function api:GetPlayerAlias(slot) return ({[7] = "Jade", [8] = "Quartz"})[slot] end
+    -- Same item id in two different games. Resolve it in the recipient's game.
+    function api:GetItemName(id, game)
+        if id == 91001 then return ({Adventure = "Opal Key", Quest = "Ruby Bell"})[game] end
+    end
+    S.bind_hints(api)
+    S.start_hints(api)
+    check(type(api.retrieved) == "function" and type(api.reply) == "function", "AP hint callbacks")
+    for _, field in ipairs({"requested", "watched"}) do
+        local keys = api[field]
+        check(type(keys) == "table" and #keys == 1 and keys[1] == "_read_hints_2_4", "hint key " .. field)
+    end
+    return api
+end
+local function check_hint(S, id, object, value)
+    check(Highlight[value.highlight] ~= nil and object.Highlight == Highlight[value.highlight],
+          "expected " .. value.highlight .. " highlight on " .. id .. ", got " .. tostring(object.Highlight))
+    local row = OOTRR_DATA.locations[id]
+    check(S.labels.hints ~= nil, "missing hint status")
+    for scope, label in pairs({global = S.labels.hints, region = S.region_labels[row.region]}) do
+        local text = label.Name
+        check((text:find(row.name, 1, true) ~= nil) == (value.hint ~= nil), scope .. " hint " .. row.name)
+        for _, detail in ipairs(value.hint or {}) do
+            check(text:find(detail, 1, true) ~= nil, scope .. " hint " .. row.name .. " missing " .. detail)
+        end
+    end
+end
 local function apply_actions(expected)
     local S, H = OOTRR_STATE, OOTRR_HELPERS
     for _, action in ipairs(expected.actions or {}) do
         if action.kind == "click" then
-            local object = S.controls[action.control]
+            local object = action.control == "hints" and S.labels.hints or S.controls[action.control]
             check(object ~= nil, "missing control " .. action.control)
             check(type(object.OnLeftClickFunc) == "function", "uncallable control " .. action.control)
             object.OnLeftClickFunc(object)
@@ -142,6 +181,9 @@ local function apply_actions(expected)
         elseif action.kind == "ap_location" then S.ap_location(action.id)
         elseif action.kind == "ap_identity" then
             S.ap.room, S.ap.player, S.ap.profile = action.room, action.player, action.profile
+        elseif action.kind == "start_hints" then hint_api = start_hints(S)
+        elseif action.kind == "hint_list" then
+            hint_api[action.callback](action.key or hint_api.requested[1], action.value)
         elseif action.kind == "stale" then S.since_snapshot = 11
         elseif action.kind == "tab" then Tracker:UiHint("ActivateTab", action.name)
         else error("Unknown fixture action " .. tostring(action.kind)) end
@@ -249,6 +291,7 @@ ScriptHost:AddOnFrameHandler("OOTRR validation only", function(delta)
             -- their access rules. Visibility independently hides done markers.
             local engine_access = value.remaining == 0 and "Cleared" or value.access
             check(object.AccessibilityLevel == AccessibilityLevel[engine_access], "cached engine access " .. id)
+            if expected.check_hints then check_hint(S, id, object, value) end
         end
         if expected.well then
             local w = expected.well
@@ -573,6 +616,88 @@ def scenarios(extended=False):
     return result
 
 
+def hint_scenarios(snapshot):
+    """Data-storage lists in the finding player's world, on a fresh synthetic profile."""
+    left = LOCATION_IDS["KF Midos Top Left Chest"]
+    right = LOCATION_IDS["KF Midos Top Right Chest"]
+    grotto = LOCATION_IDS["Kak Open Grotto Chest"]
+    other = LOCATION_IDS["LLR Talons Chickens"]
+    checks = [left, right, grotto, other]
+    values = snapshot | {"ootrr_profile_id": "synthetic-hints", "ootrr_room": "hint-room",
+                         "ootrr_player": 4, "ootrr_age": "child", f"ootrr_location_{other}": False,
+                         f"ootrr_reach_child_{other}": True}
+    for location in LOCATION_IDS.values():
+        values[f"ootrr_enabled_{location}"] = location in checks
+
+    def hint(location, recipient, *, finder=4, status=0):
+        return dict(location=location, receiving_player=recipient, finding_player=finder, item=91001,
+                    found=False, entrance="", item_flags=1, status=status)
+
+    # AP priority is deliberately opposite to physical accessibility.
+    key = hint(right, 7, status=10)
+    bell = hint(grotto, 8, status=30)
+    initial = [key, bell, hint(left, 7), hint(other, 4, finder=7)]
+    start = [dict(kind="options", value=dict(age="child", follow_age=True, show_completed=True,
+                                             show_purchases=False, reachable_only=False)),
+             dict(kind="ap_clear", checks=checks),
+             dict(kind="ap_identity", room=values["ootrr_room"], player=4, profile=values["ootrr_profile_id"]),
+             dict(kind="start_hints"), dict(kind="hint_list", callback="retrieved", value=initial)]
+    only = dict(kind="click", control="hints")
+    reachable = dict(kind="click", control="reachable")
+
+    def section(access="Normal", highlight="None", *, remaining=1, visible=True, hint=None):
+        result = dict(remaining=remaining, access=access, visible=visible, highlight=highlight)
+        if hint:
+            result["hint"] = hint
+        return result
+
+    opened = section("Cleared", remaining=0)
+    hidden = section("None", visible=False)
+    accessible = section("Normal", "Priority", hint=["Opal Key", "Jade", "accessible"])
+    blocked = section("None", "NoPriority", hint=["Ruby Bell", "Quartz", "bloqué"])
+    inspect = section("Inspect", "Unspecified", hint=["Opal Key", "Jade", "à confirmer"])
+
+    def phase(name, *, actions=(), state=values, chest=accessible, cave=blocked, filtered=False, show_all=False,
+              reachable_only=False, visible=4, done=1, reachable_count=2, room_done=1):
+        return state, dict(name=name, age="both" if show_all else "child", healthy=True,
+            check_hints=True, actions=list(actions),
+            options=dict(show_completed=True, reachable_only=reachable_only, show_purchases=show_all),
+            locations={left: hidden | dict(remaining=0) if filtered else opened,
+                       right: chest, grotto: cave, other: hidden if filtered else section()},
+            totals=dict(selected_room=4, room_done=room_done, ap_done=room_done, marked_done=0,
+                        visible=visible, done=done, remaining=visible - done, reachable=reachable_count))
+
+    return [
+        phase("retrieved hints follow access and ignore collected checks and foreign worlds", actions=start),
+        phase("another slot's hint update cannot replace the local list",
+              actions=[dict(kind="hint_list", callback="reply", key="_read_hints_2_7", value=[])]),
+        phase("hints only hides unhinted and completed checks without changing room totals",
+              actions=[only], filtered=True, visible=2, done=0, reachable_count=1),
+        phase("show all cancels hints only and updates access for both ages",
+              actions=[dict(kind="click", control="reset")], show_all=True, reachable_count=3,
+              cave=section("Normal", "Priority", hint=["Ruby Bell", "Quartz", "accessible"])),
+        phase("reachable filter also hides blocked hints from both tooltips", actions=[start[0], reachable],
+              cave=hidden, reachable_only=True, visible=3),
+        phase("unconfirmed event changes a hint to inspect without checking it", actions=[reachable],
+              state=values | {f"ootrr_visited_{right}": True}, chest=inspect, reachable_count=1),
+        phase("set reply replaces the full list and clears the removed highlight",
+              actions=[dict(kind="hint_list", callback="reply", value=[key])], cave=section("None")),
+        phase("found hints are not checked-location proof",
+              actions=[dict(kind="hint_list", callback="reply",
+                            value=[key, hint(other, 7) | dict(found=True), bell | dict(status=40)])],
+              cave=section("None")),
+        phase("collecting the last hint releases the hints-only filter",
+              actions=[only, dict(kind="ap_location", id=right)], chest=opened, cave=section("None"),
+              room_done=2, done=2, reachable_count=1),
+        phase("a fresh reply cannot revive a checked hint",
+              actions=[dict(kind="hint_list", callback="reply", value=[key, bell])],
+              chest=opened, room_done=2, done=2, reachable_count=1),
+        phase("new room clears all previous highlights and hint text",
+              state=values | {"ootrr_profile_id": "synthetic-after-hints", "ootrr_room": "another-room"},
+              chest=section(), cave=section("None")),
+    ]
+
+
 async def validate(args):
     pack, executable = args.pack.resolve(), args.poptracker.resolve()
     if not executable.is_file() or not (pack / "manifest.json").is_file():
@@ -640,6 +765,8 @@ async def validate(args):
             totals=dict(selected_room=1, room_done=1, visible=0, done=0, remaining=0),
             actions=[{'kind':'click', 'control':'completed'}],
             locations={cross:dict(remaining=0, access='None', visible=False)})))
+    if version >= (0, 4, 2):
+        phases.extend(hint_scenarios(phases[3][0]))
     sync_phase = 0
 
     def packet(values, expected, phase):

@@ -1,8 +1,16 @@
 # Ocarina of Time Remake — Archipelago PopTracker
 
-Native-remake tracker pack **0.4.1** for PopTracker **0.36.0**. French interface, 206 stable
+Native-remake tracker pack **0.4.2** for PopTracker **0.36.0**. French interface, 206 stable
 item IDs, 1,240 source IDs, age and purchase filters, room-specific selection,
 and native-save UAT tracking. [Instructions en français](README.fr.md).
+
+Connect PopTracker's **AP** button to your slot for existing and new hints
+in your world. Keep UAT active for reachability. Gold marks accessible hints,
+blue-violet marks blocked hints and white means access needs confirmation.
+On a shared pin, check the background behind each chest. Hover **HINTS**
+or the region header for the check, item, recipient and access status.
+Click **HINTS** to isolate those checks and right-click to page through
+long lists. **TOUT** resets filters. The pack never spends hint points.
 
 New rooms generated with alpha.21 exclude the small stone switch blocks.
 Older rooms retain their original location IDs. For the two Jabu-Jabu checks,

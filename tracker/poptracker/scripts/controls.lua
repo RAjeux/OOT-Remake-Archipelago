@@ -56,6 +56,7 @@ function S.save_options()
 end
 
 function S.load_options(value)
+    S.restore_highlights = true
     if type(value) ~= "table" then return end
     if value.age == "child" or value.age == "adult" or value.age == "both" then S.options.age = value.age end
     for _, key in ipairs({"follow", "follow_age", "show_purchases", "show_completed", "reachable_only"}) do
@@ -68,6 +69,7 @@ function S.load_options(value)
 end
 
 function S.show_all()
+    S.hints_only = false
     S.options.age, S.options.follow_age = "both", false
     S.options.show_purchases, S.options.show_completed, S.options.reachable_only = true, true, false
     S.bump(); S.focus_region(); S.refresh()
@@ -116,6 +118,24 @@ for _, definition in ipairs(definitions) do
     item.LoadFunc = function(_, value) S.load_options(value) end
     S.controls[key] = item
 end
+
+-- Append this after the existing controls so that their saved IDs stay stable.
+local image = Tracker.ActiveVariantUID == "compact" and "images/ui/status_compact.png" or "images/ui/status.png"
+local hints = custom("ootrr_status_hints", "Hints Archipelago", image)
+hints:SetOverlayFontSize(12)
+hints:SetOverlayAlign("left")
+hints.OnLeftClickFunc = function()
+    if not S.hints_only and S.hint_count == 0 then return end
+    S.hints_only = not S.hints_only
+    S.bump()
+    S.refresh()
+end
+hints.OnRightClickFunc = function()
+    S.hint_page = (S.hint_page or 1) + 1
+    S.dirty = true
+    S.refresh()
+end
+S.labels.hints = hints
 
 function S.update_controls()
     local active_age = S.age()

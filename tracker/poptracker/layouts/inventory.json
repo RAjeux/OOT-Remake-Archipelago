@@ -564,7 +564,22 @@
                   },
                   {
                     "type": "text",
-                    "text": "Les noms AP identifient les checks.",
+                    "text": "HINTS · relie le bouton AP.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Or · accessible. Violet · bloqué.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Blanc · accès à confirmer.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Survole HINTS ou clique pour isoler.",
                     "margin": "3,2"
                   }
                 ]
@@ -1140,7 +1155,22 @@
                   },
                   {
                     "type": "text",
-                    "text": "Les noms AP identifient les checks.",
+                    "text": "HINTS · relie le bouton AP.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Or · accessible. Violet · bloqué.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Blanc · accès à confirmer.",
+                    "margin": "3,2"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Survole HINTS ou clique pour isoler.",
                     "margin": "3,2"
                   }
                 ]

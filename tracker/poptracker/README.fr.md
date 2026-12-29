@@ -1,7 +1,7 @@
 # OoT Remake — PopTracker Archipelago
 
 Pack français pour **Ocarina of Time Remake**, avec suivi des objets et des
-checks de l’intégration Archipelago native. Pack **0.4.1**, PopTracker **0.36.0** minimum.
+checks de l’intégration Archipelago native. Pack **0.4.2**, PopTracker **0.36.0** minimum.
 
 ## Depuis le launcher
 
@@ -21,6 +21,30 @@ ou si tu utilises l’alpha.19, passe par **Accueil → PopTracker** à chaque s
 Le suivi lit les fichiers de sauvegarde et le journal AP. Il ne modifie ni la
 sauvegarde, ni l’inventaire, ni la salle. Les changements apparaissent après la
 sauvegarde automatique ou manuelle du jeu ; ce n’est pas une lecture de mémoire.
+
+## Retrouver un hint
+
+Connecte le bouton **AP** de PopTracker à ta salle avec ton propre slot.
+Les hints déjà connus et les nouveaux apparaissent sur les checks de ton
+monde, y compris quand un autre joueur cherche son objet chez toi.
+Garde la liaison à la sauvegarde **UAT** active pour connaître les accès.
+
+| Halo du repère et fond du coffre au survol | Accès au check |
+| --- | --- |
+| Doré | Accessible avec l’âge et l’équipement sélectionnés |
+| Bleu-violet | Bloqué, le centre du repère reste rouge pour un check isolé |
+| Blanc | À confirmer, notamment si la liaison à la sauvegarde est coupée |
+
+Si un repère regroupe plusieurs checks, regarde le fond de chaque coffre.
+Survole **HINTS** ou le bandeau de la zone pour lire le nom du check,
+l’objet, son destinataire et son accès. Le premier compteur indique le
+nombre de hints visibles sur le total restant. Un clic droit passe à la
+page suivante quand la liste dépasse six entrées.
+
+Clique sur **HINTS** pour isoler les checks signalés ou revenir à la vue
+précédente. Les filtres d’âge, d’achats et d’accès restent actifs.
+**TOUT** réinitialise ces filtres. Un check terminé perd son halo.
+Le pack consulte les hints existants sans dépenser de points.
 
 ## Lire le tracker
 
@@ -186,7 +210,7 @@ Le ZIP ne contient aucune donnée de partie, adresse de salle ou mot de passe.
 Les données sont générées depuis les identifiants stables de ce dépôt :
 
 ```powershell
-.\.venv\Scripts\python.exe tools/build_poptracker.py --zip build/ootrr_remake_ap-0.4.1.zip
+.\.venv\Scripts\python.exe tools/build_poptracker.py --zip build/ootrr_remake_ap-0.4.2.zip
 .\.venv\Scripts\python.exe tests/test_poptracker_state.py
 .\.venv\Scripts\python.exe tests/test_poptracker_pack.py
 .\.venv\Scripts\python.exe tests/test_poptracker_bridge.py

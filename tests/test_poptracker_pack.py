@@ -291,7 +291,8 @@ class PopTrackerPackTests(unittest.TestCase):
             with Image.open(PACK / "images/ui" / image) as bitmap:
                 expected = bitmap.size
             labels = [row for row in descendants(layout) if str(row.get("item", "")).startswith("ootrr_status_")]
-            self.assertEqual(len(labels), 6)
+            self.assertEqual(len(labels), 7)
+            self.assertEqual(sum(row["item"] == "ootrr_status_hints" for row in labels), 1)
             for label in labels:
                 self.assertEqual(tuple(map(int, label["item_size"].split(","))), expected)
         with Image.open(PACK / "images/ui/region_status.png") as bitmap:

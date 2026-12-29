@@ -50,6 +50,12 @@
                 },
                 {
                   "type": "item",
+                  "item": "ootrr_status_hints",
+                  "item_size": "242,24",
+                  "margin": "0"
+                },
+                {
+                  "type": "item",
                   "item": "ootrr_status_entrances",
                   "item_size": "242,24",
                   "margin": "0"

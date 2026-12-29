@@ -14,7 +14,11 @@ if ScriptHost.AddVariableWatch then
 end
 
 if Archipelago then
-    Archipelago:AddClearHandler("OOT Remake room", function(slot_data) S.ap_clear(slot_data) end)
+    S.bind_hints(Archipelago)
+    Archipelago:AddClearHandler("OOT Remake room", function(slot_data)
+        S.ap_clear(slot_data)
+        S.start_hints(Archipelago)
+    end)
     Archipelago:AddItemHandler("OOT Remake items", function(index, id) S.ap_item(index, id) end)
     Archipelago:AddLocationHandler("OOT Remake checks", function(id) S.ap_location(id) end)
 end

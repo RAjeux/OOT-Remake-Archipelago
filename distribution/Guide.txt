@@ -1,10 +1,10 @@
-OOT Remake Archipelago · 0.10.4-beta.1
+OOT Remake Archipelago · 0.10.4-beta.2
 One Windows x64 launcher for Triforce and experimental Hookshot 3.0.1.
 
 DOWNLOAD THIS VERSION
-https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-beta.1/OOT-Remake-Archipelago-0.10.4-beta.1.exe
+https://github.com/RAjeux/OOT-Remake-Archipelago/releases/download/v0.10.4-beta.2/OOT-Remake-Archipelago-0.10.4-beta.2.exe
 Release notes
-https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-beta.1
+https://github.com/RAjeux/OOT-Remake-Archipelago/releases/tag/v0.10.4-beta.2
 Guide rapide en français
 https://github.com/RAjeux/OOT-Remake-Archipelago/blob/main/docs/INSTALLATION.fr.md
 
@@ -114,9 +114,12 @@ archipelago.gg uses TLS automatically. 127.0.0.1:38281 means a server on
 YOUR OWN PC; for a remote room, use the organizer's address.
 
 Updates and saved data
-This first public beta keeps the gameplay, APWorld and PopTracker pack from
-0.10.4-alpha.21. If you already use that version, update the launcher and
-continue with the same room, .apootrr file and save. No new YAML is needed.
+Beta 2 adds PopTracker pack 0.4.2. Close PopTracker, update the launcher
+and select Home > PopTracker. Connect its AP button to your own slot.
+Keep the save companion connected for reachability. Hover HINTS for details
+or click it to isolate hinted checks. Gold marks reachable hints, violet
+marks blocked hints and white means access is uncertain.
+Keep the same room, .apootrr file, YAML and save. The APWorld is unchanged.
 After a successful update, the new EXE uses its release filename in the same
 folder. The previous EXE is kept in private update data under LocalAppData
 for rollback. A shortcut targeting the old filename may need retargeting.
@@ -159,7 +162,7 @@ Hookshot 3.0.1 remains experimental; Fritchii has no AP gameplay backend.
 Longshot is an internal prototype, not a supported launcher host.
 The installer does not support Linux or other emulators. Current setup
 instructions and historical evidence are separate in:
-https://github.com/RAjeux/OOT-Remake-Archipelago/blob/v0.10.4-beta.1/docs/PORT-COMPATIBILITY.md
+https://github.com/RAjeux/OOT-Remake-Archipelago/blob/v0.10.4-beta.2/docs/PORT-COMPATIBILITY.md
 
 If a player file is rejected, check its extension, slot, room and native
 0.10 compatibility. If Archipelago cannot find Ocarina of Time Remake,

@@ -97,7 +97,10 @@ def inventory(ids, rows, compact=False):
                                     text('RECENTRER : zone et zoom.'), text('TOUT : afficher tous les checks.')])),
         group('Les couleurs', vertical([text('Vert : accessible · rouge : bloqué.'),
                                        text('Bleu : à vérifier · gris : terminé.'),
-                                       text('Les noms AP identifient les checks.')])),
+                                       text('HINTS · relie le bouton AP.'),
+                                       text('Or · accessible. Violet · bloqué.'),
+                                       text('Blanc · accès à confirmer.'),
+                                       text('Survole HINTS ou clique pour isoler.')])),
     ])
     return {'type': 'tabbed', 'tabs': [
         {'title': 'Objets', 'content': gear}, {'title': 'Chants', 'content': songs},
@@ -120,7 +123,7 @@ def layouts(compact=False):
     # Age controls are labelled pills rather than tiny, grey letter icons.
     controls['content']['content'][0]['item_size'] = f'{(inner-16)//4},26'
     sidebar = vertical([
-        vertical([label(k) for k in ('source', 'position', 'saved', 'count', 'logic', 'entrances')]),
+        vertical([label(k) for k in ('source', 'position', 'saved', 'count', 'logic', 'hints', 'entrances')]),
         controls,
         {'type': 'layout', 'key': 'ootrr_inventory_compact' if compact else 'ootrr_inventory', 'margin': '0,4,0,0'},
         vertical([text('Vert : accès · Bleu : à vérifier', '2,1')] if compact else [
